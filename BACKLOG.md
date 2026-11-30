@@ -60,6 +60,9 @@ decision.
 - [x] 301v: copy a configuration to another project (noted with 297d).
 - [x] 301w (asked 2026-11-27): processes and memory of runs, live on Training and
   per run on the Overview.
+- [x] 301x (asked 2026-11-27): Azure step 1 (JBGServe, JBG_DATA_ROOT, logging to
+  standard output, the username without os.getlogin) and the picture's points
+  as a table.
 - [ ] If wanted: switch a dataset to or from the prediction role (noted with
   298f; compatibility and column roles to settle).
 - [ ] If wanted: in the roles form, choosing a second class or ID column
@@ -151,7 +154,7 @@ the engine, not scheduled)
   since 300j.
 - [ ] Azure App Service (Linux), decided 2026-11-24. SQL access by Entra login
   or SQL logins as today. Planned in this order, each a revision:
-  1. Running as a service: a start command without PowerShell
+  1. [x] 301x. Running as a service: a start command without PowerShell
      (`python -m JBGServe`, host and port from the environment), one setting
      for the data root (models, results, CSV files, logs; an Azure Files share
      in Azure, today's folders by default), an option to log to standard

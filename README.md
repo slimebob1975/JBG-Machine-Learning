@@ -117,6 +117,15 @@ From the repository root, in the environment where JBG is installed:
 Then open `http://127.0.0.1:8000/ui/overview`. The user guide is under the Om (About) tab, and
 `constraints-tested.txt` holds the tested package versions.
 
+Without PowerShell (for example as a service or in Azure App Service), start it with
+`python src/JBGServe.py`. It reads its settings from the environment:
+
+- `JBG_HOST`: the address to listen on (default `127.0.0.1`, or `0.0.0.0` on App Service).
+- `JBG_PORT`, else `PORT` or `WEBSITES_PORT`: the port (default 8000).
+- `JBG_DATA_ROOT`: where logs, CSV files, models, results and the SQLite metadata store are
+  kept (default: the repository's folders).
+- `JBG_LOG_FILE`: a log file besides standard output.
+
 ## Starting the Voilà GUI
 
 The repository contains `start_application_template.ps1`. Make a local copy and edit the paths in

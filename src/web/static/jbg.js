@@ -524,6 +524,15 @@
       plot.appendChild(svg);
       var shown = box.querySelector("[data-viz-png]");                       /* 301u */
       if (shown) { shown.hidden = false; }
+      var points = box.querySelector("[data-viz-export]");                   /* 301x */
+      if (points) {
+        var chosen = new FormData(form);
+        points.href = points.getAttribute("data-base") + "?" +
+          ["method", "clusters", "sample_size", "sampling", "outliers", "outlier_share"].map(function (k) {
+            return k + "=" + encodeURIComponent(String(chosen.get(k) || "").replace(",", "."));
+          }).join("&") + "&boundaries=" + (chosen.get("boundaries") ? "true" : "false");
+        points.hidden = false;
+      }
       var tip = document.createElement("div");
       tip.className = "viz-tip";
       tip.hidden = true;
@@ -580,6 +589,7 @@
               : form.getAttribute("data-reason-" + reason);
             data = null; plot.textContent = ""; legend.textContent = "";
             var hide = box.querySelector("[data-viz-png]"); if (hide) { hide.hidden = true; }   /* 301u */
+            var hidePoints = box.querySelector("[data-viz-export]"); if (hidePoints) { hidePoints.hidden = true; }
             say(text || form.getAttribute("data-failed"));
             return;
           }

@@ -3106,3 +3106,13 @@ msgstr "Flest processer"
 
 msgid "Runs before this was added have no samples (–). Memory is the sum of the run's processes' resident memory."
 msgstr "Körningar från innan detta lades till har inga mätvärden (–). Minnet är summan av körningens processers residenta minne."
+
+# 301x: the picture's points as a table.
+msgid "Points"
+msgstr "Punkter"
+
+msgid "Axis 1"
+msgstr "Axel 1"
+
+msgid "Axis 2"
+msgstr "Axel 2"

@@ -977,8 +977,14 @@ class Config:
     def get_username(self) -> str:
         """ calculates username """
 
-        # TODO: Change to not use os.getlogin()
-        return os.getlogin()
+        # 301x: os.getlogin() needs a terminal and fails in services and
+        # containers (Azure App Service, a Windows service). getpass reads the
+        # user from the environment and the system's user database instead.
+        import getpass
+        try:
+            return getpass.getuser()
+        except Exception:
+            return os.environ.get("USERNAME") or os.environ.get("USER") or "jbg"
     
     def update_connection_columns(self, updated_columns = dict) -> dict:
         """ Wrapper function to not show inner workings """

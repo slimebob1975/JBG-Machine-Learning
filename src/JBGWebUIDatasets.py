@@ -410,6 +410,54 @@ def add_dataset_tab(app, *, principal_dependency, render, redirect, active_proje
             return redirect("/ui/dataset", dataset=dataset_id, message="cannot_activate")
         return redirect("/ui/dataset", dataset=dataset_id, message="activated")
 
+    @app.get("/ui/dataset/{dataset_id}/visualisation-export", include_in_schema=False)
+    def export_visualisation(request: Request, dataset_id: str, method: str = "pca",
+                             clusters: int = 3, sample_size: int = 1000,
+                             sampling: str = "stratified", outliers: str = "none",
+                             outlier_share: float = 2.0, boundaries: bool = False,
+                             principal=Depends(principal_dependency)):
+        """301x (asked 2026-11-27): the picture's points as a table, in the export
+        format chosen under Settings, with the dataset and the settings first.
+        The same settings give the same picture, which the server keeps."""
+        from JBGWebUI import EXPORT_COOKIE, EXPORT_FORMATS, request_language, translator
+        from JBGWebUIExport import _response, table
+        pid = project_id(request, principal)
+        if pid is None:
+            return redirect("/ui/dataset")
+        _ = translator(request_language(request))
+        try:
+            picture = inspection.visualisation(
+                principal, pid, dataset_id, method=method, clusters=clusters,
+                sample_size=sample_size, sampling=sampling, outliers=outliers,
+                outlier_share=outlier_share, boundaries=boundaries)
+            name = datasets.get(principal.principal_key, pid, dataset_id)["name"]
+        except Exception:
+            return redirect("/ui/dataset", dataset=dataset_id, view="visualisation",
+                            message="unavailable")
+        methods = {"pca": "PCA", "tsne": "t-SNE", "mds": "MDS"}
+        samplings = {"stratified": _("Random, the same share of each class"),
+                     "random": _("Random sample"), "first": _("The first rows")}
+        detectors = {"none": _("None"), "iforest": "Isolation Forest", "lof": "Local Outlier Factor"}
+        info = [[_("Dataset"), name], [_("Method"), methods.get(method, method)],
+                [_("Clusters (K-means)"), clusters or _("None")],
+                [_("Rows in the sample"), picture["rows"]], [_("Sample"), samplings.get(sampling, sampling)],
+                [_("Outliers"), detectors.get(outliers, outliers)]]
+        if outliers != "none":
+            info.append([_("Share of outliers (%)"), outlier_share])
+        if picture.get("explained"):
+            info.append([_("Share of the variance explained"),
+                         ", ".join(f"{100 * v:.1f} %" for v in picture["explained"])])
+        hover = picture["hover_columns"]
+        rows = [[p["x"], p["y"], p["class"] or "", "" if p["cluster"] is None else p["cluster"] + 1,
+                 "" if p.get("outlier") is None else p["outlier"], p.get("outlier_score")]
+                + list(p["values"]) for p in picture["points"]]
+        tables = [table(_("Information"), [_("About the export"), _("Value")], info),
+                  table(_("Points"), [_("Axis 1"), _("Axis 2"), _("Class"), _("Cluster"),
+                                      _("Outlier"), _("Outlier score")] + list(hover), rows)]
+        chosen = request.cookies.get(EXPORT_COOKIE, "")
+        form = chosen if chosen in EXPORT_FORMATS else "xlsx"
+        return _response(tables, form, f"{_('Visualisation')} {name} {methods.get(method, method)}")
+
     @app.get("/ui/dataset/{dataset_id}/fake-data-spec", include_in_schema=False)
     def download_fake_data_spec(request: Request, dataset_id: str,
                                 principal=Depends(principal_dependency)):

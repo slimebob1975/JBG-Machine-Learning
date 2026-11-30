@@ -137,6 +137,9 @@ columns, which are not used in the computation. The same settings give the
 same picture. The picture and its settings stay when you switch views and come
 back, for each dataset. **Save as PNG** below the picture saves it as an image
 with a title (dataset, method and rows) and the legend, at double resolution.
+**Export** next to it gives the picture's points as a table in the format chosen
+under Settings: coordinates, class, cluster, outlier and the values shown on
+hover, with the dataset and the settings first.
 
 **Outliers** rings the most unusual rows in red, the share given (2 % by
 default, 0.5 to 10 %). Isolation Forest measures how easily a row is split off

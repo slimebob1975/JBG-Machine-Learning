@@ -1,3 +1,44 @@
+## Revision 301y - A 301x test reached the real metadata database (2026-11-27)
+
+- Reported 2026-11-27: `test_the_server_uses_the_data_root` (301x) failed on
+  Windows. It started the server without its own store settings, so the server
+  read the developer's `.env`, which names a SQL Server metadata database: the
+  test connected to the real database (only its health check ran and no SQLite
+  file was made). The test now gives the server a plain SQLite store and empty
+  SQL Server settings, as every other server test does, and the data root
+  moves that store under the test's folder. The server's code is unchanged.
+- New guard, `test_no_test_starts_the_server_with_the_real_settings`: every test
+  that starts the server must give it its own store settings.
+- Tests: in `tests/test_revision_301x_azure_step1.py`, checked also with a
+  `.env` that names a SQL Server metadata database.
+
+## Revision 301x - Azure step 1, and the picture's points as a table (2026-11-27)
+
+- Asked 2026-11-27, Azure step 1 (running as a service), planned 2026-11-24:
+  - **`python src/JBGServe.py`** (or `python -m JBGServe` from `src`) starts
+    the web server without PowerShell. Host from `JBG_HOST` (default 127.0.0.1,
+    0.0.0.0 on App Service, where `WEBSITE_SITE_NAME` is set); port from
+    `JBG_PORT`, `PORT` or `WEBSITES_PORT` (default 8000). It sets UTF-8, the
+    hash seed and `src` on `PYTHONPATH` for the worker processes, as the
+    PowerShell script does, and logs to standard output (App Service's log
+    stream), with `JBG_LOG_FILE` for a file as well.
+  - **`JBG_DATA_ROOT`**: when set, every default folder (run logs, CSV files,
+    models, run results) and the SQLite metadata store move to the same place
+    under it (an Azure Files share in Azure). Paths given explicitly are kept;
+    unset, everything stays where it was.
+  - **The username without `os.getlogin()`**, which needs a terminal and fails
+    in services and containers: `getpass.getuser()`, with a fallback.
+  - The PowerShell script is unchanged.
+- Asked 2026-11-27: Visualisation's **Export** button, next to Save as PNG, gives
+  the picture's points as a table in the format chosen under Settings: the
+  dataset and the picture's settings first, then each point's coordinates,
+  class, cluster, outlier and score, and the hover values. The server computes
+  the same picture again from the same settings (kept, so at once);
+  `GET /ui/dataset/{id}/visualisation-export`.
+- README: the start without PowerShell and its settings. User guides: the
+  Visualisation paragraph.
+- Tests: `tests/test_revision_301x_azure_step1.py`.
+
 ## Revision 301w - Processes and memory of runs (2026-11-27)
 
 - Asked 2026-11-27, decided the same day:

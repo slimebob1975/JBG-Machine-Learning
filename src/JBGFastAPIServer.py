@@ -45,6 +45,27 @@ def _version_line() -> str:
         return ""
 
 
+def data_root(environment: dict | None = None) -> Path | None:
+    """301x: JBG_DATA_ROOT, where the server keeps its data (an Azure Files
+    share in Azure). Unset: the repository's own folders, as before."""
+    if environment is None:
+        from JBGMetadataStore import _environment
+        environment = _environment(ROOT)
+    value = (environment.get("JBG_DATA_ROOT") or "").strip()
+    return Path(value) if value else None
+
+
+def rebase(path, root: Path | None):
+    """A default path under the repository, moved to the same place under
+    ``root``; any other path (given on purpose, as by tests) is kept."""
+    if root is None or path is None:
+        return path
+    try:
+        return Path(root) / Path(path).resolve().relative_to(ROOT.resolve())
+    except ValueError:
+        return path
+
+
 def _no_scope(principal):
     # Reads and cancellation never need a scope; submissions bring their own.
     raise PermissionError("storage scope is resolved per submission")
@@ -66,6 +87,15 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
                                                       host), subject)
     settings = metadata_store_settings() if settings is None else settings
     sql_server = sql_server_settings() if sql_server is None else sql_server
+    # 301x: with JBG_DATA_ROOT, every default folder (logs, CSV files, models,
+    # results) and the SQLite metadata store move under it.
+    root = data_root()
+    if root is not None:
+        import dataclasses
+        run_logs, csv_root, model_root, results_root = (
+            rebase(p, root) for p in (run_logs, csv_root, model_root, results_root))
+        csv_artifacts, csv_model_root = rebase(csv_artifacts, root), rebase(csv_model_root, root)
+        settings = dataclasses.replace(settings, sqlite_path=rebase(settings.sqlite_path, root))
     # Workers must read CSV uploads from the same storage the API writes to.
     csv_artifacts = Path(csv_root) / "objects" if csv_artifacts is None else csv_artifacts
     store = open_metadata_store(settings)          # no connection until first use
