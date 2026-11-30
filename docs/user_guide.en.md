@@ -482,7 +482,10 @@ classes and which algorithm was replaced.
 **The value of a Dark Number.** With a **Value column** in the Dark Numbers
 section, for instance an amount, each Dark Number also gets a value: the
 **Sum** or **Average** of the hidden rows in that column. The hidden rows are
-among the rows of the other classes, those that are not the target class. Each
+among the rows of the other classes, those that are not the target class.
+Each estimate's Dark Number applies to all the rows of the other classes, also
+the estimate made on the test part, so the values are in proportion to the Dark
+Numbers. Each
 such row is hidden with probability D, either uniformly or **weighted by the
 model's probability** of the target class (then rows the model sees as likely
 are more often taken as hidden, with the same number of hidden rows on

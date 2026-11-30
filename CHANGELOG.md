@@ -1,3 +1,21 @@
+## Revision 302d - Every Dark Number valued over the whole register (2026-11-28)
+
+- Reported 2026-11-28: the value of "Korstränad modell, testdata", the highest
+  Dark Number, came out far below the others (116 247 against 514 936 for a
+  slightly lower D), since 301z valued each estimate over its own rows and the
+  test-data estimate has the test part only (about a fifth of the rows).
+  Corrected rule: each estimate's D, whatever rows it was estimated from,
+  applies to the whole register, so every estimate is valued over all labelled
+  rows of the other classes, and the values are in proportion to the Dark
+  Numbers (value / D is the same for every estimate with uniform selection).
+- The weighted selection uses the estimate's own probabilities where it has
+  them, else the cross-trained model's (which cover all rows), else the median.
+- Sampling (Rader att sampla) was not the cause: a sampled SUM is scaled by
+  N / n and has the same expected value, only a wider spread.
+- User guides: the Dark Number value paragraph.
+- Tests: `tests/test_revision_302d_whole_register.py`; the 301z test follows the
+  corrected rule.
+
 ## Revision 302c - Dark Number values: one column, kept on one line (2026-11-28)
 
 - Reported 2026-11-28: values such as 116 247 were divided over two lines in

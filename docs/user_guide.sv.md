@@ -492,6 +492,9 @@ och vilken algoritm som ersattes.
 exempel ett belopp, får varje mörkertal också ett värde: de dolda radernas
 **Summa** eller **Medelvärde** i den kolumnen. De dolda raderna finns bland
 raderna i de andra klasserna, det vill säga de rader som inte är målklassen.
+Varje skattnings mörkertal gäller alla rader i de andra klasserna, även den
+skattning som räknats fram på testdelen, så värdena står i proportion till
+mörkertalen.
 Varje sådan rad är dold med sannolikheten D, antingen likformigt eller **viktat
 med modellens sannolikhet** för målklassen (då antas rader som modellen ser som
 troliga oftare vara dolda, och antalet dolda rader blir i snitt detsamma).

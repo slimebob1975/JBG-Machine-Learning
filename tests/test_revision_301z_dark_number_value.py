@@ -63,8 +63,8 @@ def test_each_estimate_uses_its_own_rows():
     table = add_values(ph.dark_numbers, probabilities=probabilities, labels=y, values=amount)
     assert list(table.columns[-5:]) == ["value", "value_sd", "value_low", "value_high", "value_how"]
     names = table["Model type"].replace("", np.nan).ffill()
-    test_rows = probabilities["D_cv_test - Cross"].index
-    other_sum = amount[[i for i in test_rows if y[i] != 1]].sum()
+    # 302d: every estimate's D applies to all rows of the other classes.
+    other_sum = amount[y != 1].sum()
     first = table[names == "D_cv_test - Cross"].iloc[0]
     assert first["value"] == pytest.approx(first["dark_number"] * other_sum)
     assert first["value_low"] == pytest.approx(first["value"] - first["value_sd"])

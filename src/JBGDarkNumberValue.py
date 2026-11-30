@@ -5,8 +5,9 @@ Agreed 2026-11-27, from the user's PoC (sim_refund_money_pandas.py):
 
 - Each Dark Number D gets its own value estimate. D is the share of the rows
   of the other classes that are really hidden target rows, so the population is
-  the estimate's own rows whose class is not the target (all the other class
-  values together).
+  all the labelled rows whose class is not the target (all the other class
+  values together), the same for every estimate (302d): each estimate's D is
+  applied to the whole register, whatever rows it was estimated from.
 - Hidden rows are chosen either uniformly, each other row with probability D
   (the PoC), or weighted by the model's probability of the target class, scaled
   so the expected number of hidden rows is still D times the population
@@ -122,6 +123,40 @@ def estimate(values: np.ndarray, p: np.ndarray, *, method: str, sample_rows: int
     return float(found.mean()), float(found.std(ddof=1)) if len(found) > 1 else 0.0, "sampled"
 
 
+def _fallback_probabilities(probabilities: dict):
+    """302d: probabilities for the rows an estimate lacks (the test-data
+    estimate has only its test rows): the cross-trained model's, which cover
+    all rows, else the estimate with the most rows."""
+    frames = [(name, frame) for name, frame in (probabilities or {}).items() if frame is not None]
+    if not frames:
+        return None
+    for name, frame in frames:
+        if str(name).startswith("D_cv_full"):
+            return frame
+    return max(frames, key=lambda item: len(item[1]))[1]
+
+
+def _weights(frame, fallback, target, rows):
+    """302d: each row's probability of the target class: the estimate's own
+    where it has one, else the fallback's, else the median of the others."""
+    def column_of(table):
+        if table is None:
+            return None
+        found = next((c for c in table.columns if str(c) == str(target)), None)
+        return table[found] if found is not None else None
+    own, other = column_of(frame), column_of(fallback)
+    if own is None and other is None:
+        return None
+    weights = pd.Series(np.nan, index=pd.Index(rows))
+    if own is not None:
+        weights = weights.fillna(own.reindex(weights.index))
+    if other is not None:
+        weights = weights.fillna(other.reindex(weights.index))
+    if weights.isna().all():
+        return None
+    return weights.fillna(weights.median()).to_numpy(dtype=float)
+
+
 def add_values(dark_numbers: pd.DataFrame, *, probabilities: dict, labels: pd.Series,
                values: pd.Series, method: str = "sum", selection: str = "uniform",
                sample_rows: int | None = None, iterations: int = ITERATIONS_DEFAULT,
@@ -139,6 +174,7 @@ def add_values(dark_numbers: pd.DataFrame, *, probabilities: dict, labels: pd.Se
     names = table["Model type"].replace("", np.nan).ffill() if "Model type" in table \
         else pd.Series([""] * len(table), index=table.index)
     rng = np.random.default_rng(random_state)
+    fallback = _fallback_probabilities(probabilities)
     found = {key: [] for key in COLUMNS}
     for position in range(len(table)):
         row = table.iloc[position]
@@ -146,18 +182,21 @@ def add_values(dark_numbers: pd.DataFrame, *, probabilities: dict, labels: pd.Se
         target = row.get("target")
         share = pd.to_numeric(pd.Series([row.get("dark_number")]), errors="coerce").iloc[0]
         frame = probabilities.get(name)
-        index = frame.index if frame is not None else labels.index
-        others = [i for i in index if i in labels.index and str(labels.loc[i]) != str(target)]
+        # 302d (reported 2026-11-28): every estimate's D applies to the whole
+        # register, so the population is all labelled rows of the other
+        # classes, also for the test-data estimate (whose D comes from its test
+        # rows only); the values are then proportional to the Dark Numbers.
+        others = [i for i in labels.index if str(labels.loc[i]) != str(target)]
         mean = sd = None
         how = ""
         if others and share is not None and not pd.isna(share) and 0.0 <= share <= 1.0:
             x = numbers.reindex(others).to_numpy(dtype=float)
             weights = None
             how_selection = "uniform"
-            if selection == "weighted" and frame is not None:
-                column = next((c for c in frame.columns if str(c) == str(target)), None)
-                if column is not None:
-                    weights = frame.loc[others, column].to_numpy(dtype=float)
+            if selection == "weighted":
+                row_weights = _weights(frame, fallback, target, others)
+                if row_weights is not None:
+                    weights = row_weights
                     how_selection = "weighted"
             p = chances(share, weights, len(others))
             mean, sd, how = estimate(x, p, method=method, sample_rows=sample_rows,
