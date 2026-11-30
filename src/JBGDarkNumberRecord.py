@@ -69,6 +69,12 @@ def parameters(config, used: dict) -> dict:
         # 300y: logistic regression in place of the algorithm when c cannot be used.
         "standard_estimator_enabled": bool(getattr(mode, "dark_number_standard_estimator", True)),
         "standard_estimator": dict(used.get("standard_estimator") or {"used": False}),
+        # 301z: the value of the Dark Numbers, when a value column is set.
+        "value_column": getattr(mode, "dark_number_value_column", "") or None,
+        "value_method": getattr(mode, "dark_number_value_method", "sum"),
+        "value_selection": getattr(mode, "dark_number_value_selection", "uniform"),
+        "value_sample_rows": getattr(mode, "dark_number_value_sample_rows", None),
+        "value_iterations": getattr(mode, "dark_number_value_iterations", 1000),
     }
 
 

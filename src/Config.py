@@ -127,6 +127,11 @@ class Config:
                            "dark_number_c_max": 20.0, "dark_number_c_warning": 10.0,     # 300v
                            "dark_number_flip_repeats": 2,                     # 300n
                            "dark_number_standard_estimator": True,            # 300y
+                           "dark_number_value_column": "",                    # 301z
+                           "dark_number_value_method": "sum",
+                           "dark_number_value_selection": "uniform",
+                           "dark_number_value_sample_rows": None,
+                           "dark_number_value_iterations": 1000,
                            "oversampling_share": None,                        # 301a
                            "undersampling_share": None}}                      # 301a
     JSON_CONFIG_SCHEMA_VERSION = 2
@@ -427,6 +432,15 @@ class Config:
         # 300y (asked 2026-11-24): logistic regression replaces the algorithm in
         # the Dark Numbers computation when c cannot be used. On by default.
         dark_number_standard_estimator: bool = True
+        # 301z (asked 2026-11-27): the value of each Dark Number from a numeric
+        # column (empty: off): SUM or AVERAGE of the hidden rows, chosen
+        # uniformly or weighted by the model's probability, over all rows or a
+        # sample, sampled this many times where no exact formula serves.
+        dark_number_value_column: str = ""
+        dark_number_value_method: str = "sum"
+        dark_number_value_selection: str = "uniform"
+        dark_number_value_sample_rows: int = None
+        dark_number_value_iterations: int = 1000
         # 301a (specified 2026-11-24): the share sliders, in percent. The
         # smallest class's share after oversampling (above 0, at most 50) and
         # the largest class's share after undersampling (at least 50, below
@@ -644,6 +658,14 @@ class Config:
                 raise ValueError("Argument dark_number_flip_repeats must lie between 1 and 10")
             if not isinstance(self.dark_number_standard_estimator, bool):
                 raise TypeError("Argument dark_number_standard_estimator must be true or false")
+            if self.dark_number_value_method not in ("sum", "average"):
+                raise ValueError("Argument dark_number_value_method must be sum or average")
+            if self.dark_number_value_selection not in ("uniform", "weighted"):
+                raise ValueError("Argument dark_number_value_selection must be uniform or weighted")
+            if self.dark_number_value_sample_rows is not None and int(self.dark_number_value_sample_rows) < 10:
+                raise ValueError("Argument dark_number_value_sample_rows must be at least 10")
+            if not 10 <= int(self.dark_number_value_iterations) <= 100000:
+                raise ValueError("Argument dark_number_value_iterations must lie between 10 and 100000")
             if self.oversampling_share is not None and not 0.0 < float(self.oversampling_share) <= 50.0:
                 raise ValueError("Argument oversampling_share must be above 0 and at most 50")
             if self.undersampling_share is not None and not 50.0 <= float(self.undersampling_share) < 100.0:
@@ -1294,6 +1316,11 @@ class Config:
             for name, default in (("dark_number_c_max", 20.0), ("dark_number_c_warning", 10.0),
                                   ("dark_number_flip_repeats", 2),                    # 300n
                                   ("dark_number_standard_estimator", True),           # 300y
+                                  ("dark_number_value_column", ""),                   # 301z
+                                  ("dark_number_value_method", "sum"),
+                                  ("dark_number_value_selection", "uniform"),
+                                  ("dark_number_value_sample_rows", None),
+                                  ("dark_number_value_iterations", 1000),
                                   ("oversampling_share", None),                       # 301a
                                   ("undersampling_share", None)):                     # 301a
                 setattr(saved_config.mode, name, getattr(config.mode, name, default))
@@ -1402,6 +1429,12 @@ class Config:
                 dark_number_c_warning=float(module.mode.get("dark_number_c_warning", 10.0)),
                 dark_number_flip_repeats=int(module.mode.get("dark_number_flip_repeats", 2)),
                 dark_number_standard_estimator=bool(module.mode.get("dark_number_standard_estimator", True)),
+                dark_number_value_column=str(module.mode.get("dark_number_value_column") or ""),   # 301z
+                dark_number_value_method=str(module.mode.get("dark_number_value_method") or "sum"),
+                dark_number_value_selection=str(module.mode.get("dark_number_value_selection") or "uniform"),
+                dark_number_value_sample_rows=(None if module.mode.get("dark_number_value_sample_rows") in (None, "")
+                                               else int(module.mode.get("dark_number_value_sample_rows"))),
+                dark_number_value_iterations=int(module.mode.get("dark_number_value_iterations") or 1000),
                 oversampling_share=_share(module.mode.get("oversampling_share")),          # 301a
                 undersampling_share=_share(module.mode.get("undersampling_share")),        # 301a
                 preprocessor=(PreprocessTuple.from_string(module.mode["preprocessor"])

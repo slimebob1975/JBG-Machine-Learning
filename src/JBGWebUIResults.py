@@ -42,7 +42,25 @@ DARK_COLUMNS = {"Model type": "Estimate", "type": "Calculation", "target": "Targ
                 "corr_quality": "Quality of c",
                 # 300n
                 "corr_overtrained": "Overtraining (c above the warning level)",
-                "capped": "Capped at 100 %"}
+                "capped": "Capped at 100 %",
+                # 301z: the value of the Dark Number, on the far right.
+                "value": "Value", "value_sd": "Value, standard deviation",
+                "value_low": "Value, lower (-1 sd)", "value_high": "Value, upper (+1 sd)",
+                "value_how": "Value found as"}
+VALUE_HOW = {"sum": "Sum", "average": "Average", "uniform": "uniformly",
+             "weighted": "weighted", "exact": "exact", "sampled": "sampled"}
+
+
+def _value_text(value, language: str) -> str:
+    """301z: a value with thousands separators (a space in Swedish)."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return "–"
+    if number != number:
+        return "–"
+    text = f"{number:,.0f}" if abs(number) >= 100 else f"{number:,.2f}"
+    return text.replace(",", " ").replace(".", ",") if language == "sv" else text
 
 # 300n (2026-11-20): the basis of the correction, in words.
 CORRECTION_SOURCES = {
@@ -350,6 +368,11 @@ def readable_dark_table(detail: dict, translate, language: str = "sv") -> dict:
                 row[index] = _share_text(value, language)                   # 299q
             elif column == "alphas":
                 row[index] = alpha_text(value, language)
+            elif column in ("value", "value_sd", "value_low", "value_high"):   # 301z
+                row[index] = _value_text(value, language)
+            elif column == "value_how":
+                row[index] = ", ".join(translate(VALUE_HOW.get(part.strip(), part.strip()))
+                                       for part in str(value or "").split(",") if part.strip()) or "–"
     return detail
 
 

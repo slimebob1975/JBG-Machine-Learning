@@ -1,3 +1,35 @@
+## Revision 301z - The value of the Dark Numbers (2026-11-27)
+
+- Asked 2026-11-27, from the user's PoC `sim_refund_money_pandas.py` (the money
+  in the dark figure), agreed the same day: each Dark Number gets a value from a
+  numeric column of the training dataset (`JBGDarkNumberValue`).
+  - The population is the estimate's own rows that are not the target class
+    (all the other class values together); the test-data estimate uses its test
+    rows only. D is the share of those rows that are hidden target rows, so
+    each such row is hidden with chance D: **uniformly** (the PoC), or
+    **weighted by the model's probability** of the target class, scaled so the
+    chances add up to D times the rows (capped at 1, the rest spread evenly).
+  - The value is the **SUM** or the **AVERAGE** of the hidden rows, as a mean
+    with bounds at -/+ one standard deviation. Each Dark Number, every
+    estimate and every calculation, gets its own value. Unlike the PoC, D is
+    not drawn across the interval: the interval of values follows from the
+    estimates' own D.
+  - Exact where a formula serves: a SUM over all rows (mean sum p x, spread
+    the square root of sum p (1 - p) x^2). Sampled otherwise: an AVERAGE, or a
+    sample of fewer rows than all, drawn without replacement and scaled up.
+    Missing values count as 0 in a SUM and are left out of an AVERAGE.
+  - Settings in the configuration's Dark Numbers section: **Värdekolumn** (the
+    training dataset's numeric columns; empty: off), the measure, the
+    selection, **Rader att sampla** (empty: all) and **Samplingsiterationer**
+    (1000). Also in `Config.LATER_KEYS`, so older configurations have it off.
+  - Shown in the columns on the far right of the calculation table (value,
+    standard deviation, lower and upper bound, how it was found), and so in its
+    export; the result record keeps the settings. A value column that is
+    missing or not numeric is logged and the Dark Numbers are saved without
+    values: it never stops a run.
+- User guides: the Dark Numbers section in detail.
+- Tests: `tests/test_revision_301z_dark_number_value.py`.
+
 ## Revision 301y - A 301x test reached the real metadata database (2026-11-27)
 
 - Reported 2026-11-27: `test_the_server_uses_the_data_root` (301x) failed on

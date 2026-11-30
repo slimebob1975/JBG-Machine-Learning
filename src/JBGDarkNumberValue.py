@@ -1,0 +1,159 @@
+"""301z (asked 2026-11-27): the value of a Dark Number, for instance the money
+hidden in undetected fraud.
+
+Agreed 2026-11-27, from the user's PoC (sim_refund_money_pandas.py):
+
+- Each Dark Number D gets its own value estimate. D is the share of the rows
+  of the other classes that are really hidden target rows, so the population is
+  the estimate's own rows whose class is not the target (all the other class
+  values together).
+- Hidden rows are chosen either uniformly, each other row with probability D
+  (the PoC), or weighted by the model's probability of the target class, scaled
+  so the expected number of hidden rows is still D times the population
+  (``selection``).
+- The value is the SUM of the hidden rows' values, or their AVERAGE
+  (``method``), given as mean and standard deviation; the table shows the bounds
+  mean minus and plus one standard deviation.
+- Exact where possible: a SUM over all rows has an exact mean and spread
+  (sum of p_i x_i and the square root of the sum of p_i (1 - p_i) x_i^2). An
+  AVERAGE (a random number of hidden rows) and a sample of fewer rows than the
+  population are sampled ``iterations`` times; a sample of ``sample_rows`` rows
+  is drawn without replacement and scaled up to the whole population.
+- Missing values count as 0 in a SUM and are left out of an AVERAGE.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pandas as pd
+
+METHODS = ("sum", "average")
+SELECTIONS = ("uniform", "weighted")
+ITERATIONS_DEFAULT = 1000
+COLUMNS = ("value", "value_sd", "value_low", "value_high", "value_how")
+
+
+def chances(share: float, weights: np.ndarray | None, rows: int) -> np.ndarray:
+    """Each row's chance of being hidden: ``share`` for all (uniform), or in
+    proportion to ``weights``, scaled so they add up to ``share * rows`` and
+    capped at 1 (what a capped row loses goes to the others)."""
+    share = min(max(float(share), 0.0), 1.0)
+    if weights is None or rows == 0:
+        return np.full(rows, share)
+    weights = np.clip(np.nan_to_num(np.asarray(weights, dtype=float)), 0.0, None)
+    total = share * rows
+    if total <= 0 or weights.sum() <= 0:
+        return np.full(rows, share)
+    p = np.zeros(rows)
+    free = np.ones(rows, dtype=bool)
+    left = total
+    for _ in range(50):
+        scale = left / weights[free].sum() if weights[free].sum() > 0 else 0.0
+        p[free] = weights[free] * scale
+        over = free & (p > 1.0)
+        if not over.any():
+            break
+        p[over] = 1.0
+        free &= ~over
+        left = total - p[~free].sum()
+        if left <= 0 or not free.any():
+            break
+    p = np.clip(p, 0.0, 1.0)
+    # Rows the model gives no chance at all cannot carry the share; when the
+    # others cannot carry all of it, the rest is spread evenly over the rows
+    # not yet at 1, so the chances still add up to share * rows.
+    short = total - p.sum()
+    for _ in range(50):
+        room = p < 1.0
+        if short <= 1e-9 or not room.any():
+            break
+        p[room] = np.minimum(1.0, p[room] + short / room.sum())
+        short = total - p.sum()
+    return p
+
+
+def estimate(values: np.ndarray, p: np.ndarray, *, method: str, sample_rows: int | None,
+             iterations: int, rng: np.random.Generator) -> tuple[float | None, float | None, str]:
+    """Mean and standard deviation of the hidden rows' SUM or AVERAGE, and how
+    they were found ("exact" or "sampled")."""
+    rows = len(values)
+    if rows == 0:
+        return None, None, ""
+    filled = np.nan_to_num(values, nan=0.0)
+    whole = sample_rows is None or sample_rows >= rows
+    if method == "sum" and whole:
+        mean = float(np.sum(p * filled))
+        sd = float(math.sqrt(max(np.sum(p * (1.0 - p) * filled ** 2), 0.0)))
+        return mean, sd, "exact"
+    found = []
+    for _ in range(int(iterations)):
+        if whole:
+            chosen = np.arange(rows)
+            scale = 1.0
+        else:
+            chosen = rng.choice(rows, size=int(sample_rows), replace=False)
+            scale = rows / int(sample_rows)
+        hidden = chosen[rng.random(len(chosen)) < p[chosen]]
+        if method == "sum":
+            found.append(float(np.sum(filled[hidden])) * scale)
+        else:
+            known = values[hidden]
+            known = known[~np.isnan(known)]
+            if len(known):
+                found.append(float(np.mean(known)))
+    if not found:
+        return None, None, "sampled"
+    found = np.asarray(found)
+    return float(found.mean()), float(found.std(ddof=1)) if len(found) > 1 else 0.0, "sampled"
+
+
+def add_values(dark_numbers: pd.DataFrame, *, probabilities: dict, labels: pd.Series,
+               values: pd.Series, method: str = "sum", selection: str = "uniform",
+               sample_rows: int | None = None, iterations: int = ITERATIONS_DEFAULT,
+               random_state: int = 42) -> pd.DataFrame:
+    """The Dark Number table with the value columns added on the right: the
+    mean, its standard deviation, the bounds mean -/+ one standard deviation, and
+    how it was found. A row without a usable D, or whose estimate has no rows,
+    gets empty values."""
+    if dark_numbers is None or dark_numbers.empty:
+        return dark_numbers
+    if method not in METHODS or selection not in SELECTIONS:
+        raise ValueError("unknown Dark Number value method or selection")
+    table = dark_numbers.copy()
+    numbers = pd.to_numeric(values, errors="coerce")
+    names = table["Model type"].replace("", np.nan).ffill() if "Model type" in table \
+        else pd.Series([""] * len(table), index=table.index)
+    rng = np.random.default_rng(random_state)
+    found = {key: [] for key in COLUMNS}
+    for position in range(len(table)):
+        row = table.iloc[position]
+        name = names.iloc[position]
+        target = row.get("target")
+        share = pd.to_numeric(pd.Series([row.get("dark_number")]), errors="coerce").iloc[0]
+        frame = probabilities.get(name)
+        index = frame.index if frame is not None else labels.index
+        others = [i for i in index if i in labels.index and str(labels.loc[i]) != str(target)]
+        mean = sd = None
+        how = ""
+        if others and share is not None and not pd.isna(share) and 0.0 <= share <= 1.0:
+            x = numbers.reindex(others).to_numpy(dtype=float)
+            weights = None
+            how_selection = "uniform"
+            if selection == "weighted" and frame is not None:
+                column = next((c for c in frame.columns if str(c) == str(target)), None)
+                if column is not None:
+                    weights = frame.loc[others, column].to_numpy(dtype=float)
+                    how_selection = "weighted"
+            p = chances(share, weights, len(others))
+            mean, sd, how = estimate(x, p, method=method, sample_rows=sample_rows,
+                                     iterations=iterations, rng=rng)
+            how = f"{method}, {how_selection}, {how}" if how else ""
+        found["value"].append(mean)
+        found["value_sd"].append(sd)
+        found["value_low"].append(None if mean is None or sd is None else mean - sd)
+        found["value_high"].append(None if mean is None or sd is None else mean + sd)
+        found["value_how"].append(how)
+    for key in COLUMNS:
+        table[key] = found[key]
+    return table

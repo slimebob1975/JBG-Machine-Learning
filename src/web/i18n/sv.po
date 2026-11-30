@@ -3116,3 +3116,61 @@ msgstr "Axel 1"
 
 msgid "Axis 2"
 msgstr "Axel 2"
+
+# 301z: the value of the Dark Numbers.
+msgid "Value column"
+msgstr "Värdekolumn"
+
+msgid "A numeric column of the training dataset, such as an amount. Empty: no value is estimated."
+msgstr "En numerisk kolumn i träningsdatasetet, till exempel ett belopp. Tom: inget värde skattas."
+
+msgid "Value of the hidden rows"
+msgstr "Värde för de dolda raderna"
+
+msgid "Sum"
+msgstr "Summa"
+
+msgid "Average"
+msgstr "Medelvärde"
+
+msgid "Hidden rows chosen"
+msgstr "Dolda rader väljs"
+
+msgid "Uniformly"
+msgstr "Likformigt"
+
+msgid "Weighted by the model's probability"
+msgstr "Viktat med modellens sannolikhet"
+
+msgid "Rows to sample"
+msgstr "Rader att sampla"
+
+msgid "Empty: all rows of the other classes."
+msgstr "Tom: alla rader i de andra klasserna."
+
+msgid "Sampling iterations"
+msgstr "Samplingsiterationer"
+
+msgid "Where no exact formula serves: an average, or fewer rows than all."
+msgstr "Där ingen exakt formel räcker: ett medelvärde, eller färre rader än alla."
+
+msgid "Value, standard deviation"
+msgstr "Värde, standardavvikelse"
+
+msgid "Value, lower (-1 sd)"
+msgstr "Värde, nedre (−1 sd)"
+
+msgid "Value, upper (+1 sd)"
+msgstr "Värde, övre (+1 sd)"
+
+msgid "Value found as"
+msgstr "Värdet framtaget som"
+
+msgid "uniformly"
+msgstr "likformigt"
+
+msgid "exact"
+msgstr "exakt"
+
+msgid "sampled"
+msgstr "samplat"

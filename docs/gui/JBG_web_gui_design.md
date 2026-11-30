@@ -570,6 +570,7 @@ The map above is the target. What exists after revision 285m3:
 | `/ui/configuration` (copy), every result export | 301v | Copy a configuration to another project; the final pipeline with parameters in exports; version 0.20.2 |
 | `/ui/run`, `/ui/overview`, `GET /ui/runs/{id}/resources` | 301w | Processes and memory: a live chart while a run has no results, peaks per recent run on the Overview |
 | (server), `/ui/dataset?view=visualisation` | 301x | JBGServe and JBG_DATA_ROOT (Azure step 1); the picture's points exported as a table |
+| `/ui/configuration`, `/ui/results?view=dark_numbers` | 301z | The value of each Dark Number (SUM or AVERAGE of the hidden rows, uniform or weighted), mean -/+ one sd on the far right |
 | `GET`, `PUT .../datasets/{dataset}/roles`; `GET /api/sql/catalogs`, `GET /api/sql/tables` | 293a | Column roles and the categorical limit (293a2) belong to the training dataset (one role per column); prediction datasets must be compatible; catalog and table lists for the user's login |
 | `POST /api/projects/{id}/runs` | 288a, 288b | Run from a project configuration (latest or pinned version) and dataset (default: active training dataset); one model file per run; CSV (288a) and SQL (288b, needs the SQL sign-in) |
 | `GET /api/projects/{id}/models`, `GET .../models/{model}` | 288c | Models registered by project runs (name, state, run, dataset); no paths |

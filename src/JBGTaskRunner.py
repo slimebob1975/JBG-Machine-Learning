@@ -302,6 +302,42 @@ class TaskRunner:
         return {}
 
 
+    def _add_dark_number_values(self) -> None:
+        """301z (asked 2026-11-27): the value of each Dark Number from the
+        configured numeric column, added on the right of the Dark Number table
+        before it is saved. Never stops the run: a problem is logged and the
+        table is saved without values."""
+        mode = getattr(self.config, "mode", None)
+        column = (getattr(mode, "dark_number_value_column", "") or "").strip()
+        if not column or getattr(self.ph, "dark_numbers", None) is None or self.ph.dark_numbers.empty:
+            return
+        try:
+            import pandas as pd
+            from JBGDarkNumberValue import add_values
+            raw = getattr(self.dh, "dataset", None)
+            if raw is None or column not in raw:
+                self.logger.print_warning(f"Dark Number value: the column {column} is not in the "
+                                          "dataset's columns; no value is estimated.")
+                return
+            numbers = pd.to_numeric(raw[column], errors="coerce")
+            if numbers.notna().sum() < 0.5 * raw[column].notna().sum():
+                self.logger.print_warning(f"Dark Number value: the column {column} is not numeric; "
+                                          "no value is estimated.")
+                return
+            self.ph.dark_numbers = add_values(
+                self.ph.dark_numbers,
+                probabilities=self.ph.__dict__.get("dark_number_class_probabilities") or {},
+                labels=self.dh.Y, values=numbers,
+                method=getattr(mode, "dark_number_value_method", "sum"),
+                selection=getattr(mode, "dark_number_value_selection", "uniform"),
+                sample_rows=getattr(mode, "dark_number_value_sample_rows", None),
+                iterations=int(getattr(mode, "dark_number_value_iterations", 1000)),
+                random_state=int(getattr(mode, "random_state", None) or 42))
+            self.logger.print_info(f"Dark Number value estimated from {column}.")
+        except Exception as error:
+            self.logger.print_warning(f"Dark Number value could not be estimated: "
+                                      f"{type(error).__name__}: {error}")
+
     def train_model__task(self) -> dict:
         """ 
             Check algorithms for best model and train that model. 
@@ -504,6 +540,7 @@ class TaskRunner:
             target_class=None if self.regression_suite else self.config.get_dark_number_target(),
         )
 
+        self._add_dark_number_values()                                     # 301z
         self.ph.evaluate_dark_numbers(self.config.get_output_filepath("dark_numbers"),
                                       self.config.get_output_filepath("dark_numb_conf_matrix"))
 

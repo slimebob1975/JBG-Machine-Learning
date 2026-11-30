@@ -112,6 +112,9 @@ OPTION_LABELS = {
     "default": "Default (most likely class)", "fixed": "Fixed probability threshold",
     "stratified_rows": "Stratified rows", "person_disjoint": "Groups kept apart",
     "None": "None",
+    # 301z: the Dark Number value settings.
+    "value_sum": "Sum", "value_average": "Average", "value_uniform": "Uniformly",
+    "value_weighted": "Weighted by the model's probability",
 }
 
 
@@ -270,6 +273,18 @@ _f("mode.dark_number_standard_estimator", "dark_numbers", "boolean",
    "Use logistic regression when c cannot be used",
    "Replaces only the algorithm in the pipeline, when c is above the upper bound or cannot be "
    "estimated. The results say when it was used.")
+# 301z (asked 2026-11-27): the value of each Dark Number from a numeric column.
+_f("mode.dark_number_value_column", "dark_numbers", "column", "Value column",
+   "A numeric column of the training dataset, such as an amount. Empty: no value is estimated.",
+   nullable=True)
+_f("mode.dark_number_value_method", "dark_numbers", "choice", "Value of the hidden rows",
+   options=lambda: [("sum", "Sum"), ("average", "Average")])
+_f("mode.dark_number_value_selection", "dark_numbers", "choice", "Hidden rows chosen",
+   options=lambda: [("uniform", "Uniformly"), ("weighted", "Weighted by the model's probability")])
+_f("mode.dark_number_value_sample_rows", "dark_numbers", "integer", "Rows to sample",
+   "Empty: all rows of the other classes.", nullable=True, minimum=10)
+_f("mode.dark_number_value_iterations", "dark_numbers", "integer", "Sampling iterations",
+   "Where no exact formula serves: an average, or fewer rows than all.", minimum=10, maximum=100000)
 _f("mode.dark_number_sampling_policy", "dark_numbers", "choice", "Sampling in the correction test",
    options=_inline("mode.dark_number_sampling_policy"))
 _f("mode.experimental_perturbed_dark_number_fallback", "dark_numbers", "boolean",

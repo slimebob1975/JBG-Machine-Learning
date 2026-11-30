@@ -60,6 +60,10 @@ decision.
 - [x] 301v: copy a configuration to another project (noted with 297d).
 - [x] 301w (asked 2026-11-27): processes and memory of runs, live on Training and
   per run on the Overview.
+- [x] 301z (asked 2026-11-27): the value of each Dark Number from a numeric column.
+- [ ] Found with 301z: a value column the model does not use (an ignored column)
+  is not read with the dataset, so only numeric feature columns can be chosen.
+  Reading such a column for the value alone, if wanted.
 - [x] 301x (asked 2026-11-27): Azure step 1 (JBGServe, JBG_DATA_ROOT, logging to
   standard output, the username without os.getlogin) and the picture's points
   as a table.

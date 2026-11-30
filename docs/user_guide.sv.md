@@ -486,6 +486,20 @@ pipelinen behålls. Det är påslaget som standard och stängs av med rutan
 Mörkertal. Vyn Mörkertal säger alltid när det har hänt, för vilka målklasser
 och vilken algoritm som ersattes.
 
+**Mörkertalets värde.** Med en **Värdekolumn** i avsnittet Mörkertal, till
+exempel ett belopp, får varje mörkertal också ett värde: de dolda radernas
+**Summa** eller **Medelvärde** i den kolumnen. De dolda raderna finns bland
+raderna i de andra klasserna, det vill säga de rader som inte är målklassen.
+Varje sådan rad är dold med sannolikheten D, antingen likformigt eller **viktat
+med modellens sannolikhet** för målklassen (då antas rader som modellen ser som
+troliga oftare vara dolda, och antalet dolda rader blir i snitt detsamma).
+Resultatet är ett medelvärde med gränser vid minus och plus en
+standardavvikelse, i kolumnerna längst till höger i beräkningstabellen. En summa
+över alla rader räknas exakt. Ett medelvärde, eller ett urval på **Rader att
+sampla**, tas fram genom sampling, så många gånger som **Samplingsiterationer**
+anger. Saknade värden räknas som 0 i en summa och utelämnas i ett medelvärde.
+Kolumnen måste vara en numerisk kolumn i träningsdatasetet.
+
 **Andra former.** Utan alfa använder D `(2 − TP_r)` utan vikter. Formerna med
 en alfa och de icke-linjära formerna är oförändrade, med samma begränsning
 och samma användning av `c`.
