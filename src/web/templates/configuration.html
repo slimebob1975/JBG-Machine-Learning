@@ -231,7 +231,7 @@
         {% set has_error = fields | selectattr("key", "in", field_errors.keys() | list) | list %}
         <details class="group" id="section-{{ group.key }}" {{ 'open' if open_first or has_error }}>
           <summary>{{ group.label }}</summary>
-          {% for f in fields if not f.advanced and not f.subgroup and f.kind != "parameters" %}{{ control(f, values, columns, field_errors) }}{% endfor %}
+          {% for f in fields if not f.advanced and not f.subgroup and not f.after_formula and f.kind != "parameters" %}{{ control(f, values, columns, field_errors) }}{% endfor %}
           {% set sub = fields | selectattr("subgroup") | list %}
           {% if sub %}
             <details class="subgroup"><summary>{{ sub[0].subgroup }}</summary>
@@ -300,6 +300,14 @@
               <p class="formula-note">{{ _("If the correction cannot be estimated") }}:
                 <span data-formula-fallback data-yes="{{ _('Experimental fallback') }}" data-no="{{ _('No fallback') }}">{{ _("Experimental fallback") if dm.experimental_perturbed_dark_number_fallback else _("No fallback") }}</span></p>
               <p class="formula-note" data-formula-off {{ 'hidden' if dm.calculate_dark_numbers }}><i>{{ _("The estimate is off.") }}</i></p>
+            </div>
+          {% endif %}
+          {# 301z2 (asked 2026-11-27): the value of the Dark Numbers, after the equation. #}
+          {% set after = fields | selectattr("after_formula") | list %}
+          {% if after %}
+            <div class="after-formula">
+              <h4>{{ _("The value of the Dark Numbers") }}</h4>
+              {% for f in after %}{{ control(f, values, columns, field_errors) }}{% endfor %}
             </div>
           {% endif %}
           {% set advanced = fields | selectattr("advanced") | rejectattr("subgroup") | list %}

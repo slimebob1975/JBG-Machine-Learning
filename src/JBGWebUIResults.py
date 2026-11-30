@@ -51,6 +51,24 @@ VALUE_HOW = {"sum": "Sum", "average": "Average", "uniform": "uniformly",
              "weighted": "weighted", "exact": "exact", "sampled": "sampled"}
 
 
+def with_worth(summary: list, language: str) -> list:
+    """301z2 (asked 2026-11-27): each estimate's value as one text, the mean with
+    its -/+ one sd bounds, for the presentation table; ``has_worth`` marks the
+    target classes that have values, so the column shows only then."""
+    for interval in summary or []:
+        found = False
+        for point in list(interval.get("points") or []) + list(interval.get("growth_points") or []):
+            if point.get("worth") is None:
+                point["worth_text"] = ""
+                continue
+            found = True
+            point["worth_text"] = (f"{_value_text(point['worth'], language)} "
+                                   f"({_value_text(point.get('worth_low'), language)} – "
+                                   f"{_value_text(point.get('worth_high'), language)})")
+        interval["has_worth"] = found
+    return summary
+
+
 def _value_text(value, language: str) -> str:
     """301z: a value with thousands separators (a space in Swedish)."""
     try:
@@ -535,6 +553,7 @@ def add_results_tab(app, *, principal_dependency, render, active_project, runs, 
                         except RunResultsUnavailable:
                             counts = {}
                         with_growth(context["dark_summary"], counts, request_language(request))
+                        with_worth(context["dark_summary"], request_language(request))   # 301z2
                         types = [i.get("formula") for i in context["dark_summary"] if i.get("formula")]
                         # 299x: the equation only for runs with a result record
                         # (computed with this version); older runs get a note.

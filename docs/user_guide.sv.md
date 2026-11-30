@@ -494,7 +494,8 @@ Varje sådan rad är dold med sannolikheten D, antingen likformigt eller **vikta
 med modellens sannolikhet** för målklassen (då antas rader som modellen ser som
 troliga oftare vara dolda, och antalet dolda rader blir i snitt detsamma).
 Resultatet är ett medelvärde med gränser vid minus och plus en
-standardavvikelse, i kolumnerna längst till höger i beräkningstabellen. En summa
+standardavvikelse, längst till höger i tabellen över skattningarna och i beräkningstabellen. Inställningarna
+finns sist i avsnittet Mörkertal, efter ekvationen. En summa
 över alla rader räknas exakt. Ett medelvärde, eller ett urval på **Rader att
 sampla**, tas fram genom sampling, så många gånger som **Samplingsiterationer**
 anger. Saknade värden räknas som 0 i en summa och utelämnas i ett medelvärde.

@@ -3174,3 +3174,11 @@ msgstr "exakt"
 
 msgid "sampled"
 msgstr "samplat"
+
+# 301z2: the heading of the value settings.
+msgid "The value of the Dark Numbers"
+msgstr "Mörkertalets värde"
+
+# 301z2: the value in the presentation table.
+msgid "Value (-1 sd – +1 sd)"
+msgstr "Värde (−1 sd – +1 sd)"

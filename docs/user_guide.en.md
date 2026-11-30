@@ -486,7 +486,8 @@ such row is hidden with probability D, either uniformly or **weighted by the
 model's probability** of the target class (then rows the model sees as likely
 are more often taken as hidden, with the same number of hidden rows on
 average). The result is a mean with bounds at minus and plus one standard
-deviation, in the columns on the far right of the calculation table. A sum over
+deviation, on the far right of the table of estimates and of the calculation table. The
+settings are last in the Dark Numbers section, after the equation. A sum over
 all rows is computed exactly. An average, or a sample of **Rows to sample**, is
 found by sampling, as many times as **Sampling iterations** says. Missing values
 count as 0 in a sum and are left out of an average. The column must be a

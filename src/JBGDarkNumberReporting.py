@@ -68,6 +68,14 @@ def build_dark_number_intervals(matrix):
                     point["reason"] = "inconsistent zero-FP result"
                 else:
                     point["value"] = value
+                # 301z2: the Dark Number's value, mean and -/+ one sd (301z).
+                for key, column in (("worth", "value"), ("worth_low", "value_low"),
+                                    ("worth_high", "value_high")):
+                    try:
+                        found = float(row.get(column))
+                        point[key] = found if isfinite(found) else None
+                    except (TypeError, ValueError):
+                        point[key] = None
             points.append(point)
 
         # Check the original values, not their rounded display strings. Never sort.

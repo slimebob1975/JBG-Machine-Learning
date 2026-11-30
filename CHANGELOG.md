@@ -1,3 +1,17 @@
+## Revision 302a - The Dark Number value: last in the settings, and in the presentation table (2026-11-27)
+
+- Asked 2026-11-27:
+  - The value settings of 301z (value column, measure, selection, rows to
+    sample, iterations) come last in the configuration's Dark Numbers section,
+    under the heading "Mörkertalets värde" after the equation, instead of
+    between the correction settings (the fields' `after_formula` mark).
+  - Each estimate's value is also shown in the presentation table above the
+    calculations, in a column on the far right, "Värde (−1 sd – +1 sd)": the mean
+    with its bounds, in both the share and the growth view. The column shows
+    only when the run has values.
+- Revision letters after 301z go on as 302a.
+- Tests: `tests/test_revision_302a_value_placement.py`.
+
 ## Revision 301z - The value of the Dark Numbers (2026-11-27)
 
 - Asked 2026-11-27, from the user's PoC `sim_refund_money_pandas.py` (the money

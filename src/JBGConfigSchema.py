@@ -276,15 +276,20 @@ _f("mode.dark_number_standard_estimator", "dark_numbers", "boolean",
 # 301z (asked 2026-11-27): the value of each Dark Number from a numeric column.
 _f("mode.dark_number_value_column", "dark_numbers", "column", "Value column",
    "A numeric column of the training dataset, such as an amount. Empty: no value is estimated.",
-   nullable=True)
+   nullable=True,
+   after_formula=True)
 _f("mode.dark_number_value_method", "dark_numbers", "choice", "Value of the hidden rows",
-   options=lambda: [("sum", "Sum"), ("average", "Average")])
+   options=lambda: [("sum", "Sum"), ("average", "Average")],
+   after_formula=True)
 _f("mode.dark_number_value_selection", "dark_numbers", "choice", "Hidden rows chosen",
-   options=lambda: [("uniform", "Uniformly"), ("weighted", "Weighted by the model's probability")])
+   options=lambda: [("uniform", "Uniformly"), ("weighted", "Weighted by the model's probability")],
+   after_formula=True)
 _f("mode.dark_number_value_sample_rows", "dark_numbers", "integer", "Rows to sample",
-   "Empty: all rows of the other classes.", nullable=True, minimum=10)
+   "Empty: all rows of the other classes.", nullable=True, minimum=10,
+   after_formula=True)
 _f("mode.dark_number_value_iterations", "dark_numbers", "integer", "Sampling iterations",
-   "Where no exact formula serves: an average, or fewer rows than all.", minimum=10, maximum=100000)
+   "Where no exact formula serves: an average, or fewer rows than all.", minimum=10, maximum=100000,
+   after_formula=True)
 _f("mode.dark_number_sampling_policy", "dark_numbers", "choice", "Sampling in the correction test",
    options=_inline("mode.dark_number_sampling_policy"))
 _f("mode.experimental_perturbed_dark_number_fallback", "dark_numbers", "boolean",
@@ -335,6 +340,8 @@ def configuration_schema(source: str, translate: Callable[[str], str], defaults:
             field["applies_to"] = [translate(name) for name in entry.get("applies_to", ())]
         if "subgroup" in entry:
             field["subgroup"] = translate(entry["subgroup"])
+        if entry.get("after_formula"):                             # 301z2: last in the section
+            field["after_formula"] = True
         if "options" in entry:
             field["options"] = _translate_options(entry["options"](), translate)
             if key == "mode.algorithm":
