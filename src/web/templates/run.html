@@ -48,6 +48,25 @@
     {% set results = overview.results %}
     {% if not (finished and results and results.available) %}
       {# 301w (asked 2026-11-27): the run's processes and memory while there are no results. #}
+      {% if live_pipeline %}
+        {# 302b (asked 2026-11-27): the run's pipeline, followed by jbg.js as it runs. #}
+        {% macro live_step(s) %}<li class="step {{ s.state }} {{ s.live }}" data-step="{{ s.key }}"><b>{{ s.label }}</b><span>{{ s.subtitle }}</span></li>{% endmacro %}
+        <h3>{{ _("The pipeline as it runs") }}</h3>
+        <div class="live-pipeline" data-live-pipeline data-stage-steps="{{ live_pipeline.stage_steps }}"
+          data-stage-order="{{ live_pipeline.stage_order }}">
+          <ol class="pipeline">
+            {% for s in live_pipeline.before %}{{ live_step(s) }}{% endfor %}
+            {% if live_pipeline.cv %}<li class="pipeline-cv"><span class="pipeline-cv-label">{{ _("Cross-validation") }}</span>
+              <ol>{% for s in live_pipeline.cv %}{{ live_step(s) }}{% endfor %}</ol></li>{% endif %}
+            {% for s in live_pipeline.after %}{{ live_step(s) }}{% endfor %}
+          </ol>
+          <ul class="pipeline-legend">
+            <li><span class="swatch live-done"></span>{{ _("Done") }}</li>
+            <li><span class="swatch live-active"></span>{{ _("Running now") }}</li>
+            <li><span class="swatch unused"></span>{{ _("Not used") }}</li>
+          </ul>
+        </div>
+      {% endif %}
       <h3>{{ _("Processes and memory") }}</h3>
       <div class="resource-chart" data-resources="/ui/runs/{{ selected_run }}/resources"
         data-processes="{{ _('Processes') }}" data-memory="{{ _('Memory (MB)') }}"

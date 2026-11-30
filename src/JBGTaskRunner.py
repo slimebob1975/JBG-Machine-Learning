@@ -315,12 +315,25 @@ class TaskRunner:
             import pandas as pd
             from JBGDarkNumberValue import add_values
             raw = getattr(self.dh, "dataset", None)
-            if raw is None or column not in raw:
-                self.logger.print_warning(f"Dark Number value: the column {column} is not in the "
-                                          "dataset's columns; no value is estimated.")
+            if raw is not None and column in raw:
+                given = raw[column]
+            elif bool(getattr(mode, "use_metas", False)) and hasattr(self.datalayer, "read_columns"):
+                # 302b (asked 2026-11-27): with "Pass on metadata", a column the
+                # model does not use (an ignored column) is read for the value
+                # alone, matched to the rows by their ID as the dataset's keys are.
+                id_column = self.config.get_id_column_name()
+                read = pd.DataFrame(self.datalayer.read_columns([id_column, column]),
+                                    columns=[id_column, column])
+                _, read_keys = self.dh.split_keys_from_dataset(read, id_column)
+                given = self.dh.keys.map(dict(zip(read_keys, read[column])))
+            else:
+                self.logger.print_warning(
+                    f"Dark Number value: the column {column} is not one of the model's columns; "
+                    "turn on Pass on metadata to use it. No value is estimated.")
                 return
-            numbers = pd.to_numeric(raw[column], errors="coerce")
-            if numbers.notna().sum() < 0.5 * raw[column].notna().sum():
+            from JBGDarkNumberValue import numbers_from
+            numbers = numbers_from(given)
+            if numbers.notna().sum() < 0.5 * given.notna().sum():
                 self.logger.print_warning(f"Dark Number value: the column {column} is not numeric; "
                                           "no value is estimated.")
                 return

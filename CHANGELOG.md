@@ -1,3 +1,37 @@
+## Version 0.20.3 – Dark Number values, processes and memory, Azure step 1 (2026-11-28)
+
+- The release after 0.20.2, revisions 301w to 302b: processes and memory of
+  runs (301w), Azure step 1 with `JBGServe` and `JBG_DATA_ROOT` and the dataset
+  picture's points as a table (301x, 301y), the value of each Dark Number from
+  a numeric column, also one the model does not use with "Pass on metadata"
+  (301z, 302a, 302b), and the live pipeline picture on the Training tab (302b).
+- Run the full regression (`python -m pytest -q -p no:cacheprovider`) before
+  tagging v0.20.3.
+
+## Revision 302b - Metadata value columns, a live pipeline picture, version 0.20.3 (2026-11-28)
+
+- Asked 2026-11-27, one sweep:
+  - **The Dark Number value from a column the model does not use**, controlled
+    by "Skicka vidare metadata" (`mode.use_metas`, Type of run). With it on, the
+    Value column list also offers the training dataset's ignored columns,
+    marked "(metadata)"; the list follows the box without saving. At run time
+    such a column is read on its own (`read_columns` in the CSV and SQL data
+    layers; for CSV the same file and correction as the run) and matched to the
+    rows by their ID, normalised as the dataset's keys are. Numbers written the
+    Swedish way ("1 234,50") are read as written (`numbers_from`). With the box
+    off, the run log says to turn it on and no value is estimated.
+  - **The live pipeline picture**: on the Training tab, while a run has no
+    results, "Pipelinen medan körningen pågår" shows the run's own pipeline
+    (its configuration version, as on the Configuration tab), the steps of
+    earlier stages ticked and the current stage's steps framed. The task
+    runner's stages map to the picture's steps (`STAGE_ORDER`, `STAGE_STEPS` in
+    `JBGWebUIPipeline`); jbg.js marks them from the same polling as the
+    progress bar, without reloading.
+  - **Version 0.20.3.** The version tests of 175, 301l and 301v now follow
+    `APP_VERSION`, so a release changes one line.
+- User guides: the Dark Numbers value paragraph and the Training section.
+- Tests: `tests/test_revision_302b_sweep.py`.
+
 ## Revision 302a - The Dark Number value: last in the settings, and in the presentation table (2026-11-27)
 
 - Asked 2026-11-27:

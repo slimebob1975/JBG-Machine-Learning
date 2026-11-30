@@ -814,6 +814,13 @@ class DataLayer(DataLayerBase):
             }
         }
 
+    def read_columns(self, names) -> list:
+        """302b: the named columns of every row of the data table, for the Dark
+        Number value from a column the model does not use ("Pass on metadata")."""
+        table = self.config.get_connection().get_formatted_data_table()
+        columns = ", ".join("[" + str(name).replace("]", "]]") + "]" for name in names)
+        return list(self.get_connection().get_data_from_query(f"SELECT {columns} FROM {table}") or [])
+
     def get_run_query(self, run_id: int) -> str:
         """ Produces an SQL command for fetching the recently classified data elements """
         connection = self.config.get_connection()

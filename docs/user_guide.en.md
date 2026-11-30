@@ -345,8 +345,9 @@ dataset has no such rows, the run only trains and skips the prediction; the
 log says so.
 
 When the run has finished, the evaluation on the holdout data, the
-confusion matrix and the most important features are shown. Before that,
-**Processes and memory** draws how many processes the run uses (the worker and
+confusion matrix and the most important features are shown. Before that, **The pipeline as it runs** shows the run's pipeline (its
+configuration version), with the steps that are done ticked and the steps under
+way framed, without reloading the page. **Processes and memory** draws how many processes the run uses (the worker and
 the processes it starts) and how much memory they take, sampled every five
 seconds. Memory is the sum of the processes' resident memory, so shared memory
 counts more than once.
@@ -490,8 +491,11 @@ deviation, on the far right of the table of estimates and of the calculation tab
 settings are last in the Dark Numbers section, after the equation. A sum over
 all rows is computed exactly. An average, or a sample of **Rows to sample**, is
 found by sampling, as many times as **Sampling iterations** says. Missing values
-count as 0 in a sum and are left out of an average. The column must be a
-numeric column of the training dataset.
+count as 0 in a sum and are left out of an average. The column is a
+numeric column of the training dataset. With **Pass on metadata** (under Type
+of run) it may also be a column the model does not use, marked as ignored: it
+is then read for the value alone and matched to the rows by their ID. Numbers
+written the Swedish way, such as 1 234,50, are read correctly.
 
 **Other forms.** Without alpha, D uses `(2 − TP_r)` without weights. The
 single-alpha and non-linear forms are kept as they were, with the same cap and

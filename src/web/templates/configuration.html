@@ -77,12 +77,15 @@
       <select id="{{ id }}" name="f:{{ f.key }}">
         {% for option in f.options %}<option value="{{ option.value }}" {{ 'selected' if option.value == value }}>{{ option.label }}</option>{% endfor %}
       </select>
-    {% elif f.key == "mode.dark_number_value_column" and value_columns %}
+    {% elif f.key == "mode.dark_number_value_column" and (value_columns or value_meta_columns) %}
       {# 301z: the training dataset's numeric columns; empty: no value. #}
       <select id="{{ id }}" name="f:{{ f.key }}">
         <option value="">–</option>
         {% for column in value_columns %}<option value="{{ column }}" {{ 'selected' if column == value }}>{{ column }}</option>{% endfor %}
-        {% if value and value not in value_columns %}<option value="{{ value }}" selected>{{ value }}</option>{% endif %}
+        {# 302b: columns the model does not use, offered with "Pass on metadata" (jbg.js). #}
+        {% for column in value_meta_columns or [] %}<option value="{{ column }}" data-meta {{ 'selected' if column == value }}
+          {{ 'disabled' if not values.mode.use_metas }}>{{ column }} ({{ _("metadata") }})</option>{% endfor %}
+        {% if value and value not in value_columns and value not in (value_meta_columns or []) %}<option value="{{ value }}" selected>{{ value }}</option>{% endif %}
       </select>
     {% elif f.kind == "column" and columns %}
       <select id="{{ id }}" name="f:{{ f.key }}">

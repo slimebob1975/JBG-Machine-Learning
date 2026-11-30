@@ -3182,3 +3182,17 @@ msgstr "Mörkertalets värde"
 # 301z2: the value in the presentation table.
 msgid "Value (-1 sd – +1 sd)"
 msgstr "Värde (−1 sd – +1 sd)"
+
+# 302b: a value column the model does not use.
+msgid "metadata"
+msgstr "metadata"
+
+# 302b: the live pipeline picture.
+msgid "The pipeline as it runs"
+msgstr "Pipelinen medan körningen pågår"
+
+msgid "Done"
+msgstr "Klar"
+
+msgid "Running now"
+msgstr "Pågår nu"

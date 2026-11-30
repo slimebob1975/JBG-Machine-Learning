@@ -83,6 +83,29 @@
 
   /* 294a: follow a run. Polls the run's overview every few seconds and
      reloads the page once the run has ended, so the server renders results. */
+  /* 302b (asked 2026-11-27): the live pipeline picture follows the run's stage:
+     steps of earlier stages are done, the current stage's steps are active. */
+  function markLive(stageName) {
+    var picture = document.querySelector("[data-live-pipeline]");
+    if (!picture || !stageName) { return; }
+    var order = JSON.parse(picture.getAttribute("data-stage-order") || "[]");
+    var steps = JSON.parse(picture.getAttribute("data-stage-steps") || "{}");
+    var now = order.indexOf(stageName);
+    if (now < 0) { return; }
+    var states = {};
+    order.forEach(function (name, index) {
+      (steps[name] || []).forEach(function (key) {
+        if (index < now && !states[key]) { states[key] = "done"; }
+        if (index === now) { states[key] = "active"; }
+      });
+    });
+    picture.querySelectorAll("[data-step]").forEach(function (step) {
+      var state = states[step.getAttribute("data-step")] || "";
+      step.classList.toggle("done", state === "done");
+      step.classList.toggle("active", state === "active");
+    });
+  }
+
   function followRun(panel) {
     var runId = panel.getAttribute("data-run-poll");
     var labels = JSON.parse(panel.getAttribute("data-stage-labels") || "{}");
@@ -109,6 +132,7 @@
             if (meter) { meter.setAttribute("aria-valuenow", String(percent)); }
           }
           showInner(panel, stage.inner);
+          markLive(stage.name);                                              /* 302b */
           setTimeout(tick, 3000);
         })
         .catch(function () { setTimeout(tick, 5000); });
@@ -777,6 +801,21 @@
     poll();
   }
 
+  /* 302b: the Dark Number value column may be a column the model does not use
+     only with "Pass on metadata"; its options follow that box without saving. */
+  function wireValueMeta(select) {
+    var box = document.querySelector('input[type=checkbox][name="f:mode.use_metas"]');
+    if (!box) { return; }
+    function follow() {
+      Array.prototype.forEach.call(select.querySelectorAll("option[data-meta]"), function (option) {
+        option.disabled = !box.checked;
+        if (!box.checked && option.selected) { select.value = ""; }
+      });
+    }
+    box.addEventListener("change", follow);
+    follow();
+  }
+
   /* 298c: every section starts closed; the ones open when the form is saved
      open again on the page that follows (also after a refused save). */
   function keepOpenSections(form) {
@@ -965,6 +1004,7 @@
     document.querySelectorAll("form[data-viz-form]").forEach(wireVisualisation);   /* 301d */
     document.querySelectorAll("table[data-pager]").forEach(wirePager);             /* 301e */
     document.querySelectorAll("[data-resources]").forEach(wireResources);         /* 301w */
+    document.querySelectorAll('select[name="f:mode.dark_number_value_column"]').forEach(wireValueMeta);   /* 302b */
     wireSectionLinks();
     document.querySelectorAll("[data-top-actions]").forEach(wireTopActions);
     document.querySelectorAll("input[data-name-from]").forEach(wireDefaultName);   /* 300s */

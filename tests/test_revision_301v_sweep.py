@@ -107,7 +107,7 @@ def test_a_configuration_is_copied_to_another_project(tmp_path):
 
 def test_housekeeping_and_version():
     from JBGVersion import APP_VERSION
-    assert APP_VERSION == "0.20.2"
+    assert tuple(map(int, APP_VERSION.split("."))) >= (0, 20, 2)     # 302b: later releases too
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog.index("## Version 0.20.2") < changelog.index("## Version 0.20.1")   # 301w
     backlog = (ROOT / "BACKLOG.md").read_text(encoding="utf-8").split("## Standing rules")[0]

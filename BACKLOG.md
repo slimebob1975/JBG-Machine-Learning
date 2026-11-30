@@ -61,7 +61,7 @@ decision.
 - [x] 301w (asked 2026-11-27): processes and memory of runs, live on Training and
   per run on the Overview.
 - [x] 301z (asked 2026-11-27): the value of each Dark Number from a numeric column.
-- [ ] Found with 301z: a value column the model does not use (an ignored column)
+- [x] 302b (with "Pass on metadata"). Found with 301z: a value column the model does not use (an ignored column)
   is not read with the dataset, so only numeric feature columns can be chosen.
   Reading such a column for the value alone, if wanted.
 - [x] 301x (asked 2026-11-27): Azure step 1 (JBGServe, JBG_DATA_ROOT, logging to
@@ -85,7 +85,7 @@ decision.
 
 - [ ] The language choice stored per user on the server (design decision 6).
   Today it is a browser cookie (`jbg_lang`).
-- [ ] A live pipeline picture (listed 2026-11-18, to be described when it
+- [x] 302b: A live pipeline picture (listed 2026-11-18, to be described when it
   comes up; the configuration's pipeline picture is 298e).
 
 **Dark Numbers** (the plan `docs/dark_numbers/JBG_Dark_Number_Analysis_2_0_Implementeringsplan.md`, the contract `DN-01_method_contract.md`)

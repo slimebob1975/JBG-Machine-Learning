@@ -148,3 +148,47 @@ def pipeline_steps(schema: dict, values: dict, *, translate, language: str = "sv
         steps.append(step("predictions", UNUSED, translate("On the Prediction tab"),
                           label=prediction_label))
     return steps
+
+
+# 302b (asked 2026-11-27): the live pipeline picture on the Training tab. The
+# task runner's stages in run order, and the steps of the picture each works on.
+STAGE_ORDER = ("load_model", "fetch_data", "load_dataset", "separate_dataset",
+               "convert_to_numbers", "feature_investigation", "train_model",
+               "evaluate_model", "retrain_model", "feature_importance",
+               "display_mispredicted", "make_predictions", "send_completetion_email")
+STAGE_STEPS = {
+    "fetch_data": ["dataset"], "load_dataset": ["dataset"],
+    "separate_dataset": ["splitting"],
+    "convert_to_numbers": ["text_processing", "feature_selection"],
+    "feature_investigation": ["feature_selection"],
+    "train_model": ["scaling", "oversampling", "undersampling", "reduction", "algorithms"],
+    "evaluate_model": ["decision"],
+    "retrain_model": ["algorithms"],
+    "feature_importance": ["evaluation"],
+    "display_mispredicted": ["dark_numbers"],
+    "make_predictions": ["predictions"],
+}
+
+
+def split_steps(steps: list) -> dict:
+    """The steps before, inside and after the cross-validation, as drawn."""
+    cv = [i for i, s in enumerate(steps) if s["key"] in CROSS_VALIDATED]
+    if not cv:
+        return {"before": steps, "cv": [], "after": []}
+    return {"before": steps[:cv[0]], "cv": steps[cv[0]:cv[-1] + 1], "after": steps[cv[-1] + 1:]}
+
+
+def live_states(stage: str) -> dict:
+    """Each step's state at ``stage``: done, active or waiting (the picture
+    keeps its own used / alternatives / unused besides)."""
+    if stage not in STAGE_ORDER:
+        return {}
+    now = STAGE_ORDER.index(stage)
+    states = {}
+    for index, name in enumerate(STAGE_ORDER):
+        for key in STAGE_STEPS.get(name, []):
+            if index < now:
+                states.setdefault(key, "done")
+            if index == now:
+                states[key] = "active"
+    return states

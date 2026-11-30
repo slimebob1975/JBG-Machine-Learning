@@ -39,6 +39,26 @@ class CSVTrainingAdapter:
                     or getattr(source, 'artifact_id', None) != c.artifact_id):
                 raise ValueError('CSV dataset identity mismatch')
 
+    def read_columns(self, names):
+        """302b: the named columns of every row, as tuples, from the same file
+        (and correction) the run reads. For the Dark Number value from a column
+        the model does not use, with "Pass on metadata" (use_metas) on."""
+        c = self.configuration
+        fmt = c.csv_format or {'delimiter': ',', 'quotechar': '"', 'encoding': 'utf-8-sig'}
+        if self.correction_revision is None:
+            with self.repository.open_artifact(self.scope, c.artifact_id) as stream:
+                raw = stream.read()
+        else:
+            raw = read_corrected_csv(self.repository, self.scope, c.configuration_id,
+                                     revision=self.correction_revision)
+        frame = pd.read_csv(BytesIO(raw), sep=fmt['delimiter'], quotechar=fmt['quotechar'],
+                            encoding=fmt['encoding'], dtype=object, keep_default_na=False,
+                            index_col=False)
+        missing = [name for name in names if name not in frame.columns]
+        if missing:
+            raise KeyError(f"columns not in the dataset: {missing}")
+        return list(frame.loc[:, list(names)].itertuples(index=False, name=None))
+
     def load_dataframe(self, num_rows=None):
         """Opt-in common DataFrame view; existing get_dataset remains canonical."""
         from DataLayer.FrameContract import load_dataframe

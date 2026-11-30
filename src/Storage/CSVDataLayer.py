@@ -22,6 +22,10 @@ class CSVDataLayer:
     def get_dataset(self, num_rows=None):
         return self._reader.get_dataset(num_rows=num_rows)
 
+    def read_columns(self, names):
+        """302b: named columns of every row (see CSVTrainingAdapter.read_columns)."""
+        return self._reader.read_columns(names)
+
 
 
 class CSVResultDataLayer(CSVDataLayer):

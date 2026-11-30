@@ -34,6 +34,20 @@ ITERATIONS_DEFAULT = 1000
 COLUMNS = ("value", "value_sd", "value_low", "value_high", "value_how")
 
 
+def numbers_from(values: pd.Series) -> pd.Series:
+    """302b: numbers from a column as read: numbers stay numbers; text such as
+    "1 234,50" (spaces as thousands separators, a decimal comma) is read as
+    written in Swedish files; anything else is missing."""
+    numbers = pd.to_numeric(values, errors="coerce")
+    text = values[numbers.isna() & values.notna()].astype(str).str.strip()
+    if len(text):
+        cleaned = text.str.replace(r"[\s\u00a0]", "", regex=True)
+        cleaned = cleaned.where(cleaned.str.contains(r"\.", regex=True),
+                                cleaned.str.replace(",", ".", regex=False))
+        numbers.loc[text.index] = pd.to_numeric(cleaned, errors="coerce")
+    return numbers
+
+
 def chances(share: float, weights: np.ndarray | None, rows: int) -> np.ndarray:
     """Each row's chance of being hidden: ``share`` for all (uniform), or in
     proportion to ``weights``, scaled so they add up to ``share * rows`` and

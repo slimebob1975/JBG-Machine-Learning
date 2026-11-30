@@ -263,6 +263,8 @@ def add_configuration_tab(app, *, principal_dependency, render, redirect, active
                 active, roles = training_roles(principal, pid)
                 # 301z: the Dark Number value column is one of the numeric columns.
                 context["value_columns"] = roles.by_role("numeric") if roles is not None else []
+                # 302b: with "Pass on metadata", also the columns the model does not use.
+                context["value_meta_columns"] = roles.by_role("ignored") if roles is not None else []
                 context["class_source"] = (
                     {"project_id": pid, "dataset_id": active["dataset_id"],
                      "column": roles.class_column, "dataset": active["name"]}

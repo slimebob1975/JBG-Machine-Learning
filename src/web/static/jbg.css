@@ -391,3 +391,11 @@ nav.tabs a.right { margin-left: auto; }
 .resource-keys { display: flex; gap: 18px; flex-wrap: wrap; }
 .resource-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
 .resource-key.dashed { border-top-style: dashed; }
+/* 302b: the live pipeline picture on the Training tab */
+.live-pipeline .step.done { background: #eef6ee; border-color: #8cc28c; }
+.live-pipeline .step.done b::after { content: " ✓"; color: #2e7d32; }
+.live-pipeline .step.active { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0, 82, 147, 0.25); animation: live-pulse 1.6s ease-in-out infinite; }
+.swatch.live-done { background: #eef6ee; border: 1px solid #8cc28c; }
+.swatch.live-active { background: #fff; border: 2px solid var(--blue); }
+@keyframes live-pulse { 50% { box-shadow: 0 0 0 5px rgba(0, 82, 147, 0.12); } }
+@media (prefers-reduced-motion: reduce) { .live-pipeline .step.active { animation: none; } }

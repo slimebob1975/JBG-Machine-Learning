@@ -350,7 +350,9 @@ saknar sådana rader, tränar körningen bara och hoppar över prediktionen.
 Loggen säger det.
 
 När körningen är klar visas utvärderingen på testdata, förväxlingsmatrisen
-och de viktigaste variablerna. Innan dess visar **Processer och minne** ett
+och de viktigaste variablerna. Innan dess visar **Pipelinen medan körningen pågår** körningens pipeline,
+dess konfigurationsversion, med de steg som är klara bockade och de steg som
+pågår inramade, utan att sidan behöver laddas om. **Processer och minne** visar ett
 diagram över hur många processer körningen använder (arbetsprocessen och de
 processer den startar) och hur mycket minne de tar, mätt var femte sekund.
 Minnet är summan av processernas residenta minne, så delat minne räknas mer än
@@ -499,7 +501,10 @@ finns sist i avsnittet Mörkertal, efter ekvationen. En summa
 över alla rader räknas exakt. Ett medelvärde, eller ett urval på **Rader att
 sampla**, tas fram genom sampling, så många gånger som **Samplingsiterationer**
 anger. Saknade värden räknas som 0 i en summa och utelämnas i ett medelvärde.
-Kolumnen måste vara en numerisk kolumn i träningsdatasetet.
+Kolumnen är en numerisk kolumn i träningsdatasetet. Med **Skicka vidare metadata**
+(under Typ av körning) kan den också vara en kolumn som modellen inte använder,
+markerad som ignorerad: den läses då bara för värdet och kopplas till raderna
+genom deras ID. Tal skrivna på svenskt sätt, som 1 234,50, läses rätt.
 
 **Andra former.** Utan alfa använder D `(2 − TP_r)` utan vikter. Formerna med
 en alfa och de icke-linjära formerna är oförändrade, med samma begränsning

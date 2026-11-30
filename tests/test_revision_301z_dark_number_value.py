@@ -100,7 +100,7 @@ def test_the_task_runner_never_stops_on_a_value_problem():
     assert "value" not in ph.dark_numbers.columns and "is not numeric" in warnings[-1]
     runner.config.mode.dark_number_value_column = "saknas"
     TaskRunner._add_dark_number_values(runner)
-    assert "is not in the dataset" in warnings[-1]
+    assert "is not one of the model's columns" in warnings[-1]      # 302b: says what to do
 
 
 def test_the_settings_form_and_view():

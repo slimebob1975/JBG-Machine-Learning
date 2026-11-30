@@ -214,7 +214,42 @@ def add_run_tab(app, *, principal_dependency, render, redirect, active_project, 
                 except Exception:
                     context["overview"] = None
                 context.update(run_extras(owner, chosen))
+                context["live_pipeline"] = live_pipeline(request, owner, project, chosen,
+                                                         context["recent"], context.get("overview"))
         return render(request, principal, "run.html", "run", **context)
+
+    def live_pipeline(request, owner, project, run_id, recent, overview):
+        """302b (asked 2026-11-27): the run's own pipeline (its configuration
+        version) while it runs, each step marked done, active or waiting as the
+        run goes; jbg.js follows it without reloading."""
+        import json
+        from JBGConfigSchema import configuration_schema
+        from JBGConfigurationService import _server_template, user_view
+        from JBGWebUI import request_language, translator
+        from JBGWebUIPipeline import STAGE_ORDER, STAGE_STEPS, live_states, pipeline_steps, split_steps
+        if not overview or overview.get("status") in TERMINAL or configurations is None:
+            return None
+        item = next((r for r in recent if r["run_id"] == run_id), None)
+        if item is None or not item.get("configuration_id"):
+            return None
+        try:
+            settings = configurations.stored_settings(owner, project["project_id"],
+                                                      item["configuration_id"],
+                                                      version=item.get("configuration_version"))
+            language = request_language(request)
+            translate = translator(language)
+            steps = pipeline_steps(configuration_schema(project["source"], translate,
+                                                        _server_template()),
+                                   user_view(settings), translate=translate, language=language,
+                                   dataset_name=item.get("dataset_name") or "", roles=None)
+        except Exception:
+            return None
+        stage = ((overview.get("stage") or {}).get("name")) or ""
+        states = live_states(stage)
+        for step in steps:
+            step["live"] = states.get(step["key"], "")
+        return dict(split_steps(steps), stage_steps=json.dumps(STAGE_STEPS),
+                    stage_order=json.dumps(list(STAGE_ORDER)))
 
     def run_extras(owner, run_id):
         """Class names (295a) and whether a log exists (296a), both owner-only."""
