@@ -1,3 +1,21 @@
+## Revision 302c - Dark Number values: one column, kept on one line (2026-11-28)
+
+- Reported 2026-11-28: values such as 116 247 were divided over two lines in
+  the Dark Numbers tables, since 301z used an ordinary space as the thousands
+  separator. It is a no-break space now, as the count filter and the charts
+  already had, and the estimates table keeps a value on one line.
+- Asked 2026-11-28: the value and its standard deviation in one column,
+  "123 456 ± 78 910": "Värde (± sd)" in the estimates table (instead of the
+  value with its bounds), and in the calculation table one column instead of
+  the four of 301z (value, standard deviation, lower and upper bound), with
+  "Värdet framtaget som" kept. The view's export follows the same layout; the
+  saved Dark Numbers file keeps all the columns.
+- Also reported: the value column did not show in the estimates table. The code
+  of 302a shows it; the server had not been restarted after the patch (the
+  table's template is read live, the code that fills it only at a restart).
+- Tests: `tests/test_revision_302c_value_spacing.py`; the 301z and 302a tests
+  expect the one column.
+
 ## Version 0.20.3 – Dark Number values, processes and memory, Azure step 1 (2026-11-28)
 
 - The release after 0.20.2, revisions 301w to 302b: processes and memory of

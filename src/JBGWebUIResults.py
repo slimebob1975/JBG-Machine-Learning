@@ -44,7 +44,7 @@ DARK_COLUMNS = {"Model type": "Estimate", "type": "Calculation", "target": "Targ
                 "corr_overtrained": "Overtraining (c above the warning level)",
                 "capped": "Capped at 100 %",
                 # 301z: the value of the Dark Number, on the far right.
-                "value": "Value", "value_sd": "Value, standard deviation",
+                "value": "Value (± sd)", "value_sd": "Value, standard deviation",
                 "value_low": "Value, lower (-1 sd)", "value_high": "Value, upper (+1 sd)",
                 "value_how": "Value found as"}
 VALUE_HOW = {"sum": "Sum", "average": "Average", "uniform": "uniformly",
@@ -62,15 +62,23 @@ def with_worth(summary: list, language: str) -> list:
                 point["worth_text"] = ""
                 continue
             found = True
-            point["worth_text"] = (f"{_value_text(point['worth'], language)} "
-                                   f"({_value_text(point.get('worth_low'), language)} – "
-                                   f"{_value_text(point.get('worth_high'), language)})")
+            point["worth_text"] = value_with_sd(point["worth"], point.get("worth_sd"), language)
         interval["has_worth"] = found
     return summary
 
 
+def value_with_sd(value, sd, language: str) -> str:
+    """302d (asked 2026-11-28): a value and its spread in one text,
+    "123 456 ± 78 910"; without a spread, the value alone."""
+    text = _value_text(value, language)
+    if sd is None or _value_text(sd, language) == "–":
+        return text
+    return f"{text}\u00a0±\u00a0{_value_text(sd, language)}"
+
+
 def _value_text(value, language: str) -> str:
-    """301z: a value with thousands separators (a space in Swedish)."""
+    """301z: a value with thousands separators: a no-break space in Swedish
+    (302c), so a number is never divided over two lines, as with ``count``."""
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -78,7 +86,7 @@ def _value_text(value, language: str) -> str:
     if number != number:
         return "–"
     text = f"{number:,.0f}" if abs(number) >= 100 else f"{number:,.2f}"
-    return text.replace(",", " ").replace(".", ",") if language == "sv" else text
+    return text.replace(",", "\u00a0").replace(".", ",") if language == "sv" else text
 
 # 300n (2026-11-20): the basis of the correction, in words.
 CORRECTION_SOURCES = {
@@ -355,10 +363,33 @@ def _is_undefined(value) -> bool:
         return False
 
 
+def _one_value_column(detail: dict, language: str) -> None:
+    """302d (asked 2026-11-28): the value, its standard deviation and the two
+    bounds as one column, "123 456 ± 78 910"."""
+    columns = detail.get("columns") or []
+    if "value" not in columns:
+        return
+    at = {name: columns.index(name) for name in ("value", "value_sd", "value_low", "value_high")
+          if name in columns}
+    drop = sorted((at[name] for name in ("value_sd", "value_low", "value_high") if name in at),
+                  reverse=True)
+    for row in detail.get("rows") or []:
+        mean = row[at["value"]] if at["value"] < len(row) else None
+        sd = row[at["value_sd"]] if "value_sd" in at and at["value_sd"] < len(row) else None
+        row[at["value"]] = value_with_sd(mean, sd, language)
+        for index in drop:
+            if index < len(row):
+                del row[index]
+    for index in drop:
+        del columns[index]
+    detail["columns"] = columns
+
+
 def readable_dark_table(detail: dict, translate, language: str = "sv") -> dict:
     """298j: the engine's Dark Number tables with readable estimate and model
     names and calculation types. Only these known columns are changed, never a
     class name. 299f2: the alphas as numbers."""
+    _one_value_column(detail, language)                                    # 302d
     columns = detail["columns"]
     for row in detail["rows"]:
         for index, column in enumerate(columns):
@@ -386,7 +417,7 @@ def readable_dark_table(detail: dict, translate, language: str = "sv") -> dict:
                 row[index] = _share_text(value, language)                   # 299q
             elif column == "alphas":
                 row[index] = alpha_text(value, language)
-            elif column in ("value", "value_sd", "value_low", "value_high"):   # 301z
+            elif column in ("value_sd", "value_low", "value_high"):           # 301z
                 row[index] = _value_text(value, language)
             elif column == "value_how":
                 row[index] = ", ".join(translate(VALUE_HOW.get(part.strip(), part.strip()))
@@ -542,6 +573,9 @@ def add_results_tab(app, *, principal_dependency, render, active_project, runs, 
                         translate = translator(request_language(request))
                         readable_dark_table(context["detail"], translate,
                                             request_language(request))
+                        # 302d: the value columns are merged, so the headings follow.
+                        context["detail"]["headings"] = headings(
+                            context["detail"]["columns"], translate, DARK_COLUMNS)
                         context["dark_summary"] = with_percentages(
                             results.dark_number_summary(owner, chosen), request_language(request))
                         # 299v: the hidden share, or the target class's growth.

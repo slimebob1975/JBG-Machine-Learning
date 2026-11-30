@@ -40,13 +40,14 @@ def test_the_schema_marks_them():
 
 def test_the_presentation_table_shows_the_value():
     from JBGWebUIResults import with_worth
-    summary = [{"points": [{"label": "D_cv", "worth": 294945.9, "worth_low": 228841.2,
-                            "worth_high": 361050.6},
+    summary = [{"points": [{"label": "D_cv", "worth": 294945.9, "worth_sd": 66104.7,
+                            "worth_low": 228841.2, "worth_high": 361050.6},
                            {"label": "D_test", "worth": None}],
                 "growth_points": []},
                {"points": [{"label": "D_cv", "worth": None}], "growth_points": []}]
     with_worth(summary, "sv")
-    assert summary[0]["has_worth"] and summary[0]["points"][0]["worth_text"] == "294 946 (228 841 – 361 051)"
+    assert summary[0]["has_worth"] and summary[0]["points"][0]["worth_text"] == \
+        "294\u00a0946\u00a0±\u00a066\u00a0105"                                        # 302d
     assert summary[0]["points"][1]["worth_text"] == ""
     assert summary[1]["has_worth"] is False                      # no column without values
     template = (ROOT / "src" / "web" / "templates" / "results.html").read_text(encoding="utf-8")
@@ -55,4 +56,4 @@ def test_the_presentation_table_shows_the_value():
 
 def test_the_reporting_carries_the_value():
     source = (ROOT / "src" / "JBGDarkNumberReporting.py").read_text(encoding="utf-8")
-    assert '("worth", "value"), ("worth_low", "value_low")' in source
+    assert '("worth", "value"), ("worth_sd", "value_sd")' in source              # 302d

@@ -3196,3 +3196,7 @@ msgstr "Klar"
 
 msgid "Running now"
 msgstr "Pågår nu"
+
+# 302d: the value and its spread in one column.
+msgid "Value (± sd)"
+msgstr "Värde (± sd)"

@@ -69,8 +69,8 @@ def build_dark_number_intervals(matrix):
                 else:
                     point["value"] = value
                 # 301z2: the Dark Number's value, mean and -/+ one sd (301z).
-                for key, column in (("worth", "value"), ("worth_low", "value_low"),
-                                    ("worth_high", "value_high")):
+                for key, column in (("worth", "value"), ("worth_sd", "value_sd"),
+                                    ("worth_low", "value_low"), ("worth_high", "value_high")):
                     try:
                         found = float(row.get(column))
                         point[key] = found if isfinite(found) else None

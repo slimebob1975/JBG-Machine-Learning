@@ -399,3 +399,5 @@ nav.tabs a.right { margin-left: auto; }
 .swatch.live-active { background: #fff; border: 2px solid var(--blue); }
 @keyframes live-pulse { 50% { box-shadow: 0 0 0 5px rgba(0, 82, 147, 0.12); } }
 @media (prefers-reduced-motion: reduce) { .live-pipeline .step.active { animation: none; } }
+/* 302c: a value and its interval stay on one line in the estimates table */
+table.dark-range td.num { white-space: nowrap; }

@@ -122,11 +122,13 @@ def test_the_settings_form_and_view():
     assert fields["mode.dark_number_value_column"]["label"] == "Värdekolumn"
     assert [o["label"] for o in fields["mode.dark_number_value_selection"]["options"]] == \
         ["Likformigt", "Viktat med modellens sannolikhet"]
-    detail = {"columns": ["value", "value_low", "value_how"],
-              "rows": [[294945.9, 228841.2, "sum, weighted, exact"]]}
+    detail = {"columns": ["value", "value_sd", "value_low", "value_how"],
+              "rows": [[294945.9, 66104.7, 228841.2, "sum, weighted, exact"]]}
     readable_dark_table(detail, translator("sv"), "sv")
-    assert detail["rows"][0] == ["294 946", "228 841", "Summa, viktat, exakt"]
-    assert DARK_COLUMNS["value_high"] == "Value, upper (+1 sd)"
+    # 302d: the value and its spread in one column; the bounds are dropped.
+    assert detail["columns"] == ["value", "value_how"]
+    assert detail["rows"][0] == ["294\u00a0946\u00a0±\u00a066\u00a0105", "Summa, viktat, exakt"]
+    assert DARK_COLUMNS["value"] == "Value (± sd)"                  # 302d
 
 
 def test_the_guides():
