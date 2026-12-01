@@ -224,6 +224,11 @@ out. A configuration can be used with every dataset in the project.
 A configuration holds the machine learning settings. **Create
 configuration** starts with the default settings.
 
+For portability, the configuration API can download a saved version as JSON
+(302h). It contains ML settings, not dataset bindings, prediction destinations
+or notification addresses. Import and the Configuration tab controls are
+planned for later revisions. The Excel/CSV report remains unchanged.
+
 The sections come in the order the steps run: Run type, Text processing,
 Feature selection, Data split, Scaling, Oversampling, Undersampling,
 Dimensionality reduction, Algorithms, Decision, Evaluation, Dark Numbers

@@ -1,3 +1,17 @@
+## Revision 302h - Portable configuration JSON export (2026-12-01)
+
+- Configuration portability before Azure, requested 2026-12-01. Added
+  an owner-checked, read-only download of a saved configuration revision at
+  `GET /api/projects/{project_id}/configurations/{configuration_id}/export`.
+- Interchange schema version 1 wraps the existing web ML settings, source type
+  and descriptive metadata. Uses a fixed allowlist checked against the web field registry, and later defaults;
+  legacy sampling choices are materialized and ALL selections stay symbolic.
+  Dataset roles and references, prediction destinations, notification addresses,
+  server settings and inactive local feature profiles are not exported.
+- Existing Excel/CSV reports and the engine are unchanged. Import and GUI
+  controls follow in subsequent revisions.
+- Tests: `tests/test_revision_302h_portable_configuration.py`.
+
 ## Revision 302g - Exact combination progress and clearer live run graphics (2026-12-01)
 
 - Reported 2026-12-01: the Run tab's Algorithm combinations counter could stay

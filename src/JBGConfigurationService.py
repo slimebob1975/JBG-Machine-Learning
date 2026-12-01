@@ -218,6 +218,16 @@ class ConfigurationService:
         except KeyError:
             raise ConfigurationUnavailable("configuration unavailable") from None
 
+    def export_json(self, owner: str, project_id: str, configuration_id: str,
+                    version: int | None = None) -> str:
+        """302h: export an owner-checked, saved configuration revision."""
+        from JBGPortableConfiguration import export_configuration
+        project = self._projects.require(owner, project_id)
+        record = self.stored_configuration(owner, project_id, configuration_id, version)
+        return export_configuration(name=record.name, version=record.version,
+                                    source=project.source.value,
+                                    settings=with_later_defaults(record.settings))
+
     def create(self, owner: str, project_id: str, *, name: str,
                settings: dict) -> dict[str, Any]:
         project = self._projects.require(owner, project_id)

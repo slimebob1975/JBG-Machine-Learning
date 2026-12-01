@@ -35,6 +35,16 @@ decision.
   shorter checklist for the web GUI, and run it once when Voilà's retirement is
   planned.
 
+### Now: configuration portability (decided 2026-12-01, before Azure)
+
+- [ ] 302i: validated JSON import using the existing configuration service,
+  schema compatibility and round-trip tests. No automatic run or overwrite.
+- [ ] 302j: Configuration tab Import and Export controls, preview, confirmation
+  and synchronization of the saved settings and form.
+- [ ] 302k: cross-environment tests and optional dataset reference/remapping
+  and computational settings. Keep server connections, credentials and local
+  resource settings under the target environment's control.
+
 ### Pending decision
 
 - [ ] DN-06's decision on which estimators go on (300c, 300l). The user

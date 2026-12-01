@@ -11,7 +11,7 @@ from typing import Callable, Literal, Optional
 
 from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi_offline import FastAPIOffline
 from pydantic import BaseModel
 
@@ -453,6 +453,17 @@ def _add_configuration_endpoints(app, principal_dependency, configurations):
                           principal: AuthenticatedPrincipal = Depends(principal_dependency)):
         return call(configurations.get, principal.principal_key, project_id,
                     configuration_id, version)
+
+    @app.get(base + "/{configuration_id}/export")
+    def export_configuration(project_id: str, configuration_id: str,
+                             version: Optional[int] = None,
+                             principal: AuthenticatedPrincipal = Depends(principal_dependency)):
+        """302h: download a portable snapshot of a saved configuration."""
+        payload = call(configurations.export_json, principal.principal_key, project_id,
+                       configuration_id, version)
+        return Response(content=payload, media_type="application/json",
+                        headers={"Content-Disposition": 'attachment; filename="jbg-configuration.json"',
+                                 "Cache-Control": "no-store"})
 
     @app.put(base + "/{configuration_id}")
     def save_configuration(project_id: str, configuration_id: str,

@@ -228,6 +228,11 @@ En konfiguration kan användas med alla dataset i projektet.
 En konfiguration innehåller inställningarna för maskininlärningen. **Skapa
 konfiguration** börjar med standardinställningarna.
 
+För överföring mellan installationer kan konfigurations-API:t hämta en sparad
+version som JSON (302h). Den innehåller ML-inställningar, inte datasetkopplingar,
+prediktionsdestinationer eller aviseringsadresser. Import och knappar på fliken
+Konfiguration kommer i senare revisioner. Excel- och CSV-rapporten är oförändrad.
+
 Avsnitten kommer i den ordning som stegen körs: Körningstyp, Textbehandling,
 Variabelurval, Uppdelning, Skalning, Översampling, Undersampling,
 Dimensionsreduktion, Algoritmer, Beslut, Utvärdering, Mörkertal och, i

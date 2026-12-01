@@ -74,4 +74,5 @@ def test_resource_graphs_are_split_and_have_y_axis_labels():
 
 def test_changelog_has_302g():
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert changelog.startswith("## Revision 302g - Exact combination progress")
+    assert any(line.startswith("## Revision 302g - Exact combination progress")
+               for line in changelog.splitlines())
