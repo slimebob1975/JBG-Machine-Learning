@@ -235,8 +235,12 @@ JSON-konfiguration utan att spara den, och sedan importera den som en ny namngiv
 konfiguration i ett projekt av samma källtyp (302i). Import ersätter aldrig en
 konfiguration och startar ingen körning. Målprojektet behåller sina kolumnroller
 och serverns standardvärden. Förhandsgranskningen visar möjliga problem med
-kompatibiliteten men validerar inte själva datamängden. Knappar på fliken
-Konfiguration kommer i en senare revision. Excel- och CSV-rapporten är oförändrad.
+kompatibiliteten men validerar inte själva datamängden. På fliken Konfiguration
+ger **Exportera** den sparade konfigurationen som JSON samt befintliga Excel-
+och CSV-rapporter. **Importera** öppnar en JSON-fil, föreslår dess namn och visar
+en validerad förhandsgranskning med kompatibilitetsvarningar före bekräftelse.
+Den nya konfigurationen öppnas i det vanliga formuläret. Välj den uttryckligen
+för körningar när den är klar. Spara ändringar före export eller import.
 
 Avsnitten kommer i den ordning som stegen körs: Körningstyp, Textbehandling,
 Variabelurval, Uppdelning, Skalning, Översampling, Undersampling,

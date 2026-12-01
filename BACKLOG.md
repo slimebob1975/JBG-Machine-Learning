@@ -37,8 +37,6 @@ decision.
 
 ### Now: configuration portability (decided 2026-12-01, before Azure)
 
-- [ ] 302j: Configuration tab Import and Export controls, preview, confirmation
-  and synchronization of the saved settings and form.
 - [ ] 302k: cross-environment tests and optional dataset reference/remapping
   and computational settings. Keep server connections, credentials and local
   resource settings under the target environment's control.

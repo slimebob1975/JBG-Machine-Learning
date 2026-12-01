@@ -1,0 +1,29 @@
+{# 302j: API-backed preview and import; no upload storage or client-side ML rules. #}
+<dialog class="portable-dialog" aria-labelledby="portable-title" data-portable-import
+  data-url="/api/projects/{{ active_project.project_id }}/configurations/import"
+  data-invalid="{{ _('Choose a valid JSON configuration file (at most 256 KiB).') }}"
+  data-conflict="{{ _('A configuration with that name already exists.') }}"
+  data-refused="{{ _('The configuration was not accepted. Check its source type, schema version and settings.') }}"
+  data-failed="{{ _('The request could not be completed. Check the configuration list before retrying an import.') }}"
+  data-unknown-warning="{{ _('Additional compatibility warning. Validate the destination dataset before running.') }}"
+  data-warnings='{{ {"dataset_roles_unavailable": _("The training dataset or its column roles are not registered."), "group_column_required": _("Group-aware validation needs a group column."), "dark_number_value_column_unverified": _("The Dark Numbers value column could not be verified."), "dark_number_target_unverified": _("Verify the Dark Numbers target class against the dataset."), "csv_training_with_prediction": _("Check the combination of training and prediction actions for CSV.")} | tojson }}'>
+  <h2 id="portable-title">{{ _("Import configuration") }}</h2>
+  <p class="hint">{{ _("Import creates a new configuration. It does not replace existing settings or start a run.") }}</p>
+  <p class="hint">{{ _("Save any changes to the current configuration before importing. Export uses saved settings only.") }}</p>
+  <label for="portable-file">{{ _("Configuration (JSON)") }}</label>
+  <input id="portable-file" type="file" accept=".json,application/json">
+  <label for="portable-name">{{ _("Name") }}</label>
+  <input id="portable-name" maxlength="200" required>
+  <p class="message error" data-portable-error role="alert" hidden></p>
+  <section data-portable-preview hidden>
+    <h3>{{ _("Validated configuration preview") }}</h3>
+    <p class="hint">{{ _("Dataset validation is still required before running.") }}</p>
+    <ul class="portable-warnings" data-portable-warnings></ul>
+    <details><summary>{{ _("Preview settings") }}</summary><pre data-portable-settings></pre></details>
+  </section>
+  <div class="card-head-actions portable-actions">
+    <button type="button" class="btn sub" data-portable-cancel>{{ _("Cancel") }}</button>
+    <button type="button" class="btn sub" data-portable-check disabled>{{ _("Preview") }}</button>
+    <button type="button" class="btn act ready" data-portable-apply disabled>{{ _("Import configuration") }}</button>
+  </div>
+</dialog>

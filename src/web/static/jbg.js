@@ -997,11 +997,118 @@
     });
   }
 
+  /* 302j: a preview authorizes only the exact file and name checked.
+     Import revalidates on the server. Never inject uploaded text as HTML. */
+  function wirePortableImport(dialog) {
+    var open = document.querySelector("[data-portable-open]");
+    var file = dialog.querySelector("#portable-file"), name = dialog.querySelector("#portable-name");
+    var check = dialog.querySelector("[data-portable-check]"), apply = dialog.querySelector("[data-portable-apply]");
+    var cancel = dialog.querySelector("[data-portable-cancel]"), error = dialog.querySelector("[data-portable-error]");
+    var preview = dialog.querySelector("[data-portable-preview]"), warnings = dialog.querySelector("[data-portable-warnings]");
+    var settings = dialog.querySelector("[data-portable-settings]");
+    var labels = JSON.parse(dialog.getAttribute("data-warnings"));
+    var url = dialog.getAttribute("data-url"), documentValue = null, approved = null;
+    var generation = 0, busy = false, committing = false;
+    function update() {
+      file.disabled = name.disabled = busy;
+      cancel.disabled = committing;
+      check.disabled = busy || !documentValue || !name.value.trim();
+      apply.disabled = busy || !approved;
+    }
+    function message(key) {
+      error.textContent = key ? dialog.getAttribute("data-" + key) : "";
+      error.hidden = !key;
+    }
+    function invalidate() {
+      approved = null;
+      preview.hidden = true;
+      warnings.textContent = settings.textContent = "";
+      message(null);
+      update();
+    }
+    function reset() {
+      generation += 1;
+      busy = committing = false;
+      documentValue = null;
+      file.value = name.value = "";
+      invalidate();
+    }
+    open.addEventListener("click", function () { reset(); dialog.showModal(); });
+    cancel.addEventListener("click", function () { if (!committing) { reset(); dialog.close(); } });
+    dialog.addEventListener("cancel", function (event) {
+      if (committing) { event.preventDefault(); } else { reset(); }
+    });
+    name.addEventListener("input", invalidate);
+    file.addEventListener("change", async function () {
+      var ticket = ++generation, chosen = file.files[0];
+      documentValue = null;
+      name.value = "";
+      invalidate();
+      if (!chosen) { return; }
+      if (chosen.size > 256 * 1024) { message("invalid"); return; }
+      try {
+        var parsed = JSON.parse(await chosen.text(), function (key, value) {
+          if (typeof value === "number" && !Number.isFinite(value)) { throw new Error(); }
+          return value;
+        });
+        if (ticket !== generation) { return; }
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { throw new Error(); }
+        documentValue = parsed;
+        name.value = (parsed.metadata && typeof parsed.metadata.name === "string" ?
+          parsed.metadata.name : chosen.name.replace(/\.json$/i, "")).slice(0, 200);
+        update();
+      } catch (_) { if (ticket === generation) { message("invalid"); } }
+    });
+    async function send(endpoint, body) {
+      var response = await fetch(endpoint, {method: "POST", credentials: "same-origin",
+        headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+      if (!response.ok) {
+        throw {key: response.status === 409 ? "conflict" : response.status === 422 ? "refused" : "failed"};
+      }
+      return response.json();
+    }
+    check.addEventListener("click", async function () {
+      if (check.disabled) { return; }
+      invalidate();
+      var ticket = ++generation, body = {name: name.value.trim(), document: documentValue};
+      busy = true; update();
+      try {
+        var result = await send(url + "/preview", body);
+        if (ticket !== generation) { return; }
+        settings.textContent = JSON.stringify(result.settings, null, 2);
+        (result.warnings || []).forEach(function (code) {
+          var item = document.createElement("li");
+          item.textContent = Object.prototype.hasOwnProperty.call(labels, code) ? labels[code] : dialog.getAttribute("data-unknown-warning");
+          warnings.appendChild(item);
+        });
+        approved = body;
+        preview.hidden = false;
+      } catch (failure) { if (ticket === generation) { message(failure.key || "failed"); } }
+      finally { if (ticket === generation) { busy = false; update(); } }
+    });
+    apply.addEventListener("click", async function () {
+      if (apply.disabled) { return; }
+      busy = committing = true; update();
+      try {
+        var result = await send(url, approved);
+        if (!result.configuration_id) { throw new Error(); }
+        // Open the saved version through the normal server-rendered form.
+        // Choosing it for runs remains a separate explicit action.
+        window.location.assign("/ui/configuration?configuration=" + encodeURIComponent(result.configuration_id) + "&message=created");
+      } catch (failure) {
+        busy = committing = false;
+        invalidate(); message(failure.key || "failed");
+      }
+    });
+    update();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".scroll").forEach(addTopScrollbar);
     document.querySelectorAll("[data-all-group]").forEach(wireAllGroup);
     document.querySelectorAll("[data-choice-group]").forEach(wireChoiceGroup);   /* 299l */
     document.querySelectorAll("[data-run-poll]").forEach(followRun);
+    document.querySelectorAll("[data-portable-import]").forEach(wirePortableImport);
     var configuration = document.getElementById("config-form");
     if (configuration) { keepOpenSections(configuration); }
     document.querySelectorAll("[data-dark-formula]").forEach(wireDarkFormula);

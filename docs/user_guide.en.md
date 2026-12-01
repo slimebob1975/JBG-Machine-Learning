@@ -231,8 +231,11 @@ saving it, then import it as a new named configuration in a project of the
 same source type (302i). Import never replaces a configuration or starts a run.
 The destination retains its own dataset roles and server defaults; the preview
 reports possible incompatibilities and does not validate the data itself.
-Configuration tab controls follow in a later revision. The Excel/CSV report
-remains unchanged.
+On the Configuration tab, **Export** offers the saved configuration as JSON
+and the existing Excel and CSV reports. **Import** opens a JSON file, suggests
+its name, and shows a validated preview with compatibility warnings before
+confirmation. The new configuration opens in the normal form. Choose it for
+runs explicitly when ready. Save edits before exporting or importing.
 
 The sections come in the order the steps run: Run type, Text processing,
 Feature selection, Data split, Scaling, Oversampling, Undersampling,

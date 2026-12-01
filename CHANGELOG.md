@@ -1,3 +1,15 @@
+## Revision 302j - Configuration portability in the web GUI (2026-12-01)
+
+- Configuration tab Import and Export dropdown: portable JSON of the displayed
+  saved version, and existing Excel and CSV reports. Other tabs retain their
+  Settings-controlled export format.
+- Preview a JSON file in the destination project, suggest the original name,
+  show normalized settings and translated compatibility warnings, then confirm.
+  Changing the name or file invalidates the preview; cancellation writes nothing.
+- Open the new configuration through the normal form after import; choosing it
+  for runs remains explicit. No API, persistence or engine changes.
+- Tests: `tests/test_revision_302j_portable_gui.py`.
+
 ## Revision 302i - Validated portable configuration JSON import (2026-12-01)
 
 - Added owner-checked import preview and import endpoints for the portable

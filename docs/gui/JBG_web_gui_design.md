@@ -574,9 +574,10 @@ The map above is the target. What exists after revision 285m3:
 | `/ui/configuration`, `/ui/results?view=dark_numbers` | 302a | Value settings last, after the equation; the value on the far right of the presentation table |
 | `/ui/configuration`, `/ui/run` | 302b | Metadata value columns with Pass on metadata; the live pipeline picture; version 0.20.3 |
 | `/ui/results?view=dark_numbers` (export, values) | 302c–302e | Values in one column (± sd), valued over the whole register, in the export's estimate sheets; version 0.20.4 |
-| `GET /api/projects/{project_id}/configurations/{configuration_id}/export` | 302h | Portable JSON of a saved configuration version, independent of dataset and server settings; GUI controls pending |
+| `GET /api/projects/{project_id}/configurations/{configuration_id}/export` | 302h | Portable JSON of a saved configuration version, independent of dataset and server settings |
 | `POST /api/projects/{project_id}/configurations/import/preview` | 302i | Validate `{"name": ..., "document": ...}` (the complete portable JSON object) without saving; return normalized settings and dataset warning codes |
 | `POST /api/projects/{project_id}/configurations/import` | 302i | Same request, revalidated; create a new named configuration at version 0, never overwrite or run; duplicate name gives 409 |
+| `/ui/configuration` | 302j | JSON import with preview and confirmation; Export dropdown for JSON, Excel and CSV; normal form opens the new configuration |
 | `GET`, `PUT .../datasets/{dataset}/roles`; `GET /api/sql/catalogs`, `GET /api/sql/tables` | 293a | Column roles and the categorical limit (293a2) belong to the training dataset (one role per column); prediction datasets must be compatible; catalog and table lists for the user's login |
 | `POST /api/projects/{id}/runs` | 288a, 288b | Run from a project configuration (latest or pinned version) and dataset (default: active training dataset); one model file per run; CSV (288a) and SQL (288b, needs the SQL sign-in) |
 | `GET /api/projects/{id}/models`, `GET .../models/{model}` | 288c | Models registered by project runs (name, state, run, dataset); no paths |

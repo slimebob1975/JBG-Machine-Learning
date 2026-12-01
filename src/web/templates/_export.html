@@ -1,3 +1,21 @@
+{% if current_tab == "configuration" and active_project %}
+<div class="export-links">
+  <button type="button" class="btn sub" data-portable-open>{{ _("Import") }}</button>
+  {% if selected and schema %}
+  <details class="portable-export">
+    <summary class="btn sub">{{ _("Export") }} <span aria-hidden="true">▾</span></summary>
+    <div class="portable-export-options">
+      <a class="btn sub" download href="/api/projects/{{ active_project.project_id }}/configurations/{{ selected.configuration_id }}/export?version={{ selected.version }}">{{ _("Configuration (JSON)") }}</a>
+      {% if can_export %}
+      <a class="btn sub" download href="{{ request.url.include_query_params(export='xlsx') }}">{{ _("Export") }} (Excel)</a>
+      <a class="btn sub" download href="{{ request.url.include_query_params(export='csv') }}">{{ _("Export") }} (CSV)</a>
+      {% endif %}
+    </div>
+  </details>
+  {% endif %}
+</div>
+{% include "_portable_configuration.html" %}
+{% else %}
 {# 301p, 301r, 301s: one Export button, in the format chosen under Settings,
    below the tables on the right, only where the view has a table with rows.
    301t: a view may put a link of its own on the same row, on the left. #}
@@ -8,4 +26,6 @@
   {% if can_export %}<a class="btn sub" href="{{ request.url.include_query_params(export=export_format) }}" download
     title="{{ _('All the tables of this view, with all rows. The format is chosen under Settings.') }}">{{ _("Export") }} ({{ "Excel" if export_format == "xlsx" else "CSV" }})</a>{% endif %}
 </p>
+{% endif %}
+
 {% endif %}

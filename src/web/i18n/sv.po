@@ -3200,3 +3200,54 @@ msgstr "Pågår nu"
 # 302d: the value and its spread in one column.
 msgid "Value (± sd)"
 msgstr "Värde (± sd)"
+
+msgid "Import"
+msgstr "Importera"
+
+msgid "Configuration (JSON)"
+msgstr "Konfiguration (JSON)"
+
+msgid "Choose a valid JSON configuration file (at most 256 KiB)."
+msgstr "Välj en giltig konfigurationsfil i JSON-format (högst 256 KiB)."
+
+msgid "The configuration was not accepted. Check its source type, schema version and settings."
+msgstr "Konfigurationen godtogs inte. Kontrollera källtyp, schemaversion och inställningar."
+
+msgid "The request could not be completed. Check the configuration list before retrying an import."
+msgstr "Begäran kunde inte slutföras. Kontrollera konfigurationslistan innan du försöker importera igen."
+
+msgid "Additional compatibility warning. Validate the destination dataset before running."
+msgstr "Ytterligare kompatibilitetsvarning. Validera måldatamängden före körning."
+
+msgid "The training dataset or its column roles are not registered."
+msgstr "Träningsdatamängden eller dess kolumnroller är inte registrerade."
+
+msgid "Group-aware validation needs a group column."
+msgstr "Gruppbaserad validering kräver en gruppkolumn."
+
+msgid "The Dark Numbers value column could not be verified."
+msgstr "Värdekolumnen för mörkertal kunde inte verifieras."
+
+msgid "Verify the Dark Numbers target class against the dataset."
+msgstr "Verifiera målklassen för mörkertal mot datamängden."
+
+msgid "Check the combination of training and prediction actions for CSV."
+msgstr "Kontrollera kombinationen av träning och prediktion för CSV."
+
+msgid "Import configuration"
+msgstr "Importera konfiguration"
+
+msgid "Import creates a new configuration. It does not replace existing settings or start a run."
+msgstr "Importen skapar en ny konfiguration. Den ersätter inte befintliga inställningar och startar ingen körning."
+
+msgid "Save any changes to the current configuration before importing. Export uses saved settings only."
+msgstr "Spara eventuella ändringar i aktuell konfiguration före import. Exporten använder endast sparade inställningar."
+
+msgid "Validated configuration preview"
+msgstr "Förhandsgranskning av validerad konfiguration"
+
+msgid "Dataset validation is still required before running."
+msgstr "Datamängden behöver fortfarande valideras före körning."
+
+msgid "Preview settings"
+msgstr "Förhandsgranska inställningar"
