@@ -111,7 +111,8 @@ def test_housekeeping():
     ticked = re.findall(r"^- \[x\] (30\d[a-z]|301[a-z])", head, flags=re.M)
     assert not [r for r in ticked if "300r" <= r <= "301m"]
     # 301v: the next cleanup moved 301n's own tick out too.
-    assert "Ticked items of revisions 300r to 301u were moved out in 301n and 301v" in head
+    # 302e: later cleanups widen the range; what matters is that the record is there.
+    assert re.search(r"Ticked items of revisions 300r to 30\d[a-z] were moved out in 301n", head)
     assert "Known limitation (301a)" in head
     deps = (ROOT / "docs" / "dependencies.md").read_text(encoding="utf-8")
     assert "## Version 0.20.1 (301m, 2026-11-26)" in deps

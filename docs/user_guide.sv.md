@@ -503,7 +503,9 @@ standardavvikelse, längst till höger i tabellen över skattningarna och i ber�
 finns sist i avsnittet Mörkertal, efter ekvationen. En summa
 över alla rader räknas exakt. Ett medelvärde, eller ett urval på **Rader att
 sampla**, tas fram genom sampling, så många gånger som **Samplingsiterationer**
-anger. Saknade värden räknas som 0 i en summa och utelämnas i ett medelvärde.
+anger. Ett urval ger samma värde i genomsnitt, eftersom summan räknas upp med
+antalet rader delat med urvalets storlek, men en större spridning, så för en summa
+bör **Rader att sampla** lämnas tom. Saknade värden räknas som 0 i en summa och utelämnas i ett medelvärde.
 Kolumnen är en numerisk kolumn i träningsdatasetet. Med **Skicka vidare metadata**
 (under Typ av körning) kan den också vara en kolumn som modellen inte använder,
 markerad som ignorerad: den läses då bara för värdet och kopplas till raderna

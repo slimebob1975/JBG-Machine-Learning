@@ -1,3 +1,25 @@
+## Version 0.20.4 – Dark Number values corrected (2026-11-28)
+
+- A fix release after 0.20.3: the Dark Number values in one column (302c), every
+  Dark Number valued over the whole register (302d: the test-data estimate was
+  valued over its test rows only), and the values in the view's export (302e).
+- Run the full regression (`python -m pytest -q -p no:cacheprovider`) before
+  tagging v0.20.4. If v0.20.3 was not tagged, it need not be.
+
+## Revision 302e - Loose ends of the Dark Number value, version 0.20.4 (2026-11-28)
+
+- Asked 2026-11-28:
+  - The Dark Numbers export's Skattningar and Tillväxt sheets get the value and
+    its standard deviation, as numbers, when the run has values (the
+    calculation sheet already had the merged column).
+  - "Rader att sampla" says what a sample does: empty gives an exact value for
+    a sum; a sample is mainly for averages and very large datasets, and for a
+    sum only widens the spread. The guides say so too.
+  - BACKLOG: the ticked items of 301v to 302b moved out (the rule of 300q).
+  - Version 0.20.4.
+- Tests: `tests/test_revision_302e_loose_ends.py`; the 302b test accepts later
+  releases.
+
 ## Revision 302d - Every Dark Number valued over the whole register (2026-11-28)
 
 - Reported 2026-11-28: the value of "Korstränad modell, testdata", the highest

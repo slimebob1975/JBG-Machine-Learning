@@ -493,7 +493,9 @@ average). The result is a mean with bounds at minus and plus one standard
 deviation, on the far right of the table of estimates and of the calculation table. The
 settings are last in the Dark Numbers section, after the equation. A sum over
 all rows is computed exactly. An average, or a sample of **Rows to sample**, is
-found by sampling, as many times as **Sampling iterations** says. Missing values
+found by sampling, as many times as **Sampling iterations** says. A sample gives the same value on average, since the sum is scaled up by
+the number of rows divided by the sample's size, but a wider spread, so for a
+sum **Rows to sample** is best left empty. Missing values
 count as 0 in a sum and are left out of an average. The column is a
 numeric column of the training dataset. With **Pass on metadata** (under Type
 of run) it may also be a column the model does not use, marked as ignored: it

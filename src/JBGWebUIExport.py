@@ -298,27 +298,33 @@ def _results(context: dict, _) -> tuple | None:
     if settings:
         tables.append(table(_("Settings"), [_("Setting"), _("Value")], settings))
     share_rows, growth_rows = [], []
+    # 302e: the Dark Number value (301z), as numbers, when the run has values.
+    worth = any(p.get("worth") is not None for interval in context.get("dark_summary") or []
+                for p in interval.get("points") or [])
     for interval in context.get("dark_summary") or []:
         target = interval.get("target")
         for p in interval.get("points") or []:
             label = _(estimates.get(p.get("label"), p.get("label")))
+            values = [p.get("worth"), p.get("worth_sd")] if worth else []
             share_rows.append([target, label, p.get("value"),
                                "" if p.get("value") is not None
-                               else _(reasons.get(p.get("reason"), p.get("reason") or ""))])
+                               else _(reasons.get(p.get("reason"), p.get("reason") or ""))] + values)
             if p.get("growth") is not None:
                 growth_rows.append([target, label, p.get("value"), p.get("growth"),
                                     1 + p.get("growth"), p.get("hidden"),
                                     p.get("registered_target"), p.get("registered_rest"),
-                                    p.get("growth") / (1 + p.get("growth"))])
+                                    p.get("growth") / (1 + p.get("growth"))] + values)
+    value_columns = [_("Value"), _("Value, standard deviation")] if worth else []
     if share_rows:
         tables.append(table(_("Estimates"), [_("Target class"), _("Estimate"),
-                                              _("Estimated Dark Number"), _("Reason")], share_rows))
+                                              _("Estimated Dark Number"), _("Reason")]
+                            + value_columns, share_rows))
     if growth_rows:
         tables.append(table(_("Growth"), [_("Target class"), _("Estimate"),
                                            _("Estimated Dark Number"), _("Growth of the target class"),
                                            _("Factor"), _("Hidden"), _("Registered in the target class"),
                                            _("Registered as another class"),
-                                           _("Missing from the register")], growth_rows))
+                                           _("Missing from the register")] + value_columns, growth_rows))
     if detail:
         tables.append(_detail_table(_("Calculations"), detail))
     matrix = context.get("dark_matrix")

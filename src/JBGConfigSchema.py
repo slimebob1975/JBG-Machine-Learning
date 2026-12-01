@@ -285,7 +285,7 @@ _f("mode.dark_number_value_selection", "dark_numbers", "choice", "Hidden rows ch
    options=lambda: [("uniform", "Uniformly"), ("weighted", "Weighted by the model's probability")],
    after_formula=True)
 _f("mode.dark_number_value_sample_rows", "dark_numbers", "integer", "Rows to sample",
-   "Empty: all rows of the other classes.", nullable=True, minimum=10,
+   "Empty: all rows of the other classes, which gives an exact value for a sum. A sample is mainly for averages and very large datasets: for a sum it only widens the spread.", nullable=True, minimum=10,
    after_formula=True)
 _f("mode.dark_number_value_iterations", "dark_numbers", "integer", "Sampling iterations",
    "Where no exact formula serves: an average, or fewer rows than all.", minimum=10, maximum=100000,

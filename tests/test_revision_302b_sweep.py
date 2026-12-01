@@ -143,6 +143,6 @@ def test_the_training_tab_shows_the_live_picture(tmp_path):
 
 def test_the_release():
     from JBGVersion import APP_VERSION
-    assert APP_VERSION == "0.20.3"
+    assert tuple(map(int, APP_VERSION.split("."))) >= (0, 20, 3)     # 302e: later releases too
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog.index("## Version 0.20.3") < changelog.index("## Version 0.20.2")

@@ -7,8 +7,8 @@ in `docs/backlog_archive_300p.md`. Each item says where it was asked or found.
 A revision ticks the items it does (`[x]` with its revision number), and ticked
 items leave this file at the next cleanup.
 
-Ticked items of revisions 300r to 301u were moved out in 301n and 301v (the
-rule above). `CHANGELOG.md` keeps what each did.
+Ticked items of revisions 300r to 302b were moved out in 301n, 301v and 302e
+(the rule above). `CHANGELOG.md` keeps what each did.
 
 ## Current priorities (decided 2026-11-18, reviewed 2026-11-23)
 
@@ -57,16 +57,6 @@ decision.
 
 **Configurations and datasets**
 
-- [x] 301v: copy a configuration to another project (noted with 297d).
-- [x] 301w (asked 2026-11-27): processes and memory of runs, live on Training and
-  per run on the Overview.
-- [x] 301z (asked 2026-11-27): the value of each Dark Number from a numeric column.
-- [x] 302b (with "Pass on metadata"). Found with 301z: a value column the model does not use (an ignored column)
-  is not read with the dataset, so only numeric feature columns can be chosen.
-  Reading such a column for the value alone, if wanted.
-- [x] 301x (asked 2026-11-27): Azure step 1 (JBGServe, JBG_DATA_ROOT, logging to
-  standard output, the username without os.getlogin) and the picture's points
-  as a table.
 - [ ] If wanted: switch a dataset to or from the prediction role (noted with
   298f; compatibility and column roles to settle).
 - [ ] If wanted: in the roles form, choosing a second class or ID column
@@ -85,8 +75,6 @@ decision.
 
 - [ ] The language choice stored per user on the server (design decision 6).
   Today it is a browser cookie (`jbg_lang`).
-- [x] 302b: A live pipeline picture (listed 2026-11-18, to be described when it
-  comes up; the configuration's pipeline picture is 298e).
 
 **Dark Numbers** (the plan `docs/dark_numbers/JBG_Dark_Number_Analysis_2_0_Implementeringsplan.md`, the contract `DN-01_method_contract.md`)
 

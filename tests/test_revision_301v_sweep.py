@@ -111,6 +111,6 @@ def test_housekeeping_and_version():
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog.index("## Version 0.20.2") < changelog.index("## Version 0.20.1")   # 301w
     backlog = (ROOT / "BACKLOG.md").read_text(encoding="utf-8").split("## Standing rules")[0]
-    assert "Ticked items of revisions 300r to 301u were moved out" in backlog
+    assert "Ticked items of revisions 300r to" in backlog and "moved out in 301n, 301v" in backlog
     assert "Postponed 2026-11-27: a fake-data generator" in backlog
-    assert "- [x] 301v: copy a configuration to another project" in backlog
+    assert "copy a configuration to another project" not in backlog   # 302e: done, moved out

@@ -3145,8 +3145,8 @@ msgstr "Viktat med modellens sannolikhet"
 msgid "Rows to sample"
 msgstr "Rader att sampla"
 
-msgid "Empty: all rows of the other classes."
-msgstr "Tom: alla rader i de andra klasserna."
+msgid "Empty: all rows of the other classes, which gives an exact value for a sum. A sample is mainly for averages and very large datasets: for a sum it only widens the spread."
+msgstr "Tom: alla rader i de andra klasserna, vilket ger ett exakt värde för en summa. Ett urval är främst till för medelvärden och mycket stora dataset: för en summa gör det bara spridningen större."
 
 msgid "Sampling iterations"
 msgstr "Samplingsiterationer"
