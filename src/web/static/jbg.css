@@ -401,3 +401,8 @@ nav.tabs a.right { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .live-pipeline .step.active { animation: none; } }
 /* 302c: a value and its interval stay on one line in the estimates table */
 table.dark-range td.num { white-space: nowrap; }
+/* 302f: on the Training tab, the live pipeline in the left half and the
+   processes and memory to its right; stacked on narrow screens. */
+.run-live.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.run-live.two .resource-chart { max-width: none; }
+@media (max-width: 900px) { .run-live.two { grid-template-columns: 1fr; } }

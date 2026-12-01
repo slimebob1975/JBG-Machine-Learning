@@ -1,3 +1,12 @@
+## Revision 302f - The live pipeline and the chart side by side (2026-11-28)
+
+- Asked 2026-11-28: on the Training tab, each step of the live pipeline (302b)
+  filled the whole panel. The pipeline now fills the left half and the
+  processes and memory chart (301w) stands in the right half; on narrow screens
+  they are stacked. Without a live pipeline (a run that ended without results)
+  the chart keeps the whole width.
+- Tests: `tests/test_revision_302f_run_layout.py`.
+
 ## Version 0.20.4 – Dark Number values corrected (2026-11-28)
 
 - A fix release after 0.20.3: the Dark Number values in one column (302c), every

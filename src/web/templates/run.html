@@ -48,7 +48,10 @@
     {% set results = overview.results %}
     {% if not (finished and results and results.available) %}
       {# 301w (asked 2026-11-27): the run's processes and memory while there are no results. #}
+      {# 302f (asked 2026-11-28): the pipeline in the left half, the chart in the right. #}
+      <div class="run-live{{ ' two' if live_pipeline }}">
       {% if live_pipeline %}
+        <div class="run-live-pipeline">
         {# 302b (asked 2026-11-27): the run's pipeline, followed by jbg.js as it runs. #}
         {% macro live_step(s) %}<li class="step {{ s.state }} {{ s.live }}" data-step="{{ s.key }}"><b>{{ s.label }}</b><span>{{ s.subtitle }}</span></li>{% endmacro %}
         <h3>{{ _("The pipeline as it runs") }}</h3>
@@ -66,13 +69,17 @@
             <li><span class="swatch unused"></span>{{ _("Not used") }}</li>
           </ul>
         </div>
+        </div>
       {% endif %}
+      <div class="run-live-resources">
       <h3>{{ _("Processes and memory") }}</h3>
       <div class="resource-chart" data-resources="/ui/runs/{{ selected_run }}/resources"
         data-processes="{{ _('Processes') }}" data-memory="{{ _('Memory (MB)') }}"
         data-now="{{ _('Now') }}" data-peak="{{ _('Peak') }}" data-waiting="{{ _('Waiting for the first sample ...') }}"
         data-decimal="{{ ',' if language == 'sv' else '.' }}"></div>
       <p class="hint">{{ _("The run's own processes (the worker and the processes it starts), sampled every five seconds. Memory is the sum of their resident memory.") }}</p>
+      </div>
+      </div>
     {% endif %}
     {% if finished and results and results.available %}
       {% set ev = results.evaluation %}
