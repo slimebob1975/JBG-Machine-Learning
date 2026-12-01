@@ -76,3 +76,105 @@ def export_configuration(*, name: str, version: int, source: str, settings: dict
         "configuration": portable,
     }
     return json.dumps(envelope, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+
+
+class InvalidPortableConfiguration(ValueError):
+    """Fixed, value-free errors for untrusted interchange documents."""
+
+
+def _invalid(message):
+    raise InvalidPortableConfiguration(message)
+
+
+def decode_configuration(document: dict, *, source: str) -> dict:
+    """Validate the v1 envelope and return a detached set of portable settings.
+
+    This is deliberately stricter than the ordinary partial settings API. A
+    snapshot must contain every v1 field; no unrecognised keys, credential
+    fields or silent default substitution. The target supplies all other fields.
+    Config's loader remains responsible for cross-field/engine validation.
+    """
+    if not isinstance(document, dict):
+        _invalid("portable configuration must be a JSON object")
+    try:
+        encoded = json.dumps(document, allow_nan=False, ensure_ascii=False)
+        size = len(encoded.encode("utf-8"))
+    except (TypeError, ValueError, OverflowError, RecursionError):
+        _invalid("portable configuration must contain finite JSON values")
+    if size > 256 * 1024:
+        _invalid("portable configuration exceeds 256 KiB")
+    if document.get("format") != FORMAT:
+        _invalid("unknown portable configuration format")
+    if type(document.get("schema_version")) is not int or document["schema_version"] != SCHEMA_VERSION:
+        _invalid("unsupported portable configuration schema version")
+    if set(document) != {"format", "schema_version", "application_version", "metadata",
+                         "source_type", "configuration"}:
+        _invalid("unknown or missing portable configuration envelope fields")
+    if not isinstance(document["application_version"], str):
+        _invalid("invalid portable configuration metadata")
+    metadata = document["metadata"]
+    if (not isinstance(metadata, dict) or set(metadata) != {"name", "configuration_version", "exported_at"}
+            or not isinstance(metadata["name"], str)
+            or type(metadata["configuration_version"]) is not int
+            or metadata["configuration_version"] < 0
+            or not isinstance(metadata["exported_at"], str)):
+        _invalid("invalid portable configuration metadata")
+    if document["source_type"] not in ("csv", "sql") or document["source_type"] != source:
+        _invalid("portable configuration source does not match the project")
+    settings = document["configuration"]
+    if not isinstance(settings, dict) or set(settings) != set(PORTABLE_FIELDS):
+        _invalid("unknown or missing portable configuration sections")
+    for section, keys in PORTABLE_FIELDS.items():
+        values = settings[section]
+        if not isinstance(values, dict) or set(values) != keys:
+            _invalid("unknown or missing portable configuration fields")
+
+    # The existing field registry supplies types, options and bounds. Check
+    # before Config's loader, which intentionally coerces legacy JSON values.
+    from JBGConfigSchema import FIELDS
+    from JBGModelSettings import validate as validate_parameters
+    for section, values in settings.items():
+        for key, value in values.items():
+            field = f"{section}.{key}"
+            spec = FIELDS[field]
+            kind = spec["kind"]
+            # The field identifier is allowlisted, never an uploaded value.
+            error = f"invalid portable configuration setting: {field}"
+            if value is None and spec.get("nullable") and kind != "multi_choice":
+                continue
+            if kind == "boolean":
+                valid = type(value) is bool
+            elif kind == "integer":
+                valid = type(value) is int
+            elif kind in ("number", "share"):
+                valid = type(value) in (int, float)
+            elif kind in ("text", "column", "choice"):
+                valid = isinstance(value, str)
+            elif kind == "integer_list":
+                valid = isinstance(value, list) and bool(value) and all(type(v) is int for v in value)
+            elif kind == "multi_choice":
+                valid = isinstance(value, list) and bool(value) and all(isinstance(v, str) for v in value)
+                if valid:
+                    valid = len(value) == len(set(value)) and ("ALL" not in value or value == ["ALL"])
+            elif kind == "parameters":
+                valid = isinstance(value, dict)
+                if valid:
+                    try:
+                        validate_parameters(value)
+                    except (ValueError, TypeError, OverflowError):
+                        valid = False
+            else:
+                valid = False
+            if not valid:
+                _invalid(error)
+            if kind in ("choice", "multi_choice"):
+                options = {code for code, _ in spec["options"]()}
+                if spec.get("allows_all"):
+                    options.add("ALL")
+                if any(v not in options for v in ([value] if kind == "choice" else value)):
+                    _invalid(error)
+            if kind in ("integer", "number", "share"):
+                if (("minimum" in spec and value < spec["minimum"])
+                        or ("maximum" in spec and value > spec["maximum"])):
+                    _invalid(error)
+    return copy.deepcopy(settings)

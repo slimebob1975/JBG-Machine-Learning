@@ -121,7 +121,7 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
     runs = DurableRunService(store, scope_for=_no_scope,
                              stop_worker=dispatcher.stop_run)       # 299g
     project_service = ProjectService(projects)
-    configuration_service = ConfigurationService(saved_configs, project_service)
+    configuration_service = ConfigurationService(saved_configs, project_service, datasets=datasets)
     inspection = DatasetInspectionService(datasets, project_service, configuration_service,
                                           sessions=sessions, sql_server=sql_server,
                                           csv_root=csv_root)

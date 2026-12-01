@@ -230,8 +230,13 @@ konfiguration** börjar med standardinställningarna.
 
 För överföring mellan installationer kan konfigurations-API:t hämta en sparad
 version som JSON (302h). Den innehåller ML-inställningar, inte datasetkopplingar,
-prediktionsdestinationer eller aviseringsadresser. Import och knappar på fliken
-Konfiguration kommer i senare revisioner. Excel- och CSV-rapporten är oförändrad.
+prediktionsdestinationer eller aviseringsadresser. API:t kan även validera en
+JSON-konfiguration utan att spara den, och sedan importera den som en ny namngiven
+konfiguration i ett projekt av samma källtyp (302i). Import ersätter aldrig en
+konfiguration och startar ingen körning. Målprojektet behåller sina kolumnroller
+och serverns standardvärden. Förhandsgranskningen visar möjliga problem med
+kompatibiliteten men validerar inte själva datamängden. Knappar på fliken
+Konfiguration kommer i en senare revision. Excel- och CSV-rapporten är oförändrad.
 
 Avsnitten kommer i den ordning som stegen körs: Körningstyp, Textbehandling,
 Variabelurval, Uppdelning, Skalning, Översampling, Undersampling,

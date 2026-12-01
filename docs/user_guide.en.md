@@ -226,8 +226,13 @@ configuration** starts with the default settings.
 
 For portability, the configuration API can download a saved version as JSON
 (302h). It contains ML settings, not dataset bindings, prediction destinations
-or notification addresses. Import and the Configuration tab controls are
-planned for later revisions. The Excel/CSV report remains unchanged.
+or notification addresses. The API can also validate a JSON snapshot without
+saving it, then import it as a new named configuration in a project of the
+same source type (302i). Import never replaces a configuration or starts a run.
+The destination retains its own dataset roles and server defaults; the preview
+reports possible incompatibilities and does not validate the data itself.
+Configuration tab controls follow in a later revision. The Excel/CSV report
+remains unchanged.
 
 The sections come in the order the steps run: Run type, Text processing,
 Feature selection, Data split, Scaling, Oversampling, Undersampling,

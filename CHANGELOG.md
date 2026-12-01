@@ -1,3 +1,17 @@
+## Revision 302i - Validated portable configuration JSON import (2026-12-01)
+
+- Added owner-checked import preview and import endpoints for the portable
+  schema version 1. Validate the complete allowlisted snapshot, types, choice
+  values, parameter overrides and cross-field constraints before saving.
+- Preview does not write. Import creates a new named configuration at version
+  0, using destination defaults for nonportable settings; duplicate names
+  conflict. No existing settings, dataset bindings or runs are changed.
+- Check the destination project's source and available training dataset roles;
+  report warning codes and leave actual data validation to the ordinary run
+  path. No dataset reads or SQL sign-in are required for an import.
+- Tests: `tests/test_revision_302i_portable_import.py`. Configuration tab
+  integration follows in 302j; engine and database schema unchanged.
+
 ## Revision 302h - Portable configuration JSON export (2026-12-01)
 
 - Configuration portability before Azure, requested 2026-12-01. Added

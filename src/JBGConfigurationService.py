@@ -25,6 +25,7 @@ from typing import Any
 from JBGApplicationContracts import DataSourceKind
 from JBGConfigurations import (Configuration, ConfigurationRepository,
                                ConfigurationVersionConflict, DuplicateConfigurationName)
+from JBGDatasets import DatasetRepository
 from JBGProjectService import ProjectService
 
 USER_SECTIONS = ("connection", "mode", "io", "debug", "mail")
@@ -176,13 +177,17 @@ def configuration_response(configuration: Configuration) -> dict[str, Any]:
 
 
 class ConfigurationService:
-    def __init__(self, repository: ConfigurationRepository, projects: ProjectService) -> None:
+    def __init__(self, repository: ConfigurationRepository, projects: ProjectService, *,
+                 datasets: DatasetRepository | None = None) -> None:
         if not isinstance(repository, ConfigurationRepository):
             raise TypeError("ConfigurationRepository required")
         if not isinstance(projects, ProjectService):
             raise TypeError("ProjectService required")
+        if datasets is not None and not isinstance(datasets, DatasetRepository):
+            raise TypeError("DatasetRepository required")
         self._repository = repository
         self._projects = projects
+        self._datasets = datasets
 
     def list(self, owner: str, project_id: str) -> list[dict[str, Any]]:
         self._projects.require(owner, project_id)
@@ -228,6 +233,68 @@ class ConfigurationService:
                                     source=project.source.value,
                                     settings=with_later_defaults(record.settings))
 
+    def _prepare_import(self, owner: str, project_id: str, *, name: str,
+                        document: dict) -> tuple[dict, list[str]]:
+        """302i: validate without writing, using only destination defaults.
+
+        Stored roles can be checked without connecting to SQL or reading CSV.
+        Class support, actual column types and data-dependent feasibility still
+        require the normal dataset/run validation. Warnings are not a run permit.
+        """
+        from JBGPortableConfiguration import decode_configuration, InvalidPortableConfiguration
+        project = self._projects.require(owner, project_id)
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 200:
+            raise InvalidConfiguration("configuration name must contain 1-200 characters")
+        try:
+            changes = decode_configuration(document, source=project.source.value)
+        except InvalidPortableConfiguration as error:
+            raise InvalidConfiguration(str(error)) from None
+        template = _server_template()
+        stored = _normalized(_merge(template, changes), project)
+        mode = stored["mode"]
+        warnings = []
+        if project.source is DataSourceKind.CSV and mode["train"] and mode["predict"]:
+            warnings.append("csv_training_with_prediction")
+        roles = None
+        if self._datasets is not None:
+            try:
+                active = [d for d in self._datasets.list_for_project(owner, project_id, limit=1000)
+                          if d.active_training]
+                if active:
+                    roles = self._datasets.get_roles(owner, project_id, active[0].dataset_id)
+            except KeyError:
+                # A dataset may have been removed while the preview was being
+                # prepared. If the project itself has gone, retain its 404.
+                self._projects.require(owner, project_id)
+        if roles is None:
+            warnings.append("dataset_roles_unavailable")
+        else:
+            if (mode.get("grouped_cross_validation")
+                    or mode.get("holdout_split_mode") == "person_disjoint") and not roles.group_column:
+                warnings.append("group_column_required")
+            # The value column can be excluded from predictors, so the role
+            # mapping alone cannot establish that it is absent or nonnumeric.
+            if (mode.get("dark_number_value_column")
+                    and mode["dark_number_value_column"] not in roles.as_mapping()):
+                warnings.append("dark_number_value_column_unverified")
+        if mode.get("calculate_dark_numbers") and mode.get("dark_number_target"):
+            warnings.append("dark_number_target_unverified")
+        return stored, warnings
+
+    def preview_import(self, owner: str, project_id: str, *, name: str,
+                       document: dict) -> dict:
+        """Validate and show the normalized target settings, without saving."""
+        stored, warnings = self._prepare_import(owner, project_id, name=name, document=document)
+        return {"name": name.strip(), "settings": user_view(stored), "warnings": warnings,
+                "dataset_validation": "pending"}
+
+    def import_json(self, owner: str, project_id: str, *, name: str,
+                    document: dict) -> dict:
+        """Import only as a new configuration; never replace or start a run."""
+        stored, warnings = self._prepare_import(owner, project_id, name=name, document=document)
+        result = self._create_stored(owner, project_id, name, stored)
+        return dict(result, warnings=warnings, dataset_validation="pending")
+
     def create(self, owner: str, project_id: str, *, name: str,
                settings: dict) -> dict[str, Any]:
         project = self._projects.require(owner, project_id)
@@ -237,6 +304,9 @@ class ConfigurationService:
             # configurations start with prediction switched off.
             template["mode"]["predict"] = False
         stored = _normalized(_merge(template, settings), project)
+        return self._create_stored(owner, project_id, name, stored)
+
+    def _create_stored(self, owner: str, project_id: str, name: str, stored: dict) -> dict:
         try:
             created = self._repository.create(owner, project_id, name, stored)
         except DuplicateConfigurationName:

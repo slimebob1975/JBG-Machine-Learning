@@ -13,7 +13,7 @@ from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Request, 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi_offline import FastAPIOffline
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictStr
 
 from JBGApplicationContracts import RunReference
 from JBGIdentity import AuthenticatedPrincipal
@@ -58,6 +58,12 @@ class ConfigurationCreate(BaseModel):
     """286c: a named configuration; settings is a partial user view (see service)."""
     name: str
     settings: dict = {}
+
+
+class ConfigurationImport(BaseModel):
+    """302i: the destination name is explicit; export metadata is descriptive."""
+    name: StrictStr
+    document: dict
 
 
 class ConfigurationSave(BaseModel):
@@ -446,6 +452,18 @@ def _add_configuration_endpoints(app, principal_dependency, configurations):
                              principal: AuthenticatedPrincipal = Depends(principal_dependency)):
         return call(configurations.create, principal.principal_key, project_id,
                     name=request.name, settings=request.settings)
+
+    @app.post(base + "/import/preview")
+    def preview_configuration_import(project_id: str, request: ConfigurationImport = Body(...),
+                                     principal: AuthenticatedPrincipal = Depends(principal_dependency)):
+        return call(configurations.preview_import, principal.principal_key, project_id,
+                    name=request.name, document=request.document)
+
+    @app.post(base + "/import", status_code=201)
+    def import_configuration(project_id: str, request: ConfigurationImport = Body(...),
+                             principal: AuthenticatedPrincipal = Depends(principal_dependency)):
+        return call(configurations.import_json, principal.principal_key, project_id,
+                    name=request.name, document=request.document)
 
     @app.get(base + "/{configuration_id}")
     def get_configuration(project_id: str, configuration_id: str,
