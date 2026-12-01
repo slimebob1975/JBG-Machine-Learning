@@ -100,7 +100,10 @@
       });
     });
     picture.querySelectorAll("[data-step]").forEach(function (step) {
-      var state = states[step.getAttribute("data-step")] || "";
+      /* 302g: unused configuration steps keep the dashed unused state even
+         when the surrounding task-runner stage is current or completed. */
+      var state = step.classList.contains("unused") ? "" :
+        (states[step.getAttribute("data-step")] || "");
       step.classList.toggle("done", state === "done");
       step.classList.toggle("active", state === "active");
     });
@@ -734,55 +737,58 @@
       var wait = document.createElement("p"); wait.className = "hint";
       wait.textContent = box.getAttribute("data-waiting"); box.appendChild(wait); return;
     }
-    var width = 640, height = 220, left = 44, right = 56, top = 14, bottom = 28;
+    var width = 640, height = 150, left = 62, right = 18, top = 14, bottom = 28;
     var span = Math.max(samples[samples.length - 1].s || 0, 5);
     var maxP = Math.max(1, Math.max.apply(null, samples.map(function (s) { return s.processes; })));
     var maxM = Math.max(1, Math.max.apply(null, samples.map(function (s) { return s.memory_mb; })));
     function x(s) { return left + (s / span) * (width - left - right); }
-    function yP(v) { return height - bottom - (v / maxP) * (height - top - bottom); }
-    function yM(v) { return height - bottom - (v / maxM) * (height - top - bottom); }
-    var svg = document.createElementNS(SVG, "svg");
-    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
-    svg.setAttribute("role", "img");
-    function line(points, colour, dash) {
+    function resourcePlot(values, maximum, axisLabel, colour, digits, description) {
+      var svg = document.createElementNS(SVG, "svg");
+      svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", description);
+      function y(v) { return height - bottom - (v / maximum) * (height - top - bottom); }
+      function label(text, px, py, anchor, labelColour) {
+        var el = document.createElementNS(SVG, "text");
+        el.setAttribute("x", px); el.setAttribute("y", py); el.setAttribute("font-size", "11");
+        el.setAttribute("text-anchor", anchor); el.setAttribute("fill", labelColour || "#5b6b7c");
+        el.textContent = text; svg.appendChild(el); return el;
+      }
+      var frame = document.createElementNS(SVG, "rect");
+      frame.setAttribute("x", left); frame.setAttribute("y", top);
+      frame.setAttribute("width", width - left - right); frame.setAttribute("height", height - top - bottom);
+      frame.setAttribute("fill", "none"); frame.setAttribute("stroke", "#d5dde6"); svg.appendChild(frame);
       var path = document.createElementNS(SVG, "path");
-      path.setAttribute("d", points.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" "));
+      path.setAttribute("d", samples.map(function (sample, i) {
+        return (i ? "L" : "M") + x(sample.s || 0).toFixed(1) + " " + y(values(sample)).toFixed(1);
+      }).join(" "));
       path.setAttribute("fill", "none"); path.setAttribute("stroke", colour); path.setAttribute("stroke-width", "2");
-      if (dash) { path.setAttribute("stroke-dasharray", dash); }
       svg.appendChild(path);
+      label(n(maximum, digits), left - 6, top + 10, "end", colour);
+      label("0", left - 6, height - bottom, "end", colour);
+      var axis = label(axisLabel, 14, (top + height - bottom) / 2, "middle", colour);
+      axis.setAttribute("transform", "rotate(-90 14 " + ((top + height - bottom) / 2) + ")");
+      var minutes = span / 60;
+      label(minutes >= 1 ? n(minutes, 1) + " min" : Math.round(span) + " s", width - right, height - 8, "end");
+      label("0", left, height - 8, "start");
+      box.appendChild(svg);
     }
-    function label(text, px, py, anchor, colour) {
-      var el = document.createElementNS(SVG, "text");
-      el.setAttribute("x", px); el.setAttribute("y", py); el.setAttribute("font-size", "11");
-      el.setAttribute("text-anchor", anchor); el.setAttribute("fill", colour || "#5b6b7c");
-      el.textContent = text; svg.appendChild(el);
-    }
-    var frame = document.createElementNS(SVG, "rect");
-    frame.setAttribute("x", left); frame.setAttribute("y", top);
-    frame.setAttribute("width", width - left - right); frame.setAttribute("height", height - top - bottom);
-    frame.setAttribute("fill", "none"); frame.setAttribute("stroke", "#d5dde6"); svg.appendChild(frame);
-    line(samples.map(function (s) { return [x(s.s || 0), yP(s.processes)]; }), "#005293");
-    line(samples.map(function (s) { return [x(s.s || 0), yM(s.memory_mb)]; }), "#e07b24", "6 3");
-    label(String(maxP), left - 6, top + 10, "end", "#005293");
-    label("0", left - 6, height - bottom, "end", "#005293");
-    label(n(maxM, 0), width - right + 6, top + 10, "start", "#e07b24");
-    label("0", width - right + 6, height - bottom, "start", "#e07b24");
-    var minutes = span / 60;
-    label(minutes >= 1 ? n(minutes, 1) + " min" : Math.round(span) + " s", width - right, height - 8, "end");
-    label("0", left, height - 8, "start");
-    box.appendChild(svg);
+    resourcePlot(function (s) { return s.processes; }, maxP, box.getAttribute("data-processes"),
+                 "#005293", 0, box.getAttribute("data-processes"));
+    resourcePlot(function (s) { return s.memory_mb; }, maxM, box.getAttribute("data-memory"),
+                 "#e07b24", 0, box.getAttribute("data-memory"));
     var last = samples[samples.length - 1];
     var keys = document.createElement("p"); keys.className = "resource-keys";
-    function key(colour, dashed, text) {
+    function key(colour, text) {
       var span = document.createElement("span");
       var mark = document.createElement("i");
-      mark.className = "resource-key" + (dashed ? " dashed" : "");
+      mark.className = "resource-key";
       mark.style.borderColor = colour;
       span.appendChild(mark); span.appendChild(document.createTextNode(text)); keys.appendChild(span);
     }
-    key("#005293", false, box.getAttribute("data-processes") + ": " + box.getAttribute("data-now") + " " +
+    key("#005293", box.getAttribute("data-processes") + ": " + box.getAttribute("data-now") + " " +
         last.processes + ", " + box.getAttribute("data-peak") + " " + maxP);
-    key("#e07b24", true, box.getAttribute("data-memory") + ": " + box.getAttribute("data-now") + " " +
+    key("#e07b24", box.getAttribute("data-memory") + ": " + box.getAttribute("data-now") + " " +
         n(last.memory_mb, 0) + ", " + box.getAttribute("data-peak") + " " + n(maxM, 0));
     box.appendChild(keys);
   }

@@ -176,7 +176,11 @@ class StoreProgressLogger:
             elif kind == "fetch_data" and not self._dataset_rows_seen:
                 self.rows_processed = max(self.rows_processed, done)
             now = time.monotonic()
-            if done != previous and (done == total or now - recorded >= self.INNER_INTERVAL):
+            # 302g: model combinations are discrete and relatively infrequent compared
+            # with row/column counters. Each completed candidate must reach the live Run
+            # tab; otherwise a fast scaling candidate can disappear behind the throttle.
+            if done != previous and (kind == "models" or done == total
+                                     or now - recorded >= self.INNER_INTERVAL):
                 bar[2], bar[3] = done, now
                 self._record_inner(kind, done, total)
         self._inner_checkpoint()

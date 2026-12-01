@@ -160,9 +160,9 @@ def test_the_proxy_records_a_spot_check_and_forwards_every_call(tmp_path):
                                    "end_inline_progress"]
 
 
-def test_the_proxy_throttles_the_writes(tmp_path):
+def test_the_proxy_throttles_dense_writes(tmp_path):
     proxy, store, run = _proxy(tmp_path, interval=60.0)
-    proxy.start_inline_progress("k", "Checking & Training models", 100, "t")
+    proxy.start_inline_progress("k", "Validation progress", 100, "t")
     for done in range(1, 99):
         proxy.update_inline_progress("k", done, "t")
     assert _stage(store, run)["inner"]["done"] == 0       # within the interval

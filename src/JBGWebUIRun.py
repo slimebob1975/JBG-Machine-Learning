@@ -226,7 +226,8 @@ def add_run_tab(app, *, principal_dependency, render, redirect, active_project, 
         from JBGConfigSchema import configuration_schema
         from JBGConfigurationService import _server_template, user_view
         from JBGWebUI import request_language, translator
-        from JBGWebUIPipeline import STAGE_ORDER, STAGE_STEPS, live_states, pipeline_steps, split_steps
+        from JBGWebUIPipeline import (STAGE_ORDER, STAGE_STEPS, UNUSED, live_states,
+                                      pipeline_steps, split_steps)
         if not overview or overview.get("status") in TERMINAL or configurations is None:
             return None
         item = next((r for r in recent if r["run_id"] == run_id), None)
@@ -247,7 +248,9 @@ def add_run_tab(app, *, principal_dependency, render, redirect, active_project, 
         stage = ((overview.get("stage") or {}).get("name")) or ""
         states = live_states(stage)
         for step in steps:
-            step["live"] = states.get(step["key"], "")
+            # 302g: a configured-out step stays visibly unused; a task-runner
+            # stage that owns the surrounding work must not mark it active/done.
+            step["live"] = "" if step["state"] == UNUSED else states.get(step["key"], "")
         return dict(split_steps(steps), stage_steps=json.dumps(STAGE_STEPS),
                     stage_order=json.dumps(list(STAGE_ORDER)))
 

@@ -1,3 +1,19 @@
+## Revision 302g - Exact combination progress and clearer live run graphics (2026-12-01)
+
+- Reported 2026-12-01: the Run tab's Algorithm combinations counter could stay
+  on e.g. 1 of 3 when one algorithm was tried with several scaling alternatives.
+  Spot-check progress now counts completed Cartesian-product candidates from 1
+  through N, and discrete model-combination updates are not hidden by the
+  worker's time throttle. The throttle remains for dense row/column progress.
+- The live pipeline no longer uses a dashed frame around the cross-validation
+  group. In the live picture a dashed border now consistently means that the
+  individual step is not used (including Predictions), and an unused step is
+  no longer marked active/done merely because its surrounding run stage runs.
+- The run-resource view is split into one Processes graph and one Memory (MB)
+  graph, each with its own labelled y-axis. The two graphs use the extra vertical
+  room beside the taller live pipeline while keeping the current/peak summary.
+- Tests: `tests/test_revision_302g_run_progress_pipeline_resources.py`.
+
 ## Revision 302f - The live pipeline and the chart side by side (2026-11-28)
 
 - Asked 2026-11-28: on the Training tab, each step of the live pipeline (302b)

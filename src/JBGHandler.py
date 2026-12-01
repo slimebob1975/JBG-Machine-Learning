@@ -1888,15 +1888,11 @@ class ModelHandler:
                 self.handler.logger.print_warning("All algorithms failed. Restarting spot check.")
 
             repetitions += 1
-            tries = -1
+            tries = 0
 
             for ((preprocessor, preprocessor_callable), oversampler, undersampler,
                  (reduction, reduction_callable), (algorithm, algorithm_callable)) in product(
                     preprocessors, oversamplers, undersamplers, reductions, algorithms):
-                tries += 1
-                self.handler.logger.update_inline_progress(
-                    progress_key, tries, "Percent models checked"
-                )
                 if not self.should_run_computation(reduction, algorithm):
                     # Preserve a row for incompatible RFE combinations as well.
                     list_of_results.append(self._build_spot_check_result(
@@ -1904,22 +1900,28 @@ class ModelHandler:
                         np.nan, np.nan, 0.0, "SKIPPED: incompatible reduction/algorithm",
                         oversampler, undersampler,
                     ))
-                    continue
+                else:
+                    self.handler.logger.print_progress(
+                        message=f"{standard_progress_text} ({preprocessor.name}-{oversampler.name}-"
+                                f"{undersampler.name}-{reduction.name}-{algorithm.name})"
+                    )
+                    candidate_results, candidate_success = self._evaluate_spot_check_candidate(
+                        dh=dh, preprocessor=preprocessor, preprocessor_callable=preprocessor_callable,
+                        reduction=reduction, reduction_callable=reduction_callable,
+                        algorithm=algorithm, algorithm_callable=algorithm_callable,
+                        oversampler=oversampler, undersampler=undersampler,
+                        kfold=kfold, state=state,
+                    )
+                    list_of_results.extend(candidate_results)
+                    if candidate_success:
+                        success = True
 
-                self.handler.logger.print_progress(
-                    message=f"{standard_progress_text} ({preprocessor.name}-{oversampler.name}-"
-                            f"{undersampler.name}-{reduction.name}-{algorithm.name})"
+                # 302g: this is a count of completed Cartesian-product candidates,
+                # not the zero-based index of the candidate about to start.
+                tries += 1
+                self.handler.logger.update_inline_progress(
+                    progress_key, tries, "Percent models checked"
                 )
-                candidate_results, candidate_success = self._evaluate_spot_check_candidate(
-                    dh=dh, preprocessor=preprocessor, preprocessor_callable=preprocessor_callable,
-                    reduction=reduction, reduction_callable=reduction_callable,
-                    algorithm=algorithm, algorithm_callable=algorithm_callable,
-                    oversampler=oversampler, undersampler=undersampler,
-                    kfold=kfold, state=state,
-                )
-                list_of_results.extend(candidate_results)
-                if candidate_success:
-                    success = True
 
         self.handler.logger.clear_last_printed_result_line()
         self.handler.logger.print_test_performance(list_of_results, cross_validation_filepath)

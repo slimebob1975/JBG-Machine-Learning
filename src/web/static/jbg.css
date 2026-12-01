@@ -387,14 +387,21 @@ nav.tabs a.right { margin-left: auto; }
 /* 301w: the run's processes and memory */
 .resource-chart { max-width: 680px; }
 .resource-chart svg { width: 100%; height: auto; display: block; }
+.resource-chart svg + svg { margin-top: 10px; }
 .resource-keys { font-size: 12px; color: var(--ink3, #5b6b7c); margin: 4px 0 0; }
 .resource-keys { display: flex; gap: 18px; flex-wrap: wrap; }
 .resource-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
-.resource-key.dashed { border-top-style: dashed; }
 /* 302b: the live pipeline picture on the Training tab */
+/* 302g: in the live picture the dashed convention belongs to an unused step,
+   not to the cross-validation group itself. */
+.live-pipeline .pipeline-cv { border-style: solid; border-color: var(--line, #d5dde6); }
+.live-pipeline .step { border: 1px solid; border-radius: 6px; padding: 6px 10px; text-align: center; }
+.live-pipeline .step.used { background: #e1f5ee; border-color: #0f6e56; color: #085041; }
+.live-pipeline .step.alternatives { background: #eeedfe; border-color: #534ab7; color: #3c3489; }
+.live-pipeline .step.unused { background: #fff; border-style: dashed; border-color: #b4b2a9; color: var(--ink3); }
 .live-pipeline .step.done { background: #eef6ee; border-color: #8cc28c; }
 .live-pipeline .step.done b::after { content: " ✓"; color: #2e7d32; }
-.live-pipeline .step.active { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0, 82, 147, 0.25); animation: live-pulse 1.6s ease-in-out infinite; }
+.live-pipeline .step.active { border-style: solid; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0, 82, 147, 0.25); animation: live-pulse 1.6s ease-in-out infinite; }
 .swatch.live-done { background: #eef6ee; border: 1px solid #8cc28c; }
 .swatch.live-active { background: #fff; border: 2px solid var(--blue); }
 @keyframes live-pulse { 50% { box-shadow: 0 0 0 5px rgba(0, 82, 147, 0.12); } }
