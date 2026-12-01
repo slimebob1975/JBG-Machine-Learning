@@ -1,3 +1,17 @@
+## Revision 302k - Cross-environment configuration portability (2026-12-01)
+
+- Ordinary JSON exports remain schema 1. Optional schema 2 exports include
+  current active training column names, roles and categorical limit, never
+  dataset identifiers or connections. Without registered roles, export v1.
+- Preview/import accepts explicit column mappings against destination roles;
+  only the configuration-owned Dark Numbers value column is rewritten.
+  Dataset roles and server/resource settings are never changed.
+- Warn about mismatched roles/features and categorical limits. Metadata
+  checks do not establish data or pipeline equivalence.
+- GUI exposes the optional role export and column mapping; mapping edits
+  invalidate preview. Existing v1 imports remain supported.
+- Tests: `tests/test_revision_302k_configuration_portability.py`.
+
 ## Revision 302j - Configuration portability in the web GUI (2026-12-01)
 
 - Configuration tab Import and Export dropdown: portable JSON of the displayed

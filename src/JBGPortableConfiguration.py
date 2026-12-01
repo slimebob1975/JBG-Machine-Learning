@@ -1,7 +1,8 @@
 """Versioned, data-only interchange for saved web configurations (302h).
 
 The envelope is independent of Config's internal schema and database revisions.
-Only recognised web ML settings travel; dataset and environment bindings do not.
+Only recognised web ML settings and optional descriptive roles travel; dataset
+and environment bindings do not.
 """
 from __future__ import annotations
 
@@ -13,7 +14,8 @@ from JBGSampling import convert_undersampling_presets
 from JBGVersion import APP_VERSION
 
 FORMAT = "jbg-configuration"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 1  # ordinary configuration-only export
+DATASET_SCHEMA_VERSION = 2
 # Freeze the v1 allowlist: a future GUI field must be reviewed before it travels.
 # A regression test compares it with the current web schema.
 PORTABLE_FIELDS = {
@@ -51,7 +53,7 @@ PORTABLE_FIELDS = {
 }
 
 
-def export_configuration(*, name: str, version: int, source: str, settings: dict) -> str:
+def export_configuration(*, name: str, version: int, source: str, settings: dict, dataset_roles=None) -> str:
     """Encode a saved configuration (with later defaults already filled).
 
     Materialize legacy sampler fallbacks before filtering server-owned fields.
@@ -75,7 +77,14 @@ def export_configuration(*, name: str, version: int, source: str, settings: dict
         "source_type": source,
         "configuration": portable,
     }
-    return json.dumps(envelope, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+    if dataset_roles is not None:
+        envelope["schema_version"] = DATASET_SCHEMA_VERSION
+        envelope["dataset_reference"] = {"columns": dataset_roles.as_mapping(),
+                                         "categorical_limit": dataset_roles.categorical_limit}
+    payload = json.dumps(envelope, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+    if len(payload.encode("utf-8")) > 256 * 1024:
+        _invalid("portable configuration exceeds 256 KiB")
+    return payload
 
 
 class InvalidPortableConfiguration(ValueError):
@@ -87,7 +96,7 @@ def _invalid(message):
 
 
 def decode_configuration(document: dict, *, source: str) -> dict:
-    """Validate the v1 envelope and return a detached set of portable settings.
+    """Validate the v1/v2 envelope and return a detached set of portable settings.
 
     This is deliberately stricter than the ordinary partial settings API. A
     snapshot must contain every v1 field; no unrecognised keys, credential
@@ -105,10 +114,13 @@ def decode_configuration(document: dict, *, source: str) -> dict:
         _invalid("portable configuration exceeds 256 KiB")
     if document.get("format") != FORMAT:
         _invalid("unknown portable configuration format")
-    if type(document.get("schema_version")) is not int or document["schema_version"] != SCHEMA_VERSION:
+    if type(document.get("schema_version")) is not int or document["schema_version"] not in (SCHEMA_VERSION, DATASET_SCHEMA_VERSION):
         _invalid("unsupported portable configuration schema version")
-    if set(document) != {"format", "schema_version", "application_version", "metadata",
-                         "source_type", "configuration"}:
+    expected = {"format", "schema_version", "application_version", "metadata",
+                "source_type", "configuration"}
+    if document["schema_version"] == DATASET_SCHEMA_VERSION:
+        expected.add("dataset_reference")
+    if set(document) != expected:
         _invalid("unknown or missing portable configuration envelope fields")
     if not isinstance(document["application_version"], str):
         _invalid("invalid portable configuration metadata")
@@ -121,6 +133,7 @@ def decode_configuration(document: dict, *, source: str) -> dict:
         _invalid("invalid portable configuration metadata")
     if document["source_type"] not in ("csv", "sql") or document["source_type"] != source:
         _invalid("portable configuration source does not match the project")
+    dataset_reference(document)
     settings = document["configuration"]
     if not isinstance(settings, dict) or set(settings) != set(PORTABLE_FIELDS):
         _invalid("unknown or missing portable configuration sections")
@@ -178,3 +191,54 @@ def decode_configuration(document: dict, *, source: str) -> dict:
                         or ("maximum" in spec and value > spec["maximum"])):
                     _invalid(error)
     return copy.deepcopy(settings)
+
+
+def dataset_reference(document):
+    """Optional v2 role snapshot; never a connection or dataset identity."""
+    if document.get("schema_version") != DATASET_SCHEMA_VERSION:
+        return None
+    from JBGDatasetRoles import DatasetRoles
+    ref = document.get("dataset_reference")
+    if not isinstance(ref, dict) or set(ref) != {"columns", "categorical_limit"}:
+        _invalid("invalid portable dataset reference")
+    try:
+        return DatasetRoles.from_mapping(ref["columns"], ref["categorical_limit"])
+    except (ValueError, TypeError):
+        _invalid("invalid portable dataset reference")
+
+
+def remap_settings(settings, reference, destination, mapping):
+    """Apply explicit column renames to configuration-owned fields only.
+
+    Dataset roles are compared, never written. Mapping is injective over the
+    source role names (including implicit identity mappings).
+    """
+    if mapping is None:
+        mapping = {}
+    if not isinstance(mapping, dict) or len(mapping) > 2001 or any(
+            not isinstance(k, str) or not isinstance(v, str) or not 1 <= len(v) <= 200
+            for k, v in mapping.items()):
+        _invalid("invalid portable column mapping")
+    source = reference.as_mapping() if reference else {}
+    target = destination.as_mapping() if destination else {}
+    value = settings["mode"].get("dark_number_value_column")
+    names = set(source) | ({value} if value else set())
+    if set(mapping) - names or (mapping and not destination):
+        _invalid("invalid portable column mapping")
+    renamed = [mapping.get(k, k) for k in names]
+    if len(set(renamed)) != len(renamed):
+        _invalid("portable column mapping is not one-to-one")
+    for key, new in mapping.items():
+        if new not in target or (key in source and source[key] != target[new]):
+            _invalid("portable column mapping does not match destination roles")
+    if value in mapping:
+        settings["mode"]["dark_number_value_column"] = mapping[value]
+    warnings = []
+    if reference and destination:
+        from JBGDatasetRoles import ROLES
+        if any([mapping.get(k, k) for k in reference.by_role(role)] != destination.by_role(role)
+               for role in ROLES if role != "ignored"):
+            warnings.append("portable_roles_differ")
+        if reference.categorical_limit != destination.categorical_limit:
+            warnings.append("portable_categorical_limit_differs")
+    return warnings

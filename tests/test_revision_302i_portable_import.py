@@ -93,7 +93,7 @@ def test_service_round_trip_saved_history_and_new_destination(services, source):
 
 @pytest.mark.parametrize("change, message", [
     ({"format": "unknown"}, "unknown portable configuration format"),
-    ({"schema_version": 2}, "unsupported portable configuration schema version"),
+    ({"schema_version": 999}, "unsupported portable configuration schema version"),
     ({"schema_version": True}, "unsupported portable configuration schema version"),
     ({"schema_version": 1.0}, "unsupported portable configuration schema version"),
     ({"source_type": "csv"}, "portable configuration source does not match the project"),

@@ -64,6 +64,7 @@ class ConfigurationImport(BaseModel):
     """302i: the destination name is explicit; export metadata is descriptive."""
     name: StrictStr
     document: dict
+    column_mapping: Optional[dict[StrictStr, StrictStr]] = None
 
 
 class ConfigurationSave(BaseModel):
@@ -457,13 +458,13 @@ def _add_configuration_endpoints(app, principal_dependency, configurations):
     def preview_configuration_import(project_id: str, request: ConfigurationImport = Body(...),
                                      principal: AuthenticatedPrincipal = Depends(principal_dependency)):
         return call(configurations.preview_import, principal.principal_key, project_id,
-                    name=request.name, document=request.document)
+                    name=request.name, document=request.document, column_mapping=request.column_mapping)
 
     @app.post(base + "/import", status_code=201)
     def import_configuration(project_id: str, request: ConfigurationImport = Body(...),
                              principal: AuthenticatedPrincipal = Depends(principal_dependency)):
         return call(configurations.import_json, principal.principal_key, project_id,
-                    name=request.name, document=request.document)
+                    name=request.name, document=request.document, column_mapping=request.column_mapping)
 
     @app.get(base + "/{configuration_id}")
     def get_configuration(project_id: str, configuration_id: str,
@@ -475,10 +476,11 @@ def _add_configuration_endpoints(app, principal_dependency, configurations):
     @app.get(base + "/{configuration_id}/export")
     def export_configuration(project_id: str, configuration_id: str,
                              version: Optional[int] = None,
+                             include_dataset: bool = False,
                              principal: AuthenticatedPrincipal = Depends(principal_dependency)):
         """302h: download a portable snapshot of a saved configuration."""
         payload = call(configurations.export_json, principal.principal_key, project_id,
-                       configuration_id, version)
+                       configuration_id, version, include_dataset=include_dataset)
         return Response(content=payload, media_type="application/json",
                         headers={"Content-Disposition": 'attachment; filename="jbg-configuration.json"',
                                  "Cache-Control": "no-store"})

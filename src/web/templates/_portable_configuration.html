@@ -3,10 +3,10 @@
   data-url="/api/projects/{{ active_project.project_id }}/configurations/import"
   data-invalid="{{ _('Choose a valid JSON configuration file (at most 256 KiB).') }}"
   data-conflict="{{ _('A configuration with that name already exists.') }}"
-  data-refused="{{ _('The configuration was not accepted. Check its source type, schema version and settings.') }}"
+  data-refused="{{ _('The configuration was not accepted. Check its source type, schema version, settings and column mapping.') }}"
   data-failed="{{ _('The request could not be completed. Check the configuration list before retrying an import.') }}"
   data-unknown-warning="{{ _('Additional compatibility warning. Validate the destination dataset before running.') }}"
-  data-warnings='{{ {"dataset_roles_unavailable": _("The training dataset or its column roles are not registered."), "group_column_required": _("Group-aware validation needs a group column."), "dark_number_value_column_unverified": _("The Dark Numbers value column could not be verified."), "dark_number_target_unverified": _("Verify the Dark Numbers target class against the dataset."), "csv_training_with_prediction": _("Check the combination of training and prediction actions for CSV.")} | tojson }}'>
+  data-warnings='{{ {"portable_roles_differ": _("Training column roles differ. Review the destination dataset and column mapping."), "portable_categorical_limit_differs": _("The destination categorical limit differs from the exported dataset."), "dataset_roles_unavailable": _("The training dataset or its column roles are not registered."), "group_column_required": _("Group-aware validation needs a group column."), "dark_number_value_column_unverified": _("The Dark Numbers value column could not be verified."), "dark_number_target_unverified": _("Verify the Dark Numbers target class against the dataset."), "csv_training_with_prediction": _("Check the combination of training and prediction actions for CSV.")} | tojson }}'>
   <h2 id="portable-title">{{ _("Import configuration") }}</h2>
   <p class="hint">{{ _("Import creates a new configuration. It does not replace existing settings or start a run.") }}</p>
   <p class="hint">{{ _("Save any changes to the current configuration before importing. Export uses saved settings only.") }}</p>
@@ -14,6 +14,11 @@
   <input id="portable-file" type="file" accept=".json,application/json">
   <label for="portable-name">{{ _("Name") }}</label>
   <input id="portable-name" maxlength="200" required>
+  <details data-portable-mapping hidden>
+    <summary>{{ _('Column mapping (optional)') }}</summary>
+    <p class="hint">{{ _('Enter destination column names where they differ. Leave unchanged names blank. Destination dataset roles are never changed.') }}</p>
+    <div data-portable-mapping-fields></div>
+  </details>
   <p class="message error" data-portable-error role="alert" hidden></p>
   <section data-portable-preview hidden>
     <h3>{{ _("Validated configuration preview") }}</h3>

@@ -242,6 +242,17 @@ en validerad förhandsgranskning med kompatibilitetsvarningar före bekräftelse
 Den nya konfigurationen öppnas i det vanliga formuläret. Välj den uttryckligen
 för körningar när den är klar. Spara ändringar före export eller import.
 
+Vid överföring mellan installationer kan **Konfiguration med datasetroller (JSON)**
+även innehålla aktuella träningskolumners namn, roller och kategoriseringsgräns
+(schema 2). Utan registrerade roller exporteras schema 1. Det är aktuella roller,
+inte historiska roller för en sparad konfigurationsversion. Granska namnen före
+delning. Vanlig JSON använder fortfarande schema 1. Vid import kan
+**Kolumnmappning (valfri)** ange nya namn på kolumner. Mappningen kontrollerar
+registrerade roller och mappar om mörkertalets värdekolumn, men ändrar aldrig
+måldatasetet. Registrera målroller först. Skillnader i roller eller
+kategoriseringsgräns ger varningar. Data måste fortfarande valideras.
+Schema 2 kräver revision 302k eller senare.
+
 Avsnitten kommer i den ordning som stegen körs: Körningstyp, Textbehandling,
 Variabelurval, Uppdelning, Skalning, Översampling, Undersampling,
 Dimensionsreduktion, Algoritmer, Beslut, Utvärdering, Mörkertal och, i

@@ -6,6 +6,7 @@
     <summary class="btn sub">{{ _("Export") }} <span aria-hidden="true">▾</span></summary>
     <div class="portable-export-options">
       <a class="btn sub" download href="/api/projects/{{ active_project.project_id }}/configurations/{{ selected.configuration_id }}/export?version={{ selected.version }}">{{ _("Configuration (JSON)") }}</a>
+      <a class="btn sub" download href="/api/projects/{{ active_project.project_id }}/configurations/{{ selected.configuration_id }}/export?version={{ selected.version }}&amp;include_dataset=true" title="{{ _('Includes current training column names and roles when available. Review before sharing.') }}">{{ _('Configuration with dataset roles (JSON)') }}</a>
       {% if can_export %}
       <a class="btn sub" download href="{{ request.url.include_query_params(export='xlsx') }}">{{ _("Export") }} (Excel)</a>
       <a class="btn sub" download href="{{ request.url.include_query_params(export='csv') }}">{{ _("Export") }} (CSV)</a>

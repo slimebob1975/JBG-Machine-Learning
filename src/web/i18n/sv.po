@@ -3210,8 +3210,8 @@ msgstr "Konfiguration (JSON)"
 msgid "Choose a valid JSON configuration file (at most 256 KiB)."
 msgstr "Välj en giltig konfigurationsfil i JSON-format (högst 256 KiB)."
 
-msgid "The configuration was not accepted. Check its source type, schema version and settings."
-msgstr "Konfigurationen godtogs inte. Kontrollera källtyp, schemaversion och inställningar."
+msgid "The configuration was not accepted. Check its source type, schema version, settings and column mapping."
+msgstr "Konfigurationen godtogs inte. Kontrollera källtyp, schemaversion, inställningar och kolumnmappning."
 
 msgid "The request could not be completed. Check the configuration list before retrying an import."
 msgstr "Begäran kunde inte slutföras. Kontrollera konfigurationslistan innan du försöker importera igen."
@@ -3251,3 +3251,21 @@ msgstr "Datamängden behöver fortfarande valideras före körning."
 
 msgid "Preview settings"
 msgstr "Förhandsgranska inställningar"
+
+msgid "Includes current training column names and roles when available. Review before sharing."
+msgstr "Innehåller aktuella träningskolumners namn och roller när de finns. Granska före delning."
+
+msgid "Configuration with dataset roles (JSON)"
+msgstr "Konfiguration med datasetroller (JSON)"
+
+msgid "Training column roles differ. Review the destination dataset and column mapping."
+msgstr "Träningskolumnernas roller skiljer sig. Granska måldatasetet och kolumnmappningen."
+
+msgid "The destination categorical limit differs from the exported dataset."
+msgstr "Måldatasetets kategoriseringsgräns skiljer sig från det exporterade datasetets."
+
+msgid "Column mapping (optional)"
+msgstr "Kolumnmappning (valfri)"
+
+msgid "Enter destination column names where they differ. Leave unchanged names blank. Destination dataset roles are never changed."
+msgstr "Ange målkolumnernas namn där de skiljer sig. Lämna oförändrade namn tomma. Måldatasetets roller ändras aldrig."

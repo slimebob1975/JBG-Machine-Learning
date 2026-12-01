@@ -1006,11 +1006,14 @@
     var cancel = dialog.querySelector("[data-portable-cancel]"), error = dialog.querySelector("[data-portable-error]");
     var preview = dialog.querySelector("[data-portable-preview]"), warnings = dialog.querySelector("[data-portable-warnings]");
     var settings = dialog.querySelector("[data-portable-settings]");
+    var mapping = dialog.querySelector("[data-portable-mapping]");
+    var mappingFields = dialog.querySelector("[data-portable-mapping-fields]");
     var labels = JSON.parse(dialog.getAttribute("data-warnings"));
     var url = dialog.getAttribute("data-url"), documentValue = null, approved = null;
     var generation = 0, busy = false, committing = false;
     function update() {
       file.disabled = name.disabled = busy;
+      mappingFields.querySelectorAll("input").forEach(function (input) { input.disabled = busy; });
       cancel.disabled = committing;
       check.disabled = busy || !documentValue || !name.value.trim();
       apply.disabled = busy || !approved;
@@ -1026,10 +1029,33 @@
       message(null);
       update();
     }
+    function buildMapping(doc) {
+      mappingFields.textContent = "";
+      mapping.open = false;
+      var roles = doc && doc.schema_version === 2 && doc.dataset_reference && doc.dataset_reference.columns;
+      var names = roles && typeof roles === "object" && !Array.isArray(roles) ? Object.keys(roles) : [];
+      var mode = doc && doc.configuration && doc.configuration.mode;
+      var value = mode && mode.dark_number_value_column;
+      if (typeof value === "string" && value && !names.includes(value)) { names.push(value); }
+      mapping.hidden = !names.length || names.length > 2001;
+      if (mapping.hidden) { return; }
+      names.forEach(function (column) {
+        var label = document.createElement("label"), input = document.createElement("input");
+        label.textContent = column;
+        input.type = "text";
+        input.maxLength = 200;
+        input.placeholder = column;
+        input.dataset.sourceColumn = column;
+        input.addEventListener("input", invalidate);
+        label.appendChild(input);
+        mappingFields.appendChild(label);
+      });
+    }
     function reset() {
       generation += 1;
       busy = committing = false;
       documentValue = null;
+      buildMapping(null);
       file.value = name.value = "";
       invalidate();
     }
@@ -1042,6 +1068,7 @@
     file.addEventListener("change", async function () {
       var ticket = ++generation, chosen = file.files[0];
       documentValue = null;
+      buildMapping(null);
       name.value = "";
       invalidate();
       if (!chosen) { return; }
@@ -1054,6 +1081,7 @@
         if (ticket !== generation) { return; }
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { throw new Error(); }
         documentValue = parsed;
+        buildMapping(parsed);
         name.value = (parsed.metadata && typeof parsed.metadata.name === "string" ?
           parsed.metadata.name : chosen.name.replace(/\.json$/i, "")).slice(0, 200);
         update();
@@ -1071,6 +1099,13 @@
       if (check.disabled) { return; }
       invalidate();
       var ticket = ++generation, body = {name: name.value.trim(), document: documentValue};
+      var renames = Object.create(null);
+      mappingFields.querySelectorAll("input").forEach(function (input) {
+        if (input.value !== "" && input.value !== input.dataset.sourceColumn) {
+          renames[input.dataset.sourceColumn] = input.value;
+        }
+      });
+      if (Object.keys(renames).length) { body.column_mapping = renames; }
       busy = true; update();
       try {
         var result = await send(url + "/preview", body);

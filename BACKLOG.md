@@ -35,11 +35,15 @@ decision.
   shorter checklist for the web GUI, and run it once when Voilà's retirement is
   planned.
 
-### Now: configuration portability (decided 2026-12-01, before Azure)
+### Now: pre-Azure stabilization
 
-- [ ] 302k: cross-environment tests and optional dataset reference/remapping
-  and computational settings. Keep server connections, credentials and local
-  resource settings under the target environment's control.
+- [ ] Modernize and execute SQL/CSV web GUI acceptance protocols (302l).
+- [ ] Establish resource utilization, parallelism and performance baselines;
+  fix confirmed operational issues before Azure (302m onwards).
+- [ ] Decide whether to retire the legacy Voilà interface before Azure.
+- [ ] Modernize README and establish a tested, tagged pre-Azure release.
+- [ ] Verify portable configurations against the actual Azure installation
+  when available; local computational settings remain destination-owned.
 
 ### Pending decision
 

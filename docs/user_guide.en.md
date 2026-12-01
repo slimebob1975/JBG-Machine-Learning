@@ -237,6 +237,17 @@ its name, and shows a validated preview with compatibility warnings before
 confirmation. The new configuration opens in the normal form. Choose it for
 runs explicitly when ready. Save edits before exporting or importing.
 
+For a transfer between installations, **Configuration with dataset roles (JSON)**
+optionally includes current active training column names, roles and categorical
+limit (schema 2). Without registered roles it exports schema 1. These are current
+roles, not historical roles associated with a saved configuration version.
+Review names before sharing. Ordinary JSON remains schema 1. During import,
+**Column mapping (optional)** accepts destination names for renamed columns.
+The mapping checks registered roles and remaps the Dark Numbers value column;
+it never changes the destination dataset. Register destination roles first.
+Role or categorical-limit differences are warnings; actual data compatibility
+must still be checked. Schema 2 requires revision 302k or later.
+
 The sections come in the order the steps run: Run type, Text processing,
 Feature selection, Data split, Scaling, Oversampling, Undersampling,
 Dimensionality reduction, Algorithms, Decision, Evaluation, Dark Numbers

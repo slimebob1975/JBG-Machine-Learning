@@ -223,49 +223,52 @@ class ConfigurationService:
         except KeyError:
             raise ConfigurationUnavailable("configuration unavailable") from None
 
+    def _active_roles(self, owner, project_id):
+        if self._datasets is not None:
+            try:
+                active = [d for d in self._datasets.list_for_project(owner, project_id, limit=1000)
+                          if d.active_training]
+                if active:
+                    return self._datasets.get_roles(owner, project_id, active[0].dataset_id)
+            except KeyError:
+                self._projects.require(owner, project_id)
+        return None
+
     def export_json(self, owner: str, project_id: str, configuration_id: str,
-                    version: int | None = None) -> str:
+                    version: int | None = None, *, include_dataset: bool = False) -> str:
         """302h: export an owner-checked, saved configuration revision."""
         from JBGPortableConfiguration import export_configuration
         project = self._projects.require(owner, project_id)
         record = self.stored_configuration(owner, project_id, configuration_id, version)
         return export_configuration(name=record.name, version=record.version,
                                     source=project.source.value,
-                                    settings=with_later_defaults(record.settings))
+                                    settings=with_later_defaults(record.settings),
+                                    dataset_roles=self._active_roles(owner, project_id) if include_dataset else None)
 
     def _prepare_import(self, owner: str, project_id: str, *, name: str,
-                        document: dict) -> tuple[dict, list[str]]:
+                        document: dict, column_mapping=None) -> tuple[dict, list[str]]:
         """302i: validate without writing, using only destination defaults.
 
         Stored roles can be checked without connecting to SQL or reading CSV.
         Class support, actual column types and data-dependent feasibility still
         require the normal dataset/run validation. Warnings are not a run permit.
         """
-        from JBGPortableConfiguration import decode_configuration, InvalidPortableConfiguration
+        from JBGPortableConfiguration import (decode_configuration, InvalidPortableConfiguration,
+                                              dataset_reference, remap_settings)
         project = self._projects.require(owner, project_id)
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 200:
             raise InvalidConfiguration("configuration name must contain 1-200 characters")
+        roles = self._active_roles(owner, project_id)
         try:
             changes = decode_configuration(document, source=project.source.value)
+            warnings = remap_settings(changes, dataset_reference(document), roles, column_mapping)
         except InvalidPortableConfiguration as error:
             raise InvalidConfiguration(str(error)) from None
         template = _server_template()
         stored = _normalized(_merge(template, changes), project)
         mode = stored["mode"]
-        warnings = []
         if project.source is DataSourceKind.CSV and mode["train"] and mode["predict"]:
             warnings.append("csv_training_with_prediction")
-        roles = None
-        if self._datasets is not None:
-            try:
-                active = [d for d in self._datasets.list_for_project(owner, project_id, limit=1000)
-                          if d.active_training]
-                if active:
-                    roles = self._datasets.get_roles(owner, project_id, active[0].dataset_id)
-            except KeyError:
-                # A dataset may have been removed while the preview was being
-                # prepared. If the project itself has gone, retain its 404.
-                self._projects.require(owner, project_id)
         if roles is None:
             warnings.append("dataset_roles_unavailable")
         else:
@@ -282,16 +285,16 @@ class ConfigurationService:
         return stored, warnings
 
     def preview_import(self, owner: str, project_id: str, *, name: str,
-                       document: dict) -> dict:
+                       document: dict, column_mapping=None) -> dict:
         """Validate and show the normalized target settings, without saving."""
-        stored, warnings = self._prepare_import(owner, project_id, name=name, document=document)
+        stored, warnings = self._prepare_import(owner, project_id, name=name, document=document, column_mapping=column_mapping)
         return {"name": name.strip(), "settings": user_view(stored), "warnings": warnings,
                 "dataset_validation": "pending"}
 
     def import_json(self, owner: str, project_id: str, *, name: str,
-                    document: dict) -> dict:
+                    document: dict, column_mapping=None) -> dict:
         """Import only as a new configuration; never replace or start a run."""
-        stored, warnings = self._prepare_import(owner, project_id, name=name, document=document)
+        stored, warnings = self._prepare_import(owner, project_id, name=name, document=document, column_mapping=column_mapping)
         result = self._create_stored(owner, project_id, name, stored)
         return dict(result, warnings=warnings, dataset_validation="pending")
 
