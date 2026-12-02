@@ -30,7 +30,9 @@ candidates and correction-factor experiments come from the configuration.
   on a single search, while warm pools (reused workers) beat serial by about 3x.
 - Importing `JBGMeta` loaded torch, TensorFlow, Keras and JAX: about 10.6 s
   and 430 MB more than scikit-learn alone, in every spawned worker as well.
-  Revision 302v moves these imports to the neural-network estimators only.
+  Since 302v they load only when a neural-network algorithm is built or a
+  saved neural-network model is opened (`JBGNeuralEstimators`,
+  `JBGJaxTransformers`).
 - The Intel OpenMP runtime (`libiomp5md.dll`) ignored the thread limit under
   the threading backend. Which package loads it was not isolated, most likely
   one of the neural-network frameworks. Check again after 302v.

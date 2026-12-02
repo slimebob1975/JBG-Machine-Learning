@@ -22,8 +22,13 @@ from sklearn.semi_supervised import SelfTrainingClassifier
 from sklearn.svm import SVC, LinearSVC
 from sklearn.tree import DecisionTreeClassifier
 from JBGFeatureSelection import NonEmptySelectFromModel
-from JBGTransformers import NNClassifier3PL, MLPKerasClassifier
-from JBGJaxTransformers import FlaxClassifier
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    # 302v: imported where the algorithm is built, never at module import,
+    # so that ordinary estimators do not load torch, TensorFlow or JAX.
+    from JBGNeuralEstimators import NNClassifier3PL, MLPKerasClassifier
+    from JBGJaxTransformers import FlaxClassifier
 
 
 class AlgorithmEstimatorFactories:
@@ -189,12 +194,14 @@ class AlgorithmEstimatorFactories:
         shallow_sigmoid_sgd = activation == "sigmoid" and optimizer == "sgd"
         rate = 0.1 if shallow_sigmoid_sgd else (0.001 if optimizer == "adam" else 0.02)
         depth = 0 if shallow_sigmoid_sgd else 2
+        from JBGNeuralEstimators import NNClassifier3PL
         return NNClassifier3PL(activation=activation, optimizer=optimizer,
                                learning_rate=rate, num_hidden_layers=depth, max_epochs=50,
                                verbose=False, train_split=True)
 
     def do_KERA(self, max_iterations: int, size: int)-> NNClassifier3PL:
-        return  MLPKerasClassifier()
+        from JBGNeuralEstimators import MLPKerasClassifier
+        return MLPKerasClassifier()
 
     def do_FUTV(self, max_iterations: int, size: int) -> Filter:
         clf1 = MLPClassifier(max_iter=max_iterations)
@@ -211,4 +218,5 @@ class AlgorithmEstimatorFactories:
         return StackingClassifier(estimators=estimators, final_estimator=LogisticRegression())
 
     def do_FLAX(self, max_iterations: int, size: int)-> FlaxClassifier:
-        return  FlaxClassifier(verbose=False)
+        from JBGJaxTransformers import FlaxClassifier
+        return FlaxClassifier(verbose=False)

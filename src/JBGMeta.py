@@ -18,10 +18,8 @@ from imblearn.under_sampling import (ClusterCentroids, CondensedNearestNeighbour
                                      NeighbourhoodCleaningRule, OneSidedSelection,
                                      RandomUnderSampler, TomekLinks,
                                      RepeatedEditedNearestNeighbours)
-from JBGTransformers import (NNClassifier3PL, MLPKerasClassifier)
 from JBGFeatureSelection import NonEmptySelectFromModel
 from JBGSampling import partial_undersampling_counts
-from JBGJaxTransformers import FlaxClassifier
 from sklearn.decomposition import NMF, PCA, FastICA, TruncatedSVD
 from sklearn.discriminant_analysis import (LinearDiscriminantAnalysis,
                                            QuadraticDiscriminantAnalysis)

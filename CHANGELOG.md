@@ -1,3 +1,10 @@
+## Revision 302v - Load neural-network frameworks only when used (2026-12-02)
+
+- Move `BaseNeuralNetClassifier`, `NNClassifier3PL` and `MLPKerasClassifier` from `JBGTransformers` to the new `JBGNeuralEstimators`. `JBGTransformers` keeps the converters and label encoder and no longer imports torch, skorch, scikeras or TensorFlow.
+- Import the PyTorch, Keras and Flax estimators inside their factory methods. Drop the unused neural imports from `JBGMeta`, and load TensorFlow in `JBGHandler` only when a saved Keras model is opened.
+- Models saved before 302v still load: `JBGTransformers` resolves the moved class names on first use. Grid search timing keys read installed versions of torch, skorch and TensorFlow, so saved calibrations still match.
+- Ordinary runs, the server and spawned workers avoid the import cost measured in 302t (about 10 s and 430 MB per process on Windows).
+
 ## Revision 302u - Simplify the resource management code (2026-12-02)
 
 - Keep the mechanisms that showed an effect: the shared worker ceiling, the memory guard, serial implicit jobs inside fits, the grid fit memory retry, the reused feature-search pool and worker descendant cleanup.

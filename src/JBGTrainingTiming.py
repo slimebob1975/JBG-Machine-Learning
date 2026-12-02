@@ -15,6 +15,14 @@ import numpy as np
 from sklearn.base import clone
 
 
+def _installed_version(name):
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
+
+
 @dataclass(frozen=True)
 class CVTiming:
     folds: int
@@ -103,7 +111,10 @@ def grid_search_timing_key(model, search_params, scorer, X, y, folds, workers, s
                 floor(log2(max(0.001, cv_timing.mean_fit_seconds + cv_timing.mean_score_seconds))),
                 floor(log2(max(0.001, base.overhead_seconds))),
             )
-        versions = tuple((name, getattr(sys.modules.get(name), "__version__", None))
+        # 302v: torch, skorch and TensorFlow are no longer imported for ordinary
+        # estimators. Read their installed versions so that saved keys still match.
+        versions = tuple((name, getattr(sys.modules.get(name), "__version__", None)
+                          or _installed_version(name))
                          for name in ("numpy", "scipy", "sklearn", "joblib", "torch", "skorch", "tensorflow"))
         context = (
             "grid-search-timing-118", source, tuple(X.shape),

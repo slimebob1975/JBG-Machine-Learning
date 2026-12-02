@@ -25,7 +25,6 @@ from sklearn.preprocessing import FunctionTransformer
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, roc_auc_score, make_scorer, f1_score, get_scorer
 from sklearn.model_selection import (StratifiedKFold, StratifiedGroupKFold, cross_validate, cross_val_predict,
                                      train_test_split, GridSearchCV, ParameterGrid)
-from tensorflow import keras
 from imblearn.pipeline import Pipeline
 from JBGDecisionPolicy import DecisionPipeline, validate_decision_policy
 from JBGThresholdDiagnostics import build_threshold_table, identity_overlap
@@ -42,7 +41,7 @@ from JBGExceptions import (DatasetException, MissingScorerException, ModelExcept
     PipelineException)
 from JBGCVReporting import (CV_TARGET_COLUMNS, TargetCVScorer, resolve_cv_target,
                            summarize_target_cv, annotate_grid_target_cv, partition_signature)
-from JBGTransformers import MLPKerasClassifier, TextDataToNumbersConverter
+from JBGTransformers import TextDataToNumbersConverter
 from JBGFeatureSelection import EmptyFeatureSelectionError
 from JBGDarkNumbers import DarkNumberCalculator
 from JBGDarkNumberReporting import build_dark_number_intervals, format_dark_number_interval
@@ -105,8 +104,12 @@ from JBGPipelineConstruction import build_model_pipeline
 from JBGSpotCheckContracts import SpotCheckExecutionResult, SpotCheckSelectionResult, SpotCheckResultRow
 
 
+def _load_keras_model(path):
+    """302v: TensorFlow loads only when a saved Keras model is opened."""
+    from tensorflow import keras
+    return keras.models.load_model(path)
 
-        
+
 @dataclass
 class JBGHandler:
     datalayer: DataLayer
@@ -964,7 +967,7 @@ class ModelHandler:
                 review_source=review_model_source_boundary,
                 review_semantics=review_artifact_semantics,
                 resolve_sidecar=resolve_keras_model_sidecar_path,
-                load_keras=keras.models.load_model,
+                load_keras=_load_keras_model,
                 attach_keras=attach_keras_model_to_pipeline,
                 restore_model=restore_model_from_artifact_payload,
                 initialization_error=ModelInitializationException,

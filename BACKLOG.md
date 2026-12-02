@@ -53,9 +53,10 @@ What is in place and what was measured: `docs/resource_management.md`. The
 in Git history. No calibration programme, cost model or shadow policy unless
 a real run shows a problem (decided 2026-12-02).
 
-- [ ] 302v: lazy neural-network imports. Ordinary estimators, the server and
-  spawned workers must not load torch, TensorFlow, Keras or JAX. Saved models
-  must still load. Then check whether `libiomp5md.dll` still appears.
+- [ ] After 302v (neural-network frameworks load only when used), on
+  Windows: measure the server start and one ordinary run (`python -X
+  importtime -c "import JBGHandler"` from `src`), and check whether
+  `libiomp5md.dll` still loads in ordinary runs.
 - [ ] One check on Azure: worker ceiling, cgroup memory figures in the
   heartbeat log and the Översikt peaks, and Stop now on a running run.
 - [ ] Feature search with cheap estimators ran faster serially (302s). After

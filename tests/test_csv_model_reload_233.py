@@ -42,6 +42,8 @@ def production_model_loader():
               SimpleNamespace(issues=() if metadata.get('schema_version') == 2 and metadata.get('source_kind') == 'csv' else ('invalid metadata',), warnings=()),
           'Model': RestoredModel, 'ModelInitializationException': ValueError,
           'keras': SimpleNamespace(models=SimpleNamespace(load_model=Mock(side_effect=AssertionError('keras forbidden')))),
+          # 302v: the method names a lazy loader instead of the keras module.
+          '_load_keras_model': Mock(side_effect=AssertionError('keras forbidden')),
           'resolve_keras_model_sidecar_path': Mock(side_effect=AssertionError('keras forbidden')),
           'attach_keras_model_to_pipeline': Mock(side_effect=AssertionError('keras forbidden'))}
     # 301m: the load runs through JBGModelArtifactService (load_checked_model_artifact,
