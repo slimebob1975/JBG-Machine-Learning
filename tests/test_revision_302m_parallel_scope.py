@@ -67,20 +67,3 @@ def test_grid_fit_and_ordinary_executor_enter_scope():
     assert 'with independent_fit_scope(backend_desired):' in executor
     assert 'with independent_fit_scope():' in grid
     assert grid.index('with independent_fit_scope():') < grid.index('lambda X_input: search.fit')
-
-
-def test_reference_benchmark_records_all_fits_and_refit(tmp_path):
-    import json
-    import subprocess
-    import sys
-    output = tmp_path / 'audit'
-    result = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'audit_resources.py'),
-                             '--output', str(output), '--cases', 'linear',
-                             '--workers', '1', '--rows', '200', '--budget', '3'],
-                            capture_output=True, text=True, timeout=120)
-    assert result.returncode == 0, result.stdout + result.stderr
-    case = json.loads((output / 'summary.json').read_text(encoding='utf-8'))['cases'][0]
-    probes = case['metrics']['fit_probes']
-    assert len(probes) == case['metrics']['cv_fits'] + case['metrics']['refits'] == 10
-    assert all(probe['implicit_jobs'] == 1 for probe in probes)
-    assert len({probe['pid'] for probe in probes}) == 1

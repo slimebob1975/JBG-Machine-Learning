@@ -138,23 +138,19 @@ def test_reused_identity_is_not_killed():
     old.kill.assert_not_called()
 
 
-def test_unresolved_cleanup_retains_slot(local_worker, store, monkeypatch):
+def test_unresolved_cleanup_is_logged_and_releases_slot(local_worker, store, monkeypatch, capsys):
+    # 302u: no retry bookkeeping; the slot is released and the shortfall logged.
     dispatcher, run, _, process, _ = local_worker
     process.kill()
     process.wait(timeout=10)
     tree = dispatcher._worker_trees[run.key]
     original = tree.cleanup
     monkeypatch.setattr(tree, 'cleanup', lambda **kw: 1)
-    waiting = store.create('owner', DataSourceKind.CSV, {'spec_version': 1})
-    assert dispatcher.poll_once() == ()
-    assert dispatcher.active_runs() == (run,)
-    assert store.get(waiting).status is RunStatus.PENDING
-    # Do not let the next poll launch another worker using this test's files.
-    store.request_cancel(waiting)
-    monkeypatch.setattr(tree, 'cleanup', original)
     dispatcher.poll_once()
     assert dispatcher.active_runs() == ()
     assert store.get(run).status is RunStatus.INTERRUPTED
+    assert 'cleanup incomplete: 1' in capsys.readouterr().err
+    original(include_root=True)
 
 
 def test_local_discovery_requires_exact_module_run_and_worker(monkeypatch):
@@ -198,27 +194,22 @@ def test_stop_after_restart_only_targets_claimed_worker(store, tmp_path):
         dispatcher.stop()
 
 
-def test_incomplete_restart_stop_retains_identities_and_capacity(store, tmp_path, monkeypatch):
+def test_incomplete_restart_stop_can_be_pressed_again(store, tmp_path, monkeypatch):
     import JBGRunDispatcher as module
     run = store.create('owner', DataSourceKind.CSV, {'spec_version': 1})
     assert store.claim(run, 'previous-worker')
-    root = Mock()
-    discovery = Mock(return_value=[root])
+    discovery = Mock(return_value=[Mock()])
     monkeypatch.setattr(module, 'matching_workers', discovery)
     tree = Mock()
-    tree.cleanup.side_effect = [1, 1, 0]
+    tree.cleanup.side_effect = [1, 0]
     monkeypatch.setattr(module, 'OwnedWorkerTree', Mock(return_value=tree))
     dispatcher = RunDispatcher(store, store_url=f'sqlite:///{tmp_path / "jobs.sqlite"}',
         log_dir=tmp_path / 'logs', heartbeat_seconds=1, stale_after=timedelta(minutes=5))
     try:
         assert not dispatcher.stop_run(run)
         assert store.get(run).status is RunStatus.RUNNING
-        assert dispatcher.active_runs() == (run,)
-        dispatcher.poll_once()
-        assert dispatcher.active_runs() == (run,)
-        dispatcher.poll_once()
-        assert dispatcher.active_runs() == ()
+        assert dispatcher.stop_run(run)
         assert store.get(run).status is RunStatus.CANCELLED
-        discovery.assert_called_once_with(run.key, 'previous-worker')
+        assert discovery.call_count == 2
     finally:
         dispatcher.stop()

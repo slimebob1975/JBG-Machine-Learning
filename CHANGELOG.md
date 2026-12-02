@@ -1,3 +1,10 @@
+## Revision 302u - Simplify the resource management code (2026-12-02)
+
+- Keep the mechanisms that showed an effect: the shared worker ceiling, the memory guard, serial implicit jobs inside fits, the grid fit memory retry, the reused feature-search pool and worker descendant cleanup.
+- CPU count is `joblib.cpu_count()` (it already covers affinity, cgroup quotas and `LOKY_MAX_CPU_COUNT`). Container memory is read from the process's own cgroup under `/sys/fs/cgroup` (v2, then v1) instead of parsing mountinfo and walking ancestors. The heartbeat logs one available-memory figure.
+- The dispatcher no longer retains identities or the dispatch slot after incomplete cleanup: it logs it, and Stop now can be pressed again.
+- Remove `scripts/audit_resources.py`, `calibrate_resources.py`, `profile_resources.py`, the nine `docs/resource_audit_302*.md` and their tests. One page, `docs/resource_management.md`, describes what is in place. The BACKLOG resource section is cut to four items.
+
 ## Revision 302t - Import and execution profiling (2026-12-02)
 
 - Record both 302s calibration matrices and add isolated import tracing, cold/warm grid phase telemetry and native runtime identities.

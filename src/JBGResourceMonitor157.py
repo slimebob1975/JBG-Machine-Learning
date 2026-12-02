@@ -4,8 +4,7 @@ Never mutate ipywidgets from this thread; never abort fitting from monitor.
 """
 from contextlib import contextmanager
 import os
-from pathlib import Path, PurePosixPath
-import re
+from pathlib import Path
 import sys
 import threading
 import time
@@ -14,32 +13,14 @@ import psutil
 from joblib import cpu_count
 
 
-def cpu_capacity():
-    """Best-effort logical, affinity and joblib quota-aware CPU counts.
-
-    Joblib accounts for supported Linux cgroups and LOKY_MAX_CPU_COUNT.
-    Its integer quota count rounds fractional CPUs up. This is a worker
-    ceiling, not a CPU reservation or an enforcement mechanism.
-    """
-    try:
-        logical = psutil.cpu_count(logical=True) or os.cpu_count() or 1
-    except (OSError, RuntimeError, psutil.Error):
-        logical = os.cpu_count() or 1
-    try:
-        affinity = len(psutil.Process().cpu_affinity()) or None
-    except (AttributeError, NotImplementedError, OSError, psutil.Error):
-        affinity = None
-    try:
-        joblib_cpus = max(1, int(cpu_count()))
-    except (OSError, RuntimeError, TypeError, ValueError):
-        joblib_cpus = None
-    effective = min(v for v in (logical, affinity, joblib_cpus) if v is not None)
-    return dict(logical_cpus=logical, affinity_cpus=affinity,
-                joblib_cpus=joblib_cpus, effective_cpus=max(1, effective))
-
-
 def effective_cpu_count():
-    return cpu_capacity()["effective_cpus"]
+    """CPUs this process may use: joblib's count honours affinity (also on
+    Windows through psutil), Linux cgroup CPU quotas and LOKY_MAX_CPU_COUNT.
+    A worker ceiling, not a reservation (302u: was a three-source dict)."""
+    try:
+        return max(1, int(cpu_count()))
+    except (OSError, RuntimeError, TypeError, ValueError):
+        return max(1, os.cpu_count() or 1)
 
 
 def configured_worker_cap():
@@ -73,112 +54,69 @@ def resolve_parallel_workers(requested=None, *, max_cores=None, configured_cap=N
     return max(1, workers)
 
 
-def _mount_path(value):
-    """Decode the octal escaping used in Linux mountinfo paths."""
-    return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), value)
+# 302u: the process's own memory cgroup under the standard mount point, as
+# Docker and Azure App Service expose it. Version 2 first, then version 1.
+# Windows and hosts without a limit use the host figures.
+_CGROUP_ROOT = Path("/sys/fs/cgroup")
 
 
-def _cgroup_memory_pairs(proc=Path("/proc/self")):
-    """Yield visible (limit, usage) files for this process and its ancestors.
+def _cgroup_directories(root, proc):
+    """The member directory from /proc/self/cgroup first, then the mount root."""
+    v2, v1 = [], []
+    try:
+        for line in (Path(proc) / "cgroup").read_text().splitlines():
+            _, controllers, member = line.split(":", 2)
+            if not controllers:
+                v2.append(root / member.lstrip("/"))
+            elif "memory" in controllers.split(","):
+                v1.append(root / "memory" / member.lstrip("/"))
+    except (OSError, ValueError):
+        pass
+    return ([(d, "memory.max", "memory.current") for d in (*v2, root)]
+            + [(d, "memory.limit_in_bytes", "memory.usage_in_bytes") for d in (*v1, root / "memory")])
 
-    Resolve membership against mount roots, not a guessed host cgroup path.
-    A namespace may hide higher ancestors; those cannot be measured here.
-    """
-    memberships = {}
-    for line in (proc / "cgroup").read_text().splitlines():
-        _, controllers, member = line.split(":", 2)
-        if not controllers:
-            memberships["cgroup2"] = PurePosixPath(member)
-        elif "memory" in controllers.split(","):
-            memberships["cgroup"] = PurePosixPath(member)
-    seen = set()
-    for line in (proc / "mountinfo").read_text().splitlines():
-        left, right = line.split(" - ", 1)
-        fields, fs = left.split(), right.split()
-        kind = fs[0]
-        if kind not in memberships or (kind == "cgroup" and "memory" not in fs[2].split(",")):
-            continue
-        root = PurePosixPath(_mount_path(fields[3]))
-        mount = Path(_mount_path(fields[4]))
-        member = memberships[kind]
+
+def _cgroup_memory(root=_CGROUP_ROOT, proc="/proc/self"):
+    """Return (limit, usage) in bytes for a finite cgroup limit, else None."""
+    for directory, limit_name, usage_name in _cgroup_directories(Path(root), proc):
         try:
-            relative = member.relative_to(root)
-        except ValueError:
-            # Private cgroup namespaces may expose membership as / while
-            # mountinfo still describes a non-root host subtree.
-            if member != PurePosixPath("/"):
-                continue
-            relative = PurePosixPath(".")
-        if ".." in relative.parts:
+            raw = (directory / limit_name).read_text().strip()
+        except OSError:
             continue
-        directory = mount / relative
-        names = (("memory.max", "memory.current") if kind == "cgroup2"
-                 else ("memory.limit_in_bytes", "memory.usage_in_bytes"))
-        while True:
-            pair = (kind, directory / names[0], directory / names[1])
-            if pair not in seen:
-                seen.add(pair)
-                yield pair
-            if directory == mount:
-                break
-            directory = directory.parent
+        try:
+            limit = int(raw)
+        except ValueError:
+            continue                         # "max": no limit at this level
+        if limit <= 0 or limit >= 2**60:     # version 1 writes a huge number for no limit
+            continue
+        try:
+            usage = max(0, int((directory / usage_name).read_text().strip()))
+        except (OSError, ValueError):
+            usage = limit                    # a known limit with unknown use: assume it is full
+        return limit, usage
+    return None
 
 
-def memory_capacity(*, proc=Path("/proc/self"), linux=None):
-    """Return host and effective memory in bytes; best effort, no enforcement.
+def memory_capacity(*, cgroup_root=_CGROUP_ROOT, proc="/proc/self", linux=None):
+    """Host memory and the memory this process may use, in bytes.
 
-    For every visible finite cgroup limit, headroom is limit minus current
-    usage (including cache and other processes). Do not add reclaimable cache
-    back: the result deliberately errs on the conservative side.
+    Inside a Linux container the cgroup limit caps both figures. Usage counts
+    page cache too, so the available figure errs on the low side.
     """
     host = psutil.virtual_memory()
     total, available = int(host.total), int(host.available)
-    limits, headrooms = [], []
-    sources = set()
-    partial = False
+    effective_total, effective_available, limit = total, available, None
     if linux is None:
         linux = sys.platform.startswith("linux")
     if linux:
-        try:
-            for kind, limit_file, usage_file in _cgroup_memory_pairs(proc):
-                try:
-                    raw = limit_file.read_text().strip()
-                    if raw == "max":
-                        continue
-                    limit = int(raw)
-                    # v1 uses a very large page-aligned LONG_MAX sentinel.
-                    if kind == "cgroup" and limit >= 2**60:
-                        continue
-                    if limit < 0:
-                        partial = True
-                        continue
-                    limits.append(limit)
-                    sources.add(kind)
-                    try:
-                        usage = int(usage_file.read_text().strip())
-                        if usage < 0:
-                            raise ValueError("negative memory usage")
-                    except (OSError, ValueError):
-                        # Known finite ceiling but unknown consumption: do not
-                        # assume that the full limit is free.
-                        partial = True
-                        headrooms.append(0)
-                    else:
-                        headrooms.append(max(0, limit - usage))
-                except FileNotFoundError:
-                    # Missing controller files are normal on some mounts.
-                    continue
-                except (OSError, ValueError):
-                    partial = True
-        except (OSError, ValueError, IndexError):
-            partial = True
-    effective_total = min([total, *limits])
-    effective_available = max(0, min([available, effective_total, *headrooms]))
+        found = _cgroup_memory(cgroup_root, proc)
+        if found is not None:
+            limit, usage = found
+            effective_total = min(total, limit)
+            effective_available = max(0, min(available, limit - usage))
     return dict(host_total=total, host_available=available,
                 effective_total=effective_total, effective_available=effective_available,
-                cgroup_limit=min(limits) if limits else None,
-                cgroup_headroom=min(headrooms) if headrooms else None,
-                memory_sources=sorted(sources), memory_detection_partial=partial)
+                cgroup_limit=limit)
 
 
 def safe_grid_workers(requested, *, available=None, total=None, min_fraction=0.15, min_bytes=1024**3,
@@ -231,12 +169,9 @@ def training_heartbeat(log_file, operation, interval=30.0):
             free_mib = mem["effective_available"] / 2**20
             total = mem["effective_total"]
             percent = mem["effective_available"] / total if total else 0
-            host_percent = mem["host_available"] / mem["host_total"] if mem["host_total"] else 0
             log_file.write_message(
                 f"Training {state}: {operation}; elapsed={time.monotonic()-started:.0f}s; "
-                f"system_available={mem['host_available'] / 2**20:.0f} MiB ({host_percent:.1%}); "
-                f"effective_available={free_mib:.0f} MiB ({percent:.1%}); "
-                f"memory_detection_partial={mem['memory_detection_partial']}; "
+                f"available_memory={free_mib:.0f} MiB ({percent:.1%}); "
                 f"process_tree_rss={tree_rss_mib:.0f} MiB; processes={processes}",
                 level="ERROR" if state == "failed" else "INFO",
             )

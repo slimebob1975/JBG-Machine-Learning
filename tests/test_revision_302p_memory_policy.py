@@ -12,24 +12,20 @@ def host(monkeypatch):
                         lambda: SimpleNamespace(total=32*GIB, available=24*GIB))
 
 
-def fixture_mount(tmp_path, *, v2=True, root='/', member='/team/job'):
-    proc = tmp_path / 'proc'
-    proc.mkdir()
-    mount = tmp_path / 'memory mount'
-    mount.mkdir()
-    escaped = str(mount).replace(' ', r'\040')
-    (proc / 'cgroup').write_text(f'0::{member}\n' if v2 else f'5:memory:{member}\n')
-    fs = 'cgroup2 cgroup rw' if v2 else 'cgroup cgroup rw,memory'
-    (proc / 'mountinfo').write_text(f'1 2 0:3 {root} {escaped} rw - {fs}\n')
-    return proc, mount
-
-
-def pair(path, limit, usage, *, v2=True):
-    path.mkdir(parents=True, exist_ok=True)
+def cgroup(tmp_path, *, v2=True, member='/', limit=None, usage=None, at=None):
+    """A fake /sys/fs/cgroup and /proc/self/cgroup; limit/usage written at `at`."""
+    root, proc = tmp_path / 'cgroup', tmp_path / 'proc'
+    proc.mkdir(exist_ok=True)
+    (proc / 'cgroup').write_text(f'0::{member}\n' if v2 else f'4:memory:{member}\n')
     names = ('memory.max', 'memory.current') if v2 else ('memory.limit_in_bytes', 'memory.usage_in_bytes')
-    (path / names[0]).write_text(str(limit))
+    directory = root if v2 else root / 'memory'
+    directory = directory / (at if at is not None else member).lstrip('/')
+    directory.mkdir(parents=True, exist_ok=True)
+    if limit is not None:
+        (directory / names[0]).write_text(str(limit))
     if usage is not None:
-        (path / names[1]).write_text(str(usage))
+        (directory / names[1]).write_text(str(usage))
+    return dict(cgroup_root=root, proc=proc, linux=True)
 
 
 def test_host_only(host):
@@ -39,47 +35,34 @@ def test_host_only(host):
     assert result['cgroup_limit'] is None
 
 
-def test_v2_ancestor_headroom_and_limit_are_independent(tmp_path, host):
-    proc, mount = fixture_mount(tmp_path)
-    pair(mount, 'max', 0)
-    pair(mount / 'team', 8*GIB, 8*GIB - GIB//2)
-    pair(mount / 'team/job', 4*GIB, GIB)
-    result = policy.memory_capacity(proc=proc, linux=True)
+def test_v2_container_root_limit(tmp_path, host):
+    result = policy.memory_capacity(**cgroup(tmp_path, limit=4*GIB, usage=GIB))
     assert result['effective_total'] == 4*GIB
-    assert result['effective_available'] == GIB//2
-    assert result['memory_sources'] == ['cgroup2']
-    assert not result['memory_detection_partial']
-    assert policy.safe_grid_workers(4, available=result['effective_available'], total=result['effective_total'])[0] == 1
+    assert result['effective_available'] == 3*GIB
+    assert result['cgroup_limit'] == 4*GIB
 
 
-def test_v1_subtree_mount_and_unlimited_sentinel(tmp_path, host):
-    proc, mount = fixture_mount(tmp_path, v2=False, root='/team', member='/team/job')
-    pair(mount, 2**63-4096, 0, v2=False)
-    pair(mount / 'job', 6*GIB, GIB, v2=False)
-    result = policy.memory_capacity(proc=proc, linux=True)
+def test_v1_member_directory_and_unlimited_sentinel(tmp_path, host):
+    # The member's own directory is read first; the mount root says unlimited.
+    cgroup(tmp_path, v2=False, member='/team/job', at='/', limit=2**63-4096, usage=0)
+    result = policy.memory_capacity(**cgroup(tmp_path, v2=False, member='/team/job',
+                                             limit=6*GIB, usage=GIB))
     assert result['effective_total'] == 6*GIB
     assert result['effective_available'] == 5*GIB
-    assert result['memory_sources'] == ['cgroup']
 
 
-@pytest.mark.parametrize('usage', [None, 'invalid', -1, 5*GIB])
+@pytest.mark.parametrize('usage', [None, 'invalid', 5*GIB])
 def test_missing_or_exhausted_usage_is_conservative(tmp_path, host, usage):
-    proc, mount = fixture_mount(tmp_path, root='/team', member='/')
-    pair(mount, 4*GIB, usage)
-    result = policy.memory_capacity(proc=proc, linux=True)
+    result = policy.memory_capacity(**cgroup(tmp_path, limit=4*GIB, usage=usage))
     assert result['effective_available'] == 0
-    assert result['memory_detection_partial'] == (usage != 5*GIB)
 
 
-def test_unlimited_cgroup_and_unreadable_proc(tmp_path, host):
-    proc, mount = fixture_mount(tmp_path, member='/')
-    pair(mount, 'max', 0)
-    result = policy.memory_capacity(proc=proc, linux=True)
+def test_unlimited_cgroup_and_missing_files(tmp_path, host):
+    result = policy.memory_capacity(**cgroup(tmp_path, limit='max', usage=0))
     assert result['effective_available'] == 24*GIB
-    assert not result['memory_detection_partial']
-    result = policy.memory_capacity(proc=tmp_path / 'missing', linux=True)
+    assert result['cgroup_limit'] is None
+    result = policy.memory_capacity(cgroup_root=tmp_path / 'missing', proc=tmp_path / 'none', linux=True)
     assert result['effective_available'] == 24*GIB
-    assert result['memory_detection_partial']
 
 
 def test_guard_uses_effective_not_host_memory(monkeypatch):

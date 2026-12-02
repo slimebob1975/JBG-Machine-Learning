@@ -39,57 +39,29 @@ decision.
 
 - [ ] Modernize and execute SQL/CSV web GUI acceptance protocols during
   Azure acceptance, rather than before deployment.
-- [ ] Continue the adaptive resource management track below. Resolve basic
-  CPU, memory and recovery risks before Azure; advanced tuning can continue later.
+- [ ] The resource management items below: lazy neural-network imports and
+  one check on Azure.
 - [ ] Decide whether to retire the legacy Voilà interface before Azure.
 - [ ] Modernize README and establish a tested, tagged pre-Azure release.
 - [ ] Verify portable configurations against the actual Azure installation
   when available; local computational settings remain destination-owned.
 
-### Adaptive resource management and parallelism
+### Resource management (simplified in 302u)
 
-Objective (302l onwards): optimize wall time, CPU and memory on Windows and
-Linux/Azure while retaining modelling semantics, fixed validation partitions,
-fit accounting and reproducibility. Use a shared resource policy instead of
-independent unrestricted pools. Resource settings remain installation-owned.
-Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
-`docs/resource_audit_302n.md`, `docs/resource_audit_302o.md`,
-`docs/resource_audit_302p.md`, `docs/resource_audit_302q.md`,
-`docs/resource_audit_302r.md`, `docs/resource_audit_302s.md`,
-`docs/resource_audit_302t.md`, `scripts/audit_resources.py`,
-`scripts/calibrate_resources.py`, `scripts/profile_resources.py` and CHANGELOG.
+What is in place and what was measured: `docs/resource_management.md`. The
+302l–302t audit documents and benchmark scripts were removed in 302u and are
+in Git history. No calibration programme, cost model or shadow policy unless
+a real run shows a problem (decided 2026-12-02).
 
-- [ ] Evaluate explicit estimator jobs and framework-owned pools; coordinate
-  native threads and outer workers, including the thread-local OpenMP caveat.
-- [ ] Verify quota/affinity worker caps on actual Linux/Azure deployments.
-- [ ] Investigate serialization overhead and workload-dependent serial,
-  process or thread execution after verified study-local pool reuse.
-- [ ] Execute 302t import and cold/warm grid profiles on Windows; attribute
-  eager neural-framework dependency costs and identify the additional OpenMP
-  runtime. Optimize confirmed avoidable imports while preserving serialized
-  model compatibility, then recalibrate. Keep adaptive execution advisory
-  until supported by representative evidence.
-- [ ] Validate the effective-memory guards and grid-fit allocation retries on
-  actual Azure deployments. Account for Windows Job Object limits if relevant.
-  Develop calibrated per-fit memory estimates and adaptive worker counts;
-  investigate avoidable data duplication and guard rechecks at fit boundaries.
-- [ ] Investigate ambiguous worker termination using evidence of OOM versus
-  native crashes, before extending the narrow grid memory-retry policy.
-- [ ] Validate observed-descendant cleanup on Windows and actual Azure, including
-  forced stop, failed termination and worker crashes. Investigate OS-level
-  containment for descendants never observed, crashes during server downtime,
-  host-aware worker ownership, and process-tree cleanup outside the dispatcher.
-  Test OS-reported memory recovery rather than assuming it from process exit.
-- [ ] Calibrate workload and cost estimates with representative large datasets,
-  repeated trials and comparisons of scores, recommendations and fit counts.
-- [ ] Assess shared CPU/memory budgeting if concurrent runs are enabled.
-- [ ] Repeat comparative measurements on Azure. Confirm efficient resource
-  use and equivalent statistical outputs within appropriate tolerances.
-
-Completion criteria: predictable worker allocation, effective memory guard,
-reliable resource recovery, reproducible benchmarks and no statistical
-regressions. Retain the single-active-run default until shared budgets are
-validated. Do not select a universal backend from small synthetic tests alone.
+- [ ] 302v: lazy neural-network imports. Ordinary estimators, the server and
+  spawned workers must not load torch, TensorFlow, Keras or JAX. Saved models
+  must still load. Then check whether `libiomp5md.dll` still appears.
+- [ ] One check on Azure: worker ceiling, cgroup memory figures in the
+  heartbeat log and the Översikt peaks, and Stop now on a running run.
+- [ ] Feature search with cheap estimators ran faster serially (302s). After
+  302v lowers the start-up cost, decide whether small candidate budgets
+  should use one worker.
+- [ ] Only if concurrent runs are enabled: one worker budget shared by runs.
 
 ### Pending decision
 
@@ -170,12 +142,8 @@ the engine, not scheduled)
 
 - [ ] Search budget and cost: measure fit counts, time and memory, and
   improve the time estimates for Quick, Standard, Extended and Custom (178).
-- [ ] Feature-search parallelism: compare requested and actual workers,
-  process counts and time for the same budget (279n).
 - [ ] Investigation row limits: reproduce the 200-row class-support failure,
   and compare bounded selection with stratified sampling (279n).
-- [ ] Resource handling: costly Nystroem and MLP combinations, threads against
-  processes, before changing concurrency defaults.
 - [ ] Optional fold checkpoints for expensive feature-search candidates.
 - [ ] A composite model-selection objective that aggregates ranks per metric
   (MCC, balanced accuracy, ROC-AUC), beside single-metric selection.

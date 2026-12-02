@@ -91,8 +91,6 @@ class RunDispatcher:
         self._launcher = launcher or subprocess.Popen
         self._processes: dict[str, tuple[object, object, str]] = {}
         self._worker_trees: dict[str, OwnedWorkerTree] = {}
-        # Trees discovered during an incomplete Stop now after a restart.
-        self._external_stops: dict[str, tuple[str, list[OwnedWorkerTree]]] = {}
         self._lock = threading.RLock()
         self._wake = threading.Event()
         self._stop = threading.Event()
@@ -106,17 +104,15 @@ class RunDispatcher:
         """Run one dispatch round; returns the jobs for which workers were started."""
         with self._lock:
             self._reap()
-            self._reap_external_stops()
             self._store.mark_stale_interrupted(self._stale_after)
             self._requeue_signed_in()
-            busy = ({record.run.key for record in self._store.running()}
-                    | set(self._processes) | set(self._external_stops))
+            busy = {record.run.key for record in self._store.running()} | set(self._processes)
             capacity = self._max_workers - len(busy)
             started = []
             for record in self._store.pending(limit=max(capacity, 0) + len(self._processes) + 5):
                 if capacity <= 0:
                     break
-                if record.run.key in self._processes or record.run.key in self._external_stops:
+                if record.run.key in self._processes:
                     continue                      # started, not yet claimed
                 credentials = None
                 if record.source is DataSourceKind.SQL:
@@ -193,10 +189,9 @@ class RunDispatcher:
                 continue
             remaining = tree.cleanup()
             if remaining:
-                # Hold the dispatch slot until known descendants are gone.
+                # 302u: logged, not retried: the slot is released as before 302r.
                 print(f"[JBGRunDispatcher] worker cleanup incomplete: {remaining} process(es)",
                       file=sys.stderr)
-                continue
             del self._worker_trees[key]
             del self._processes[key]
             log.close()
@@ -250,7 +245,6 @@ class RunDispatcher:
                 log.close()
             self._processes.clear()
             self._worker_trees.clear()
-            self._external_stops.clear()
 
     def stop_run(self, run: RunReference) -> bool:
         """299g: "Stop now": end the run's worker process with its child
@@ -282,21 +276,11 @@ class RunDispatcher:
                         pass
                     remaining = int(process.poll() is None)
             else:
-                previous = self._external_stops.get(run.key)
-                if previous is not None:
-                    # Do not discard still-owned identities even if the root
-                    # has vanished since a previous incomplete Stop now.
-                    if previous[0] != record.worker_id:
-                        return False
-                    trees = previous[1]
-                else:
-                    trees = [OwnedWorkerTree(root) for root in
-                             matching_workers(run.key, record.worker_id)]
+                # A worker left by an earlier server session: this exact run
+                # and claimed worker only. Press Stop now again if incomplete.
+                trees = [OwnedWorkerTree(root) for root in
+                         matching_workers(run.key, record.worker_id)]
                 remaining = sum(tree.cleanup(include_root=True) for tree in trees)
-                if remaining:
-                    self._external_stops[run.key] = (record.worker_id, trees)
-                else:
-                    self._external_stops.pop(run.key, None)
             if remaining:
                 print(f"[JBGRunDispatcher] stop cleanup incomplete: {remaining} process(es)",
                       file=sys.stderr)
@@ -305,24 +289,9 @@ class RunDispatcher:
             self._reap()                          # releases the log file at once
         return stopped
 
-    def _reap_external_stops(self) -> None:
-        """Retry incomplete local restart-worker cleanup without a new PID scan."""
-        for key, (worker_id, trees) in list(self._external_stops.items()):
-            remaining = sum(tree.cleanup(include_root=True) for tree in trees)
-            if remaining:
-                print(f"[JBGRunDispatcher] stop cleanup incomplete: {remaining} process(es)",
-                      file=sys.stderr)
-                continue
-            run = RunReference(key)
-            record = self._store.get(run)
-            if record.status is RunStatus.RUNNING and record.worker_id == worker_id:
-                self._store.stop(run)
-            del self._external_stops[key]
-
     def active_runs(self) -> tuple[RunReference, ...]:
         with self._lock:
-            return tuple(RunReference(key) for key in dict.fromkeys(
-                [*self._processes, *self._external_stops]))
+            return tuple(RunReference(key) for key in self._processes)
 
 
 # Local discovery retained as a diagnostic helper for tests and callers.

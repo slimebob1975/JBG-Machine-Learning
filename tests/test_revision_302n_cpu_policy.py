@@ -1,27 +1,16 @@
 """CPU policy tests independent of the ML stack."""
-from types import SimpleNamespace
 import pytest
 import JBGResourceMonitor157 as policy
 
 
-@pytest.mark.parametrize('logical,affinity,quota,expected', [
-    (24, 24, 4, 4), (24, 3, 8, 3), (2, 8, 8, 2),
-    (24, None, 2, 2), (24, None, None, 24), (1, 1, 1, 1),
-])
-def test_effective_capacity(monkeypatch, logical, affinity, quota, expected):
-    host = logical
-    monkeypatch.setattr(policy.psutil, 'cpu_count', lambda logical=True: host)
-    def get_affinity():
-        if affinity is None:
-            raise NotImplementedError
-        return list(range(affinity))
-    monkeypatch.setattr(policy.psutil, 'Process', lambda: SimpleNamespace(cpu_affinity=get_affinity))
-    def get_quota():
-        if quota is None:
-            raise OSError('unavailable')
-        return quota
-    monkeypatch.setattr(policy, 'cpu_count', get_quota)
-    assert policy.cpu_capacity()['effective_cpus'] == expected
+def test_effective_capacity_is_joblibs_count(monkeypatch):
+    # 302u: joblib already honours affinity, cgroup quotas and LOKY_MAX_CPU_COUNT.
+    monkeypatch.setattr(policy, 'cpu_count', lambda: 3)
+    assert policy.effective_cpu_count() == 3
+    def broken():
+        raise OSError('unavailable')
+    monkeypatch.setattr(policy, 'cpu_count', broken)
+    assert policy.effective_cpu_count() >= 1
 
 
 @pytest.mark.parametrize('requested,cap,expected', [

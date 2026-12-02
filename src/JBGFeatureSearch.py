@@ -36,7 +36,7 @@ from sklearn.preprocessing import MaxAbsScaler, StandardScaler
 from Helpers import prepare_estimator_input
 from JBGCVReporting import partition_signature
 from JBGResourceMonitor157 import (resolve_parallel_workers, safe_grid_workers,
-                                   cpu_capacity, configured_worker_cap)
+                                   effective_cpu_count, configured_worker_cap)
 from JBGModelCompatibility import sql_type_family
 
 
@@ -64,9 +64,8 @@ def describe_feature_search_parallelism(max_evaluations, selected_workers, *, lo
                                         configured_cap=None):
     """Describe the already-selected worker count without changing runtime policy."""
     if logical_cpus is None:
-        capacity = cpu_capacity()
-        logical_cpus = capacity["logical_cpus"]
-        effective_cpus = capacity["effective_cpus"]
+        logical_cpus = os.cpu_count() or 1
+        effective_cpus = effective_cpu_count()
     else:
         effective_cpus = max(1, int(logical_cpus or 1))
     logical_cpus = max(1, int(logical_cpus or 1))
