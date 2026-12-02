@@ -126,6 +126,14 @@ Without PowerShell (for example as a service or in Azure App Service), start it 
   kept (default: the repository's folders).
 - `JBG_LOG_FILE`: a log file besides standard output.
 
+Projects, datasets, configurations, runs and the model catalog live in the metadata
+database: SQL Server when `JBG_METADATA_DB_HOST` is set in `.env`, else the local file
+`output/run_jobs/jobs.sqlite`. On SQL Server, give it a database of its own
+(`JBG_METADATA_DB_NAME`, for example `JBG`), never a data catalog whose tables are replaced
+by data loads. The server creates the database and the schema (`JBG_METADATA_DB_SCHEMA`) at
+start when they are missing, which needs the CREATE DATABASE permission. Otherwise create
+them on the server first.
+
 ## Starting the Voilà GUI
 
 The repository contains `start_application_template.ps1`. Make a local copy and edit the paths in

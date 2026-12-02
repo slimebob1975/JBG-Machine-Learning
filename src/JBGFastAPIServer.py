@@ -18,7 +18,7 @@ from pathlib import Path
 from JBGDurableRuns import DurableRunService
 from JBGFastAPI import create_app
 from JBGIdentity import AuthenticationMode, IdentitySettings, LocalIdentityProvider
-from JBGMetadataStore import MetadataStoreSettings, metadata_store_settings, open_metadata_store, open_project_repository, open_configuration_repository, open_dataset_repository, open_model_catalog
+from JBGMetadataStore import MetadataStoreSettings, ensure_metadata_database, metadata_store_settings, open_metadata_store, open_project_repository, open_configuration_repository, open_dataset_repository, open_model_catalog
 from JBGRunDispatcher import RunDispatcher
 from JBGProjectService import ProjectService
 from JBGDatasetService import DatasetService
@@ -134,6 +134,11 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
 
     @asynccontextmanager
     async def lifespan(app):
+        # 302w: the metadata database and schema first, on SQL Server.
+        for note in ensure_metadata_database(
+                settings, data_catalogs=(getattr(sql_server, "probe_catalog", ""),
+                                         getattr(sql_server, "class_catalog", ""))):
+            print(f"[JBG] {note}", flush=True)
         store.create_tables()
         projects.create_tables()
         saved_configs.create_tables()

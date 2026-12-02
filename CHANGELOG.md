@@ -1,3 +1,9 @@
+## Revision 302w - A metadata database of its own (2026-12-02)
+
+- At server start on SQL Server, create the metadata database (`JBG_METADATA_DB_NAME`) and schema (`JBG_METADATA_DB_SCHEMA`) when they are missing, before the tables. A missing permission stops the start with a clear message, without connection details.
+- Warn at start when the metadata database is also a data catalog (`DEFAULT_DATA_CATALOG`, `DEFAULT_CLASSIFICATION_CATALOG`): a data load that replaced such a catalog removed every project, dataset, configuration and run.
+- `.env_template` suggests `JBG`, and the README says where the metadata lives.
+
 ## Revision 302v - Load neural-network frameworks only when used (2026-12-02)
 
 - Move `BaseNeuralNetClassifier`, `NNClassifier3PL` and `MLPKerasClassifier` from `JBGTransformers` to the new `JBGNeuralEstimators`. `JBGTransformers` keeps the converters and label encoder and no longer imports torch, skorch, scikeras or TensorFlow.

@@ -76,6 +76,68 @@ def metadata_store_settings(root: Path = ROOT, environment: dict | None = None
         driver=driver, sqlite_path=Path(root) / DEFAULT_SQLITE)
 
 
+def _bracketed(name: str, what: str) -> str:
+    """A SQL Server identifier in brackets; refuse names that need no quoting tricks."""
+    if not isinstance(name, str) or not name.strip() or len(name) > 128 or any(
+            not ch.isprintable() for ch in name):
+        raise ValueError(f"invalid {what} name in JBG_METADATA_DB settings")
+    return "[" + name.replace("]", "]]") + "]"
+
+
+def ensure_metadata_database(settings: MetadataStoreSettings, *, data_catalogs=(),
+                             engine_factory=None) -> list[str]:
+    """302w: create the SQL Server metadata database and schema if missing.
+
+    Runs at server start, before the tables are created. Returns notes for the
+    server log. Keep the metadata in a database of its own (for example JBG):
+    a catalog whose tables are replaced by data loads takes the projects,
+    datasets, configurations and runs with it. SQLite needs nothing here.
+    """
+    if not settings.uses_sql_server:
+        return []
+    from sqlalchemy import text
+    if engine_factory is None:
+        from sqlalchemy import create_engine as engine_factory
+    database = _bracketed(settings.database, "database")
+    notes = []
+    if settings.database.strip().lower() in {c.strip().lower() for c in data_catalogs if c}:
+        notes.append(f"WARNING: the metadata database {settings.database} is also a data catalog. "
+                     "Replacing its tables also removes projects, datasets, configurations and "
+                     "runs. Set JBG_METADATA_DB_NAME to a database of its own, for example JBG.")
+    step = "check"
+    try:
+        master = engine_factory(settings.url().set(database="master"), isolation_level="AUTOCOMMIT")
+        try:
+            with master.connect() as connection:
+                if connection.execute(text("SELECT DB_ID(:name)"),
+                                      {"name": settings.database}).scalar() is None:
+                    step = "create"
+                    connection.execute(text(f"CREATE DATABASE {database}"))
+                    notes.append(f"Created the metadata database {settings.database}.")
+        finally:
+            master.dispose()
+        if settings.schema:
+            schema = _bracketed(settings.schema, "schema")
+            step = "check the schema in"
+            own = engine_factory(settings.url(), isolation_level="AUTOCOMMIT")
+            try:
+                with own.connect() as connection:
+                    if connection.execute(text("SELECT SCHEMA_ID(:name)"),
+                                          {"name": settings.schema}).scalar() is None:
+                        step = "create the schema in"
+                        connection.execute(text(f"CREATE SCHEMA {schema}"))
+                        notes.append(f"Created the schema {settings.schema} in {settings.database}.")
+            finally:
+                own.dispose()
+    except Exception as error:
+        # The error type only: driver messages can echo connection details.
+        raise RuntimeError(
+            f"Could not {step} the metadata database {settings.database} "
+            f"({type(error).__name__}). Create it on the SQL Server, or give the login "
+            "CREATE DATABASE (and CREATE SCHEMA) permission, then restart.") from None
+    return notes
+
+
 def open_metadata_store(settings: MetadataStoreSettings | None = None, *,
                         create_tables: bool = False):
     """Open the RunJobStore described by ``settings`` (default: from .env)."""
