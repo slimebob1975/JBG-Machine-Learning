@@ -599,6 +599,34 @@ def _parallel_candidate_job(X, y, target, options, text_options, groups, columns
     return row, local.fit_count
 
 
+class _StudyCandidatePool:
+    """Own one lazy, study-local pool; replace it if the worker ceiling changes."""
+    def __init__(self):
+        self.executor = None
+        self.workers = None
+
+    def acquire(self, workers):
+        if self.workers != workers:
+            self.close()
+        if workers > 1 and self.executor is None:
+            self.executor = ProcessPoolExecutor(max_workers=workers,
+                                                mp_context=get_context('spawn'))
+            self.workers = workers
+        return self.executor
+
+    def close(self):
+        executor, self.executor = self.executor, None
+        self.workers = None
+        if executor is not None:
+            executor.shutdown(wait=True, cancel_futures=True)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        self.close()
+
+
 class Search:
     def __init__(self, X, y, target, options, text_options, scope, sink, groups=None, progress=None,
                  on_event=None, previous=None, pause_event=None, checkpoint_directory=None):
@@ -614,6 +642,7 @@ class Search:
         self.fit_count = 0
         self.on_event = on_event
         self.executor = None
+        self.study_pool = None
         self.parallel_workers = options.parallel_workers
 
     def emit(self, event, **values):
@@ -695,7 +724,7 @@ class Search:
                 pending.append((index, columns, stage))
         if self.pause_event is not None and self.pause_event.is_set():
             raise InvestigationPaused('Paused at parallel batch boundary')
-        # A single persistent executor for the current batch. Never share sink,
+        # A persistent executor for the current search or study. Never share sink,
         # progress callback, threads, lock or GUI state across processes.
         for offset in range(0, len(pending), self.parallel_workers):
             batch = pending[offset:offset + self.parallel_workers]
@@ -762,6 +791,12 @@ class Search:
             min(self.options.parallel_workers, self.options.max_evaluations))
         if os.name == "nt":
             self.parallel_workers = min(self.parallel_workers, 61)
+        if self.study_pool is not None:
+            self.executor = self.study_pool.acquire(self.parallel_workers)
+            try:
+                return self._run_impl()
+            finally:
+                self.executor = None
         if self.parallel_workers == 1:
             return self._run_impl()
         # 'spawn' is safe from the Jupyter/Voilà background callback thread,
@@ -1079,42 +1114,45 @@ def run_experiment(X, y, target, output, options=None, text_options=None, groups
             _atomic_json(summary_path, manifest)
             return manifest
         emit(dict(event='study_resumed' if resume else 'study_started', model_type=options.model_type))
-        for fold, (train, test) in enumerate(outer, 1):
-            search = Search(X.iloc[train], y.iloc[train], target, options, text_options,
-                f'outer_{fold}', sink, groups.iloc[train] if groups is not None else None, progress, emit,
-                previous=[r for r in all_rows if r['scope'] == f'outer_{fold}'], pause_event=pause_event, checkpoint_directory=output)
-            best = search.run()
-            moves.extend(search.moves)
-            selected_sets.append(best['columns'])
-            for name, subset in [('selected', best['columns']), ('full_baseline', tuple(X.columns))]:
-                if any(r['fold'] == fold and r['model'] == name for r in outer_rows):
-                    continue
-                if pause_event is not None and pause_event.is_set():
-                    raise InvestigationPaused('Paused at outer-validation checkpoint')
-                model = make_pipeline(subset, options, text_options)
-                with warnings.catch_warnings(record=True) as recorded:
-                    warnings.simplefilter('always', ConvergenceWarning)
-                    emit(dict(event='fit_started', phase='outer', scope=f'outer_{fold}',
+        with _StudyCandidatePool() as study_pool:
+            for fold, (train, test) in enumerate(outer, 1):
+                search = Search(X.iloc[train], y.iloc[train], target, options, text_options,
+                    f'outer_{fold}', sink, groups.iloc[train] if groups is not None else None, progress, emit,
+                    previous=[r for r in all_rows if r['scope'] == f'outer_{fold}'], pause_event=pause_event, checkpoint_directory=output)
+                search.study_pool = study_pool
+                best = search.run()
+                moves.extend(search.moves)
+                selected_sets.append(best['columns'])
+                for name, subset in [('selected', best['columns']), ('full_baseline', tuple(X.columns))]:
+                    if any(r['fold'] == fold and r['model'] == name for r in outer_rows):
+                        continue
+                    if pause_event is not None and pause_event.is_set():
+                        raise InvestigationPaused('Paused at outer-validation checkpoint')
+                    model = make_pipeline(subset, options, text_options)
+                    with warnings.catch_warnings(record=True) as recorded:
+                        warnings.simplefilter('always', ConvergenceWarning)
+                        emit(dict(event='fit_started', phase='outer', scope=f'outer_{fold}',
+                                  model_type=options.model_type, model=name, n_columns=len(subset)))
+                        model.fit(X.iloc[train], y.iloc[train])
+                    predicted = investigative_predictions(model, X.iloc[test], target, options)
+                    emit(dict(event='fit_completed', phase='outer', scope=f'outer_{fold}',
                               model_type=options.model_type, model=name, n_columns=len(subset)))
-                    model.fit(X.iloc[train], y.iloc[train])
-                predicted = investigative_predictions(model, X.iloc[test], target, options)
-                emit(dict(event='fit_completed', phase='outer', scope=f'outer_{fold}',
-                          model_type=options.model_type, model=name, n_columns=len(subset)))
-                outer_rows.append(dict(fold=fold, model=name, model_type=options.model_type, columns=subset,
-                    mcc=float(matthews_corrcoef(y.iloc[test], predicted)),
-                    convergence_warnings=sum(issubclass(w.category, ConvergenceWarning) for w in recorded),
-                    validation_signature=partition_signature(X.iloc[test].index, y.iloc[test]),
-                    **metrics(classification_counts(y.iloc[test], predicted, target)),
-                    **(multiclass_diagnostics(y.iloc[test], predicted, labels) if is_multiclass else {})))
-                _commit_record(output, f'outer_{fold}_{name}', outer_rows[-1])
+                    outer_rows.append(dict(fold=fold, model=name, model_type=options.model_type, columns=subset,
+                        mcc=float(matthews_corrcoef(y.iloc[test], predicted)),
+                        convergence_warnings=sum(issubclass(w.category, ConvergenceWarning) for w in recorded),
+                        validation_signature=partition_signature(X.iloc[test].index, y.iloc[test]),
+                        **metrics(classification_counts(y.iloc[test], predicted, target)),
+                        **(multiclass_diagnostics(y.iloc[test], predicted, labels) if is_multiclass else {})))
+                    _commit_record(output, f'outer_{fold}_{name}', outer_rows[-1])
+                    export_frame(outer_rows, output / 'outer_validation.csv')
                 export_frame(outer_rows, output / 'outer_validation.csv')
-            export_frame(outer_rows, output / 'outer_validation.csv')
-            export_frame(moves, output / 'refinement.csv', columns=['scope', 'seed_columns', 'round', 'operation', 'feature', 'before_columns', 'after_columns', 'before_mcc', 'after_mcc', 'gain'])
-            emit(dict(event='outer_validation_completed', scope=f'outer_{fold}',
-                      model_type=options.model_type, fold=fold, folds=len(outer)))
-        search = Search(X, y, target, options, text_options, 'development', sink, groups, progress, emit,
-                        previous=[r for r in all_rows if r['scope'] == 'development'], pause_event=pause_event, checkpoint_directory=output)
-        best = search.run()
+                export_frame(moves, output / 'refinement.csv', columns=['scope', 'seed_columns', 'round', 'operation', 'feature', 'before_columns', 'after_columns', 'before_mcc', 'after_mcc', 'gain'])
+                emit(dict(event='outer_validation_completed', scope=f'outer_{fold}',
+                          model_type=options.model_type, fold=fold, folds=len(outer)))
+            search = Search(X, y, target, options, text_options, 'development', sink, groups, progress, emit,
+                            previous=[r for r in all_rows if r['scope'] == 'development'], pause_event=pause_event, checkpoint_directory=output)
+            search.study_pool = study_pool
+            best = search.run()
         moves.extend(search.moves)
         export_frame(moves, output / 'refinement.csv', columns=['scope', 'seed_columns', 'round', 'operation', 'feature', 'before_columns', 'after_columns', 'before_mcc', 'after_mcc', 'gain'])
         summaries = {}

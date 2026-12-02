@@ -53,16 +53,17 @@ Linux/Azure while retaining modelling semantics, fixed validation partitions,
 fit accounting and reproducibility. Use a shared resource policy instead of
 independent unrestricted pools. Resource settings remain installation-owned.
 Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
-`docs/resource_audit_302n.md`, `scripts/audit_resources.py` and CHANGELOG.
+`docs/resource_audit_302n.md`, `docs/resource_audit_302o.md`,
+`scripts/audit_resources.py` and CHANGELOG.
 
-- [ ] Repeat the 302m fit-entry benchmark on Windows against the 302l baseline.
-  Include the actual JBG logistic estimator and check inherited jobs, OpenMP
-  limits and the unexpected 26-process linear search.
 - [ ] Evaluate explicit estimator jobs and framework-owned pools; coordinate
   native threads and outer workers, including the thread-local OpenMP caveat.
 - [ ] Verify quota/affinity worker caps on actual Linux/Azure deployments.
-- [ ] Investigate reusable feature candidate pools, serialization overhead and
-  workload-dependent serial, process or thread execution.
+- [ ] Verify study-local feature pool reuse on Windows against the 302n
+  baseline. Investigate serialization overhead and workload-dependent serial,
+  process or thread execution separately.
+- [ ] Profile estimator dependency imports and subprocess memory, especially
+  neural-framework imports for conventional estimators.
 - [ ] Implement container-aware memory budgets and adaptive worker counts;
   investigate avoidable dataset and intermediate-array duplication.
 - [ ] Retry actual grid fitting on classified resource failures, without

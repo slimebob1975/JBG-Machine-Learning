@@ -1,3 +1,9 @@
+## Revision 302o - Reuse feature investigation candidate workers (2026-12-02)
+
+- Reuse a study-local candidate process pool across outer folds and development search, retaining independent candidate inputs and parent-side commits.
+- Recheck worker ceilings per search scope and close the pool before diagnostics or on failure or pause.
+- Record comparative Windows benchmark findings and remaining optimization tasks.
+
 ## Revision 302n - Effective CPU allocation and shared worker caps (2026-12-02)
 
 - Resolve worker ceilings from logical CPUs, affinity and Joblib's quota-aware CPU count, then apply the configured cap and task count.
