@@ -84,7 +84,7 @@ from JBGResourceMonitor157 import (safe_grid_workers, training_heartbeat,
 from JBGSampling import categorical_feature_indices, validate_categorical_oversampling
 from sklearn.base import clone
 from joblib import cpu_count, Parallel, delayed, parallel
-from JBGParallelExecution import independent_fit_scope
+from JBGParallelExecution import independent_fit_scope, fit_grid_with_memory_retry
 from pickle import PicklingError
 import inspect
 
@@ -1202,32 +1202,52 @@ class ModelHandler:
                     f"GridSearchCV model={type(model).__name__} "
                     f"candidates={n_param_combos} folds={n_splits} workers={search.n_jobs}",
                 ):
-                    with independent_fit_scope():
-                        call_with_sparse_input_retry(
-                            lambda X_input: search.fit(X_input, Y), estimator_X,
-                            logger=self.handler.logger, context="GridSearchCV fit", estimator=model,
-                        )
+                    def fit_attempt(search):
+                        with independent_fit_scope():
+                            call_with_sparse_input_retry(
+                                lambda X_input: search.fit(X_input, Y), estimator_X,
+                                logger=self.handler.logger, context="GridSearchCV fit", estimator=model,
+                            )
+
+                    def report_retry(previous, next_workers, error_type):
+                        message = (f"Grid search fit hit {error_type}; restarting full search "
+                                   f"with workers {previous} -> {next_workers}. "
+                                   "Previous partial results discarded; timing estimate no longer applies.")
+                        self.handler.logger.log_file.write_message(message, level="WARNING")
+                        self.handler.logger.print_warning(message)
+                        if getattr(self.handler.logger, "reports_final_fit", False) is True:
+                            self.handler.logger.begin_final_fit(None)
+
+                    self._last_execution_n_jobs = None
+                    search, retry_count = fit_grid_with_memory_retry(search, fit_attempt, report_retry)
+                    self._last_execution_n_jobs = search.n_jobs
             except TypeError:
                 raise
             except Exception as e:
                 self.handler.logger.print_dragon(exception=e)
-                raise ModelException(f"Something went wrong on grid search training of picked model: {str(e)}")                
+                raise ModelException(f"Something went wrong on grid search training of picked model: {str(e)}") from e
 
             actual_seconds = time.perf_counter() - started
-            comparison = format_grid_search_comparison(estimate, actual_seconds)
+            comparison = format_grid_search_comparison(estimate, actual_seconds) if not retry_count else None
             if comparison is not None:
                 self.handler.logger.print_info(comparison)
+            elif retry_count:
+                self.handler.logger.print_info(
+                    f"Grid search completed after {retry_count} resource retry attempt(s); "
+                    f"total fit elapsed time {actual_seconds:.2f} s; final workers={search.n_jobs}. "
+                    "Timing calibration skipped."
+                )
             else:
                 self.handler.logger.print_info(
                     "Grid search completed (CV fits + refit): time comparison unavailable "
                     "because the pre-search estimate was unavailable."
                 )
-            diagnostics = format_grid_search_timing_diagnostics(search, actual_seconds)
+            diagnostics = format_grid_search_timing_diagnostics(search, actual_seconds) if not retry_count else None
             if diagnostics is not None:
                 self.handler.logger.print_info(diagnostics)
             # Only a completed search/refit may teach a later matching forecast.
             # Always record the raw CV-based estimate, not the calibrated one.
-            if history is not None and timing_key is not None and estimate is not None:
+            if not retry_count and history is not None and timing_key is not None and estimate is not None:
                 try:
                     if history.record(timing_key, estimate, actual_seconds):
                         self.handler.logger.print_info(
@@ -2990,6 +3010,9 @@ class PredictionsHandler:
                 n_splits * n_repeats,
                 configured_cap=self.handler.STANDARD_DESIRED_N_JOBS or 0,
             )
+            total_jobs, resource_note = safe_grid_workers(total_jobs, operation="Dark Numbers correction")
+            if resource_note:
+                self.handler.logger.print_warning(resource_note)
             if DARK_NUMBER_DEBUG_LOGGING:
                 self.handler.logger.print_info(
                     f"[DEBUG] Setting n_splits: {n_splits} and n_repeats: {n_repeats} for corr_estimator"
@@ -3017,7 +3040,7 @@ class PredictionsHandler:
                     corr_estimator,
                     estimator_X,
                     Y,
-                    n_jobs_desired=self.handler.STANDARD_DESIRED_N_JOBS
+                    n_jobs_desired=total_jobs
                 )
                 if not getattr(corr_estimator, "is_valid_for_regression_", True):
                     raise ValueError(
@@ -3113,13 +3136,17 @@ class PredictionsHandler:
                         "with the same target estimator."
                     )
                     try:
+                        regression_workers, resource_note = safe_grid_workers(
+                            total_jobs, operation="Dark Numbers regression")
+                        if resource_note:
+                            self.handler.logger.print_warning(resource_note)
                         corr_regressor = DarkNumberCorrectionFactorRegressor(
                             estimator=clone(model),
                             sample_size_list=[0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5],
                             flip_fraction=flip_fraction,
                             n_splits=n_splits,
                             n_repeats=n_repeats,
-                            n_jobs=total_jobs,
+                            n_jobs=regression_workers,
                             predict_mode='predict',
                             random_state=random_state,
                             positive_class=label,
@@ -3131,7 +3158,7 @@ class PredictionsHandler:
                             corr_regressor,
                             estimator_X,
                             Y,
-                            n_jobs_desired=self.handler.STANDARD_DESIRED_N_JOBS
+                            n_jobs_desired=regression_workers
                         )
                         corr = self._validate_dark_number_correction(corr_regressor.score())
                         corr_source = "regressed_same_model"

@@ -13,6 +13,7 @@ from sklearn.model_selection import cross_validate
 from JBGNativeCatBoost import prepare_model_input
 from JBGEstimatorInput import call_with_sparse_input_retry
 from JBGNystroemRuntime import prepare_runtime_cv
+from JBGResourceMonitor157 import safe_grid_workers
 
 
 def execute_cross_validation(
@@ -26,6 +27,9 @@ def execute_cross_validation(
     # CV has one task per fold. execute_n_job applies CPU and positive
     # configured caps; a global -1 must not erase this finite task bound.
     n_jobs_desired = len(kfold) if isinstance(kfold, list) else kfold.get_n_splits()
+    n_jobs_desired, resource_note = safe_grid_workers(n_jobs_desired, operation="Cross-validation")
+    if resource_note:
+        context.handler.logger.print_warning(resource_note)
     estimator_X = prepare_model_input(dh.X_train, pipeline, prefer_numpy=True)
     context._last_execution_n_jobs = None
     cv_pipeline, cv_scorer, profiled = pipeline, diagnostic_scorer, False

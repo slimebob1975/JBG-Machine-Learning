@@ -54,7 +54,7 @@ fit accounting and reproducibility. Use a shared resource policy instead of
 independent unrestricted pools. Resource settings remain installation-owned.
 Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
 `docs/resource_audit_302n.md`, `docs/resource_audit_302o.md`,
-`docs/resource_audit_302p.md`,
+`docs/resource_audit_302p.md`, `docs/resource_audit_302q.md`,
 `scripts/audit_resources.py` and CHANGELOG.
 
 - [ ] Evaluate explicit estimator jobs and framework-owned pools; coordinate
@@ -64,12 +64,12 @@ Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
   process or thread execution after verified study-local pool reuse.
 - [ ] Profile estimator dependency imports and subprocess memory, especially
   neural-framework imports for conventional estimators.
-- [ ] Extend the shared effective-memory guard to remaining CV and Dark
-  Numbers execution paths, validate it on actual Azure deployments and account
-  for Windows Job Object limits if relevant. Develop calibrated per-fit memory
-  estimates and adaptive worker counts; investigate avoidable data duplication.
-- [ ] Retry actual grid fitting on classified resource failures, without
-  concealing estimator errors or changing statistical parameters.
+- [ ] Validate the effective-memory guards and grid-fit allocation retries on
+  actual Azure deployments. Account for Windows Job Object limits if relevant.
+  Develop calibrated per-fit memory estimates and adaptive worker counts;
+  investigate avoidable data duplication and guard rechecks at fit boundaries.
+- [ ] Investigate ambiguous worker termination using evidence of OOM versus
+  native crashes, before extending the narrow grid memory-retry policy.
 - [ ] Verify cleanup after completion, cancellation, failure and restart.
 - [ ] Calibrate workload and cost estimates with representative large datasets,
   repeated trials and comparisons of scores, recommendations and fit counts.
@@ -230,6 +230,8 @@ the engine, not scheduled)
   production profiles in the repository, and no runtime logs, datasets, SQL
   text or credentials. Run `scripts/check_documentation_privacy.py` (with the
   local private blocklist) before each commit.
+- When changing a dependency of an extracted production method, inspect and
+  update historical AST-based test execution namespaces as necessary.
 - Swedish texts (`sv.po`, the Swedish user guide) use a comma or a dash
   instead of a semicolon (299m). The one exception is the list of alphas in
   the Dark Numbers calculation table (299f2), where the comma is the decimal

@@ -1,3 +1,10 @@
+## Revision 302q - Retry grid fitting on explicit allocation failures (2026-12-02)
+
+- Retry actual grid fitting with fresh search objects and progressively fewer workers on explicit memory-allocation failures only. Leave unrelated errors and ambiguous worker termination to existing error handling.
+- Log retries, clear the stale timed final-fit estimate and omit recovered searches from historical timing calibration.
+- Extend the shared effective-memory guard to ordinary CV and the application's direct, regression and experimental fallback Dark Numbers worker allocation. Retain all statistical folds, repeats and task definitions.
+- Add regression coverage for bounded retries, error propagation, fresh searches, memory pressure and timing calibration, and document the outstanding worker-lifecycle work.
+
 ## Revision 302p - Effective memory detection and shared pressure guard (2026-12-02)
 
 - Measure host and visible Linux cgroup v1/v2 memory capacity and headroom, including ancestor limits; retain host-only detection on Windows.

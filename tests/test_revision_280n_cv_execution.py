@@ -90,3 +90,15 @@ def test_real_cv_execution_error_propagates(monkeypatch):
     context.execute_n_job.side_effect = ValueError('CV failed')
     with pytest.raises(ValueError, match='CV failed'):
         execution.execute_cross_validation(context, pipeline, dh, [1, 2], alg, scorer, {})
+
+
+def test_cv_memory_guard_preserves_folds_and_reduces_workers(monkeypatch):
+    import JBGResourceMonitor157 as policy
+    context, dh, pipeline, scorer, alg, logger, *_ = make_case(monkeypatch, None)
+    monkeypatch.setattr(policy, 'memory_capacity', lambda: dict(
+        effective_available=2**28, effective_total=4 * 2**30))
+    folds = [1, 2, 3]
+    execution.execute_cross_validation(context, pipeline, dh, folds, alg, scorer, {})
+    assert context.execute_n_job.call_args.kwargs['cv'] is folds
+    assert context.execute_n_job.call_args.kwargs['n_jobs_desired'] == 1
+    assert 'memory guard' in logger.print_warning.call_args.args[0]

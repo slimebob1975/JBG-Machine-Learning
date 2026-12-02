@@ -7,7 +7,7 @@ import re
 from joblib import Parallel, delayed, parallel_backend, __version__ as joblib_version
 from joblib.externals.loky.process_executor import BrokenProcessPool, TerminatedWorkerError
 from threadpoolctl import threadpool_limits
-from JBGResourceMonitor157 import effective_cpu_count, resolve_parallel_workers
+from JBGResourceMonitor157 import effective_cpu_count, resolve_parallel_workers, safe_grid_workers
 
 
 MAX_FALLBACK_WORKERS = 8
@@ -30,7 +30,8 @@ def resolve_fallback_workers(estimator, requested, fit_count):
         if getattr(component, "CHECKPOINT_DIR", None) or any(part in module or part in name for part in
                ("torch", "skorch", "keras", "tensorflow", "jax", "flax")):
             return 1, "framework/checkpoint estimator kept sequential"
-    return workers, "bounded independent fit processes"
+    workers, note = safe_grid_workers(workers, operation="Dark Numbers fallback")
+    return workers, note or "bounded independent fit processes"
 
 
 def _evaluate_indexed(index, task):
@@ -47,6 +48,9 @@ def run_isolated_tasks(tasks, n_jobs, progress=None, logger=None, workers_change
     """
     completed = {}
     workers = max(1, n_jobs) if _HAS_STREAMING else 1
+    workers, note = safe_grid_workers(workers, operation="Dark Numbers fallback")
+    if note and logger is not None:
+        logger.print_warning(note)
     if workers_changed is not None:
         workers_changed(workers)
 
