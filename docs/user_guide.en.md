@@ -359,10 +359,14 @@ the run's log.
 
 **Cancel the run** asks the run to stop: it stops after the step it is
 working on, such as the algorithm combination being tried. A long step can
-take a while. Once you have cancelled, **Stop now** ends the run at once; the
-step in progress is lost, which does not matter for a cancelled run. If the
-program on the server is stopped or ends unexpectedly, its runs are marked
-interrupted: at once when the server notices, otherwise after five minutes.
+take a while. Once you have cancelled, **Stop now** attempts to end the run
+and its observed helper processes. The step in progress is lost. If known
+processes cannot be ended, cleanup remains incomplete and the dispatcher
+keeps their slot occupied. If the run's worker ends unexpectedly, the server
+attempts to clean up its observed helpers and marks the run interrupted,
+otherwise the heartbeat timeout marks a stale run interrupted after five
+minutes. Restarting the web server itself does not intentionally stop a
+running worker.
 
 If the configuration also predicts rows without a class but the training
 dataset has no such rows, the run only trains and skips the prediction; the

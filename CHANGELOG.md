@@ -1,3 +1,10 @@
+## Revision 302r - Track owned worker descendants and recover local resources (2026-12-02)
+
+- Track live descendants by process identity during local dispatcher polling and clean observed helpers after root exit, including crash, cancellation and completion.
+- Retain the dispatch slot when known cleanup is incomplete; retry incomplete cleanup on subsequent polls. Do not reap the root through psutil and lose its subprocess exit code.
+- Restrict local Stop now discovery after a server restart to the exact run and claimed worker ID. Preserve the existing detached-worker restart contract.
+- Document best-effort observation limits and test real subprocess trees, unrelated-process isolation, PID reuse and incomplete cleanup.
+
 ## Revision 302q - Retry grid fitting on explicit allocation failures (2026-12-02)
 
 - Retry actual grid fitting with fresh search objects and progressively fewer workers on explicit memory-allocation failures only. Leave unrelated errors and ambiguous worker termination to existing error handling.

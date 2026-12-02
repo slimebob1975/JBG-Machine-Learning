@@ -29,6 +29,7 @@ from typing import Callable
 from JBGApplicationContracts import DataSourceKind, RunReference, RunStatus
 from JBGRunJobStore import RunJobStore
 from JBGRunWorker import EXIT_FINISHED, EXIT_NO_CREDENTIALS, EXIT_NOT_CLAIMED
+from JBGWorkerLifecycle import OwnedWorkerTree, matching_workers
 
 SRC = Path(__file__).resolve().parent
 
@@ -88,7 +89,10 @@ class RunDispatcher:
         self._stale_after = stale_after
         self._python = python
         self._launcher = launcher or subprocess.Popen
-        self._processes: dict[str, tuple[object, object]] = {}   # run key -> (process, log)
+        self._processes: dict[str, tuple[object, object, str]] = {}
+        self._worker_trees: dict[str, OwnedWorkerTree] = {}
+        # Trees discovered during an incomplete Stop now after a restart.
+        self._external_stops: dict[str, tuple[str, list[OwnedWorkerTree]]] = {}
         self._lock = threading.RLock()
         self._wake = threading.Event()
         self._stop = threading.Event()
@@ -102,15 +106,17 @@ class RunDispatcher:
         """Run one dispatch round; returns the jobs for which workers were started."""
         with self._lock:
             self._reap()
+            self._reap_external_stops()
             self._store.mark_stale_interrupted(self._stale_after)
             self._requeue_signed_in()
-            busy = {record.run.key for record in self._store.running()} | set(self._processes)
+            busy = ({record.run.key for record in self._store.running()}
+                    | set(self._processes) | set(self._external_stops))
             capacity = self._max_workers - len(busy)
             started = []
             for record in self._store.pending(limit=max(capacity, 0) + len(self._processes) + 5):
                 if capacity <= 0:
                     break
-                if record.run.key in self._processes:
+                if record.run.key in self._processes or record.run.key in self._external_stops:
                     continue                      # started, not yet claimed
                 credentials = None
                 if record.source is DataSourceKind.SQL:
@@ -166,6 +172,7 @@ class RunDispatcher:
             log.close()
             self._store.fail_unstarted(run, "WorkerStartFailed")
             return
+        self._worker_trees[run.key] = OwnedWorkerTree.from_pid(getattr(process, "pid", None))
         line = ""
         if credentials is not None:
             line = json.dumps({"windows": credentials.windows, "username": credentials.username,
@@ -179,9 +186,18 @@ class RunDispatcher:
 
     def _reap(self) -> None:
         for key, (process, log, worker_id) in list(self._processes.items()):
+            tree = self._worker_trees[key]
+            tree.observe()
             code = process.poll()
             if code is None:
                 continue
+            remaining = tree.cleanup()
+            if remaining:
+                # Hold the dispatch slot until known descendants are gone.
+                print(f"[JBGRunDispatcher] worker cleanup incomplete: {remaining} process(es)",
+                      file=sys.stderr)
+                continue
+            del self._worker_trees[key]
             del self._processes[key]
             log.close()
             run = RunReference(key)
@@ -233,6 +249,8 @@ class RunDispatcher:
             for _, log, _ in self._processes.values():
                 log.close()
             self._processes.clear()
+            self._worker_trees.clear()
+            self._external_stops.clear()
 
     def stop_run(self, run: RunReference) -> bool:
         """299g: "Stop now": end the run's worker process with its child
@@ -240,66 +258,73 @@ class RunDispatcher:
         session, found by its command line), then record the run as
         cancelled. True if the run was running and is now cancelled."""
         with self._lock:
+            record = self._store.get(run)
+            if record.status is not RunStatus.RUNNING:
+                return False
             entry = self._processes.get(run.key)
-            if entry is not None:
-                _end_process(entry[0])
+            remaining = 0
+            if entry is not None and entry[2] == record.worker_id:
+                process = entry[0]
+                tree = self._worker_trees[run.key]
+                if tree.root is not None:
+                    remaining = tree.cleanup(include_root=True)
+                else:
+                    # No verified psutil identity: use the original Popen
+                    # handle (also supports dependency-light test doubles).
+                    kill = getattr(process, "kill", None)
+                    try:
+                        if process.poll() is None and callable(kill):
+                            kill()
+                        wait = getattr(process, "wait", None)
+                        if callable(wait):
+                            wait(timeout=5)
+                    except (OSError, subprocess.TimeoutExpired):
+                        pass
+                    remaining = int(process.poll() is None)
             else:
-                for pid in _worker_pids(run.key):
-                    _end_pid(pid)
+                previous = self._external_stops.get(run.key)
+                if previous is not None:
+                    # Do not discard still-owned identities even if the root
+                    # has vanished since a previous incomplete Stop now.
+                    if previous[0] != record.worker_id:
+                        return False
+                    trees = previous[1]
+                else:
+                    trees = [OwnedWorkerTree(root) for root in
+                             matching_workers(run.key, record.worker_id)]
+                remaining = sum(tree.cleanup(include_root=True) for tree in trees)
+                if remaining:
+                    self._external_stops[run.key] = (record.worker_id, trees)
+                else:
+                    self._external_stops.pop(run.key, None)
+            if remaining:
+                print(f"[JBGRunDispatcher] stop cleanup incomplete: {remaining} process(es)",
+                      file=sys.stderr)
+                return False
             stopped = self._store.stop(run)
             self._reap()                          # releases the log file at once
         return stopped
 
+    def _reap_external_stops(self) -> None:
+        """Retry incomplete local restart-worker cleanup without a new PID scan."""
+        for key, (worker_id, trees) in list(self._external_stops.items()):
+            remaining = sum(tree.cleanup(include_root=True) for tree in trees)
+            if remaining:
+                print(f"[JBGRunDispatcher] stop cleanup incomplete: {remaining} process(es)",
+                      file=sys.stderr)
+                continue
+            run = RunReference(key)
+            record = self._store.get(run)
+            if record.status is RunStatus.RUNNING and record.worker_id == worker_id:
+                self._store.stop(run)
+            del self._external_stops[key]
+
     def active_runs(self) -> tuple[RunReference, ...]:
         with self._lock:
-            return tuple(RunReference(key) for key in self._processes)
+            return tuple(RunReference(key) for key in dict.fromkeys(
+                [*self._processes, *self._external_stops]))
 
 
-# --- 299g: ending a worker process --------------------------------------------------------
-
-def _end_pid(pid: int) -> None:
-    """End a process and its children (joblib workers), children first."""
-    try:
-        import psutil
-        parent = psutil.Process(pid)
-        family = parent.children(recursive=True) + [parent]
-    except Exception:
-        return                                     # already gone
-    for process in family:
-        try:
-            process.kill()
-        except Exception:
-            pass
-    try:
-        psutil.wait_procs(family, timeout=5)
-    except Exception:
-        pass
-
-
-def _end_process(process) -> None:
-    pid = getattr(process, "pid", None)
-    if isinstance(pid, int):
-        _end_pid(pid)
-    else:
-        kill = getattr(process, "kill", None)       # e.g. a test double
-        if callable(kill):
-            kill()
-
-
-def _worker_pids(run_key: str) -> list:
-    """Worker processes of ``run_key`` on this computer (local mode)."""
-    try:
-        import psutil
-    except ImportError:
-        return []
-    found = []
-    for process in psutil.process_iter(["pid", "cmdline"]):
-        try:
-            line = process.info.get("cmdline") or []
-        except Exception:
-            continue
-        if "JBGRunWorker" in line and "--run" in line:
-            at = line.index("--run")
-            if at + 1 < len(line) and line[at + 1] == run_key:
-                found.append(process.info["pid"])
-    return found
+# Local discovery retained as a diagnostic helper for tests and callers.
+def _worker_pids(run_key: str, worker_id: str) -> list[int]:
+    return [process.pid for process in matching_workers(run_key, worker_id)]

@@ -55,7 +55,7 @@ independent unrestricted pools. Resource settings remain installation-owned.
 Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
 `docs/resource_audit_302n.md`, `docs/resource_audit_302o.md`,
 `docs/resource_audit_302p.md`, `docs/resource_audit_302q.md`,
-`scripts/audit_resources.py` and CHANGELOG.
+`docs/resource_audit_302r.md`, `scripts/audit_resources.py` and CHANGELOG.
 
 - [ ] Evaluate explicit estimator jobs and framework-owned pools; coordinate
   native threads and outer workers, including the thread-local OpenMP caveat.
@@ -70,7 +70,11 @@ Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
   investigate avoidable data duplication and guard rechecks at fit boundaries.
 - [ ] Investigate ambiguous worker termination using evidence of OOM versus
   native crashes, before extending the narrow grid memory-retry policy.
-- [ ] Verify cleanup after completion, cancellation, failure and restart.
+- [ ] Validate observed-descendant cleanup on Windows and actual Azure, including
+  forced stop, failed termination and worker crashes. Investigate OS-level
+  containment for descendants never observed, crashes during server downtime,
+  host-aware worker ownership, and process-tree cleanup outside the dispatcher.
+  Test OS-reported memory recovery rather than assuming it from process exit.
 - [ ] Calibrate workload and cost estimates with representative large datasets,
   repeated trials and comparisons of scores, recommendations and fit counts.
 - [ ] Assess shared CPU/memory budgeting if concurrent runs are enabled.

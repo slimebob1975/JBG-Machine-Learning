@@ -364,11 +364,14 @@ logg** visar körningens logg.
 
 **Avbryt körningen** ber körningen att stanna: den stannar efter steget den
 arbetar med, till exempel algoritmkombinationen som prövas. Ett långt steg
-kan ta en stund. När du har avbrutit avslutar **Stoppa nu** körningen direkt.
-Steget som pågår går förlorat, vilket inte spelar någon roll för en avbruten
-körning. Om programmet på servern stoppas eller avslutas oväntat markeras
-dess körningar som avbrutna: direkt när servern märker det, annars efter fem
-minuter.
+kan ta en stund. När du har avbrutit försöker **Stoppa nu** avsluta körningen
+och dess observerade hjälpprocesser. Steget som pågår går förlorat. Om kända
+processer inte kan avslutas behåller servern körplatsen tills de har städats
+bort. Om körningens arbetsprocess avslutas oväntat försöker servern städa
+bort observerade hjälpprocesser och markerar körningen som avbruten. Om
+servern inte upptäcker att processen avslutats markeras körningen som
+avbruten efter fem minuter utan livstecken. En omstart av webbservern i sig
+avslutar inte avsiktligt en pågående arbetsprocess.
 
 Om konfigurationen också predikterar rader utan klass men träningsdatasetet
 saknar sådana rader, tränar körningen bara och hoppar över prediktionen.

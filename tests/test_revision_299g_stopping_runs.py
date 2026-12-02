@@ -123,13 +123,14 @@ def test_stop_now_ends_the_worker_and_cancels_the_run(store, tmp_path):
 def test_stop_now_finds_a_worker_left_by_an_earlier_server(store, tmp_path):
     run = store.create("owner", DataSourceKind.CSV, SPEC)
     store.claim(run, "pid1-1")                                    # an earlier server's worker
-    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)",
-                                "JBGRunWorker", "--run", run.key])
+    (tmp_path / "JBGRunWorker.py").write_text("import time; time.sleep(60)\n", encoding="utf-8")
+    process = subprocess.Popen([sys.executable, "-m", "JBGRunWorker", "--run", run.key,
+                                "--worker-id", "pid1-1"], cwd=tmp_path)
     try:
         deadline = time.time() + 10
-        while process.pid not in _worker_pids(run.key) and time.time() < deadline:
+        while process.pid not in _worker_pids(run.key, "pid1-1") and time.time() < deadline:
             time.sleep(0.1)
-        assert _worker_pids(run.key) == [process.pid]
+        assert _worker_pids(run.key, "pid1-1") == [process.pid]
         dispatcher = _dispatcher(store, tmp_path, FakeLauncher())
         assert dispatcher.stop_run(run) is True
         assert process.wait(timeout=10) is not None
