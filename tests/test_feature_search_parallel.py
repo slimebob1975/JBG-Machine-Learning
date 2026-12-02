@@ -94,3 +94,17 @@ class ParallelWorkerFailureRegressionTests(unittest.TestCase):
         self.assertEqual(failed_events[0]['error_type'], 'RuntimeError')
         self.assertFalse(any(event['event'] == 'parallel_batch_completed' for event in events))
         self.assertEqual(executor.submit.call_count, 2)
+
+
+def test_feature_pool_rechecks_cpu_limit_without_mutating_options(monkeypatch):
+    from JBGFeatureSearch import Search
+    from unittest.mock import Mock
+    X = pd.DataFrame({'a': range(12), 'b': range(12)})
+    y = pd.Series(['yes', 'no'] * 6)
+    options = SearchOptions(inner_folds=2, outer_folds=2, parallel_workers=4)
+    search = Search(X, y, 'yes', options, {}, 'test', lambda row: None)
+    monkeypatch.setenv('DEFAULT_N_JOBS_DESIRED', '1')
+    search._run_impl = Mock(return_value='done')
+    assert search.run() == 'done'
+    assert search.parallel_workers == 1
+    assert search.options.parallel_workers == 4

@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def environment():
-    import joblib
+    sys.path.insert(0, str(ROOT / 'src'))
+    from JBGResourceMonitor157 import cpu_capacity, resolve_parallel_workers
     from importlib.metadata import version, PackageNotFoundError
     versions = {}
     for name in ('numpy', 'scipy', 'scikit-learn', 'joblib', 'psutil', 'imbalanced-learn', 'threadpoolctl'):
@@ -22,13 +23,9 @@ def environment():
             versions[name] = version(name)
         except PackageNotFoundError:
             versions[name] = None
-    try:
-        affinity = len(psutil.Process().cpu_affinity())
-    except (AttributeError, psutil.Error, NotImplementedError):
-        affinity = None
     memory = psutil.virtual_memory()
-    return dict(logical_cpus=psutil.cpu_count(), affinity_cpus=affinity,
-                joblib_cpus=joblib.cpu_count(), total_memory_mib=round(memory.total / 2**20),
+    return dict(**cpu_capacity(), effective_worker_cap=resolve_parallel_workers(),
+                total_memory_mib=round(memory.total / 2**20),
                 available_memory_mib=round(memory.available / 2**20),
                 worker_cap=os.getenv('DEFAULT_N_JOBS_DESIRED', '-1'),
                 native_thread_environment={k: os.getenv(k) for k in (

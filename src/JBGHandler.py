@@ -3,7 +3,6 @@ from pathlib import Path
 
 import math
 import time
-import psutil
 import traceback
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -79,7 +78,9 @@ from JBGTrainingTiming import (
 from JBGNystroemRuntime import prepare_runtime_cv, build_runtime_rows, format_runtime_summary
 from JBGFinalSearch import include_extra_trees_baseline, final_search_summary
 from JBGLogPrivacy import sensitive_log_data_enabled
-from JBGResourceMonitor157 import safe_grid_workers, training_heartbeat
+from JBGResourceMonitor157 import (safe_grid_workers, training_heartbeat,
+                                   effective_cpu_count, resolve_parallel_workers,
+                                   configured_worker_cap)
 from JBGSampling import categorical_feature_indices, validate_categorical_oversampling
 from sklearn.base import clone
 from joblib import cpu_count, Parallel, delayed, parallel
@@ -115,7 +116,7 @@ class JBGHandler:
     STANDARD_DESIRED_N_JOBS: int = field(init=False)
 
     def __post_init__(self):
-        self.STANDARD_DESIRED_N_JOBS = int(os.environ.get("DEFAULT_N_JOBS_DESIRED", "-1"))
+        self.STANDARD_DESIRED_N_JOBS = configured_worker_cap()
    
     # This is defined this way so that VS code can find the different methods
     def add_handler(self, name: str) -> Union[DatasetHandler, ModelHandler, PredictionsHandler]:
@@ -286,7 +287,9 @@ class DatasetHandler:
 
         try:
             # Parallelize over columns (use threads here since we do not want to pickle this environment)
-            results = Parallel(n_jobs=self.handler.STANDARD_DESIRED_N_JOBS, backend="threading")(
+            results = Parallel(n_jobs=resolve_parallel_workers(
+                number_data_columns, configured_cap=self.handler.STANDARD_DESIRED_N_JOBS or 0
+            ), backend="threading")(
                 delayed(self.validate_column)(key, column)
                 for key, column in dataset.items()
                 if key != class_column
@@ -1125,7 +1128,7 @@ class ModelHandler:
             total_jobs = n_param_combos * n_splits
 
             # Limit jobs to CPU cores
-            max_cores = psutil.cpu_count(logical=True)
+            max_cores = effective_cpu_count()
             # Resolve -1 as all available cores before applying the memory guard.
             # min(..., -1) accidentally forced every GridSearchCV to one worker.
             n_jobs_desired = self._resolve_n_jobs(total_jobs, max_cores)
@@ -1441,18 +1444,10 @@ class ModelHandler:
         
     def _resolve_n_jobs(self, n_jobs_desired, max_cores: int) -> int:
         """Resolve requested worker count while treating negative configured values as unlimited."""
-        max_cores = max(1, max_cores or 1)
-        configured_cap = self.handler.STANDARD_DESIRED_N_JOBS
-
-        if n_jobs_desired is None or n_jobs_desired < 0:
-            n_jobs = max_cores
-        else:
-            n_jobs = max(1, min(n_jobs_desired, max_cores))
-
-        if configured_cap is not None and configured_cap > 0:
-            n_jobs = min(n_jobs, configured_cap)
-
-        return max(1, n_jobs)
+        return resolve_parallel_workers(
+            n_jobs_desired, max_cores=max_cores or 1,
+            configured_cap=self.handler.STANDARD_DESIRED_N_JOBS or 0,
+        )
 
     @staticmethod
     def _add_parallel_execution_note(ex: Exception, func, n_jobs: int, backend: str) -> None:
@@ -1473,7 +1468,7 @@ class ModelHandler:
         original traceback. A negative global worker setting means "no additional cap".
         """
 
-        max_cores = psutil.cpu_count(logical=True) or 1
+        max_cores = effective_cpu_count()
         n_jobs = self._resolve_n_jobs(n_jobs_desired, max_cores)
 
         while True:
@@ -2990,16 +2985,11 @@ class PredictionsHandler:
             n_repeats = int(getattr(getattr(self.handler.config, "mode", None),
                                     "dark_number_flip_repeats",
                                     DarkNumberCalculator.FLIP_TEST_REPEATS))     # 300n
-            # Apply the same negative-cap semantics as the shared CV executor.
-            # A configured -1 means unlimited up to the logical CPU count.
-            # PredictionsHandler does not implement ModelHandler._resolve_n_jobs.
-            # Resolve the global cap here without a cross-class method call.
-            available_cores = max(1, psutil.cpu_count(logical=True) or 1)
-            configured_cap = self.handler.STANDARD_DESIRED_N_JOBS
-            total_jobs = min(n_splits * n_repeats, available_cores)
-            if configured_cap is not None and configured_cap > 0:
-                total_jobs = min(total_jobs, configured_cap)
-            total_jobs = max(1, total_jobs)
+            # CPU allocation changes concurrency only, never the statistical folds.
+            total_jobs = resolve_parallel_workers(
+                n_splits * n_repeats,
+                configured_cap=self.handler.STANDARD_DESIRED_N_JOBS or 0,
+            )
             if DARK_NUMBER_DEBUG_LOGGING:
                 self.handler.logger.print_info(
                     f"[DEBUG] Setting n_splits: {n_splits} and n_repeats: {n_repeats} for corr_estimator"

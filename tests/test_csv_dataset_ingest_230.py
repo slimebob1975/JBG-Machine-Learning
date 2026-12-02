@@ -14,6 +14,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 from JBGPredictionKeys import prediction_key
+from JBGResourceMonitor157 import resolve_parallel_workers
 
 
 def production_methods():
@@ -34,6 +35,7 @@ def production_methods():
             nodes.append(node)
     namespace = {'np': np, 'pd': pd, 'Parallel': Parallel, 'delayed': delayed,
                  'prediction_key': prediction_key, 'DatasetException': ValueError,
+                 'resolve_parallel_workers': resolve_parallel_workers,
                  'Helpers': SimpleNamespace(
                      clean_list=lambda values: list(dict.fromkeys(v for v in values if v is not None and str(v).strip())),
                      bytes_to_suffix=lambda size: str(size),

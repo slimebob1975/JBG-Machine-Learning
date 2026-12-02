@@ -39,14 +39,45 @@ decision.
 
 - [ ] Modernize and execute SQL/CSV web GUI acceptance protocols during
   Azure acceptance, rather than before deployment.
-- [ ] Continue adaptive resource management before Azure: effective CPU caps,
-  feature pool reuse, container memory limits, grid fit retries and worker
-  lifecycle. Compare controlled fit telemetry with the 302l baseline. See
-  `docs/resource_audit_302l.md` and `docs/resource_audit_302m.md`.
+- [ ] Continue the adaptive resource management track below. Resolve basic
+  CPU, memory and recovery risks before Azure; advanced tuning can continue later.
 - [ ] Decide whether to retire the legacy Voilà interface before Azure.
 - [ ] Modernize README and establish a tested, tagged pre-Azure release.
 - [ ] Verify portable configurations against the actual Azure installation
   when available; local computational settings remain destination-owned.
+
+### Adaptive resource management and parallelism
+
+Objective (302l onwards): optimize wall time, CPU and memory on Windows and
+Linux/Azure while retaining modelling semantics, fixed validation partitions,
+fit accounting and reproducibility. Use a shared resource policy instead of
+independent unrestricted pools. Resource settings remain installation-owned.
+Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
+`docs/resource_audit_302n.md`, `scripts/audit_resources.py` and CHANGELOG.
+
+- [ ] Repeat the 302m fit-entry benchmark on Windows against the 302l baseline.
+  Include the actual JBG logistic estimator and check inherited jobs, OpenMP
+  limits and the unexpected 26-process linear search.
+- [ ] Evaluate explicit estimator jobs and framework-owned pools; coordinate
+  native threads and outer workers, including the thread-local OpenMP caveat.
+- [ ] Verify quota/affinity worker caps on actual Linux/Azure deployments.
+- [ ] Investigate reusable feature candidate pools, serialization overhead and
+  workload-dependent serial, process or thread execution.
+- [ ] Implement container-aware memory budgets and adaptive worker counts;
+  investigate avoidable dataset and intermediate-array duplication.
+- [ ] Retry actual grid fitting on classified resource failures, without
+  concealing estimator errors or changing statistical parameters.
+- [ ] Verify cleanup after completion, cancellation, failure and restart.
+- [ ] Calibrate workload and cost estimates with representative large datasets,
+  repeated trials and comparisons of scores, recommendations and fit counts.
+- [ ] Assess shared CPU/memory budgeting if concurrent runs are enabled.
+- [ ] Repeat comparative measurements on Azure. Confirm efficient resource
+  use and equivalent statistical outputs within appropriate tolerances.
+
+Completion criteria: predictable worker allocation, effective memory guard,
+reliable resource recovery, reproducible benchmarks and no statistical
+regressions. Retain the single-active-run default until shared budgets are
+validated. Do not select a universal backend from small synthetic tests alone.
 
 ### Pending decision
 

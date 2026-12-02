@@ -8,24 +8,57 @@ import threading
 import time
 
 import psutil
+from joblib import cpu_count
+
+
+def cpu_capacity():
+    """Best-effort logical, affinity and joblib quota-aware CPU counts.
+
+    Joblib accounts for supported Linux cgroups and LOKY_MAX_CPU_COUNT.
+    Its integer quota count rounds fractional CPUs up. This is a worker
+    ceiling, not a CPU reservation or an enforcement mechanism.
+    """
+    try:
+        logical = psutil.cpu_count(logical=True) or os.cpu_count() or 1
+    except (OSError, RuntimeError, psutil.Error):
+        logical = os.cpu_count() or 1
+    try:
+        affinity = len(psutil.Process().cpu_affinity()) or None
+    except (AttributeError, NotImplementedError, OSError, psutil.Error):
+        affinity = None
+    try:
+        joblib_cpus = max(1, int(cpu_count()))
+    except (OSError, RuntimeError, TypeError, ValueError):
+        joblib_cpus = None
+    effective = min(v for v in (logical, affinity, joblib_cpus) if v is not None)
+    return dict(logical_cpus=logical, affinity_cpus=affinity,
+                joblib_cpus=joblib_cpus, effective_cpus=max(1, effective))
+
+
+def effective_cpu_count():
+    return cpu_capacity()["effective_cpus"]
+
+
+def configured_worker_cap():
+    try:
+        return int(os.environ.get("DEFAULT_N_JOBS_DESIRED", "-1"))
+    except (TypeError, ValueError):
+        return -1
 
 
 def resolve_parallel_workers(requested=None, *, max_cores=None, configured_cap=None):
     """Resolve JBG's shared CPU-cap semantics without starting any work.
 
     ``requested`` follows the ordinary executor convention: ``None`` or a negative
-    value means all logical cores, while a positive value is bounded by both the
+    value means all effective logical cores, while a positive value is bounded by both the
     machine and the optional global ``DEFAULT_N_JOBS_DESIRED`` cap.
     """
     if max_cores is None:
-        max_cores = psutil.cpu_count(logical=True) or os.cpu_count() or 1
+        max_cores = effective_cpu_count()
     max_cores = max(1, int(max_cores or 1))
 
     if configured_cap is None:
-        try:
-            configured_cap = int(os.environ.get("DEFAULT_N_JOBS_DESIRED", "-1"))
-        except (TypeError, ValueError):
-            configured_cap = -1
+        configured_cap = configured_worker_cap()
 
     if requested is None or int(requested) < 0:
         workers = max_cores

@@ -14,7 +14,8 @@ def _worker_resolver():
     for node in ast.walk(TREE):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "_resolve_n_jobs":
             module = ast.Module(body=[node], type_ignores=[])
-            scope = {}
+            from JBGResourceMonitor157 import resolve_parallel_workers
+            scope = {"resolve_parallel_workers": resolve_parallel_workers}
             exec(compile(module, str(SOURCE), "exec"), scope)
             return scope[node.name]
     raise AssertionError("_resolve_n_jobs not found")
@@ -42,7 +43,8 @@ class Parallelism157aTests(unittest.TestCase):
     def test_both_problematic_paths_use_resolver(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("n_jobs_desired = self._resolve_n_jobs(total_jobs, max_cores)", source)
-        self.assertIn("available_cores = max(1, psutil.cpu_count(logical=True) or 1)", source)
+        self.assertIn("max_cores = effective_cpu_count()", source)
+        self.assertIn("total_jobs = resolve_parallel_workers(", source)
         self.assertNotIn("min(total_jobs, max_cores, self.handler.STANDARD_DESIRED_N_JOBS)", source)
 
 

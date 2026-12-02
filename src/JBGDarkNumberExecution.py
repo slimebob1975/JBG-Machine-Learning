@@ -4,9 +4,10 @@ from time import perf_counter
 from inspect import signature
 import re
 
-from joblib import Parallel, cpu_count, delayed, parallel_backend, __version__ as joblib_version
+from joblib import Parallel, delayed, parallel_backend, __version__ as joblib_version
 from joblib.externals.loky.process_executor import BrokenProcessPool, TerminatedWorkerError
 from threadpoolctl import threadpool_limits
+from JBGResourceMonitor157 import effective_cpu_count, resolve_parallel_workers
 
 
 MAX_FALLBACK_WORKERS = 8
@@ -17,8 +18,8 @@ _HAS_STREAMING = "return_as" in signature(Parallel).parameters
 
 def resolve_fallback_workers(estimator, requested, fit_count):
     """Respect CPU/global caps; keep framework/checkpoint estimators sequential."""
-    requested = cpu_count() if requested is None or requested < 0 else max(1, requested)
-    workers = max(1, min(requested, cpu_count(), MAX_FALLBACK_WORKERS, fit_count))
+    workers = min(resolve_parallel_workers(requested, max_cores=effective_cpu_count()),
+                  MAX_FALLBACK_WORKERS, max(1, fit_count))
     if not _HAS_STREAMING:
         return 1, "installed joblib has no streaming results; sequential fit progress"
     params = estimator.get_params(deep=True)

@@ -65,14 +65,15 @@ def fail_fit():
     (24, 24, 2, 2), (1, 24, 24, 1), (None, 24, 24, 8),
 ])
 def test_worker_resolution_respects_cpu_config_fit_and_fallback_caps(monkeypatch, requested, cpus, fits, expected):
-    monkeypatch.setattr(execution, "cpu_count", lambda: cpus)
+    monkeypatch.setenv("DEFAULT_N_JOBS_DESIRED", "-1")
+    monkeypatch.setattr(execution, "effective_cpu_count", lambda: cpus)
     assert execution.resolve_fallback_workers(LogisticRegression(), requested, fits)[0] == expected
 
 
 def test_framework_model_remains_sequential(monkeypatch):
     class TorchCheckpointClassifier(BaseEstimator):
         pass
-    monkeypatch.setattr(execution, "cpu_count", lambda: 24)
+    monkeypatch.setattr(execution, "effective_cpu_count", lambda: 24)
     pipeline = Pipeline([("model", TorchCheckpointClassifier())])
     workers, reason = execution.resolve_fallback_workers(pipeline, -1, 24)
     assert workers == 1
@@ -82,7 +83,7 @@ def test_framework_model_remains_sequential(monkeypatch):
 def test_existing_checkpoint_classifier_remains_sequential(monkeypatch):
     class NNClassifier3PL(BaseEstimator):
         CHECKPOINT_DIR = 'nn_checkpoints'
-    monkeypatch.setattr(execution, "cpu_count", lambda: 24)
+    monkeypatch.setattr(execution, "effective_cpu_count", lambda: 24)
     assert execution.resolve_fallback_workers(NNClassifier3PL(), -1, 24)[0] == 1
 
 
@@ -299,3 +300,9 @@ def test_invalid_work_is_rejected_before_starting_progress(kwargs):
             LogisticRegression(), np.ones((100, 2)), np.array([0, 1] * 50), logger=logger, **args,
         )
     assert logger.starts == []
+
+
+def test_fallback_obeys_environment_cap_even_with_explicit_request(monkeypatch):
+    monkeypatch.setattr(execution, 'effective_cpu_count', lambda: 24)
+    monkeypatch.setenv('DEFAULT_N_JOBS_DESIRED', '2')
+    assert execution.resolve_fallback_workers(LogisticRegression(), 8, 16)[0] == 2

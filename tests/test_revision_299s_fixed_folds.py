@@ -28,7 +28,7 @@ def test_c_is_the_same_whatever_the_cpu_count(monkeypatch, cores):
     import JBGHandler
     import test_dark_number_dense_input as dense
     monkeypatch.setattr(JBGHandler, "cpu_count", lambda: cores, raising=False)
-    monkeypatch.setattr(JBGHandler.psutil, "cpu_count", lambda logical=True: cores)
+    monkeypatch.setattr(JBGHandler, "effective_cpu_count", lambda: cores)
     X, y = dense.dataset()
     models = dense.fitted_models(X, y)
     handler = dense.handler()

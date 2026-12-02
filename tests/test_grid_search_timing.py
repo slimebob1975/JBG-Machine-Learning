@@ -122,7 +122,7 @@ def test_cv_pool_never_exceeds_fold_tasks(configured_cap, cores, folds, expected
     def cv_operation(*args, n_jobs, **kwargs):
         observed.append(n_jobs)
         return {'test_score': np.ones(folds), 'fit_time': np.ones(folds), 'score_time': np.zeros(folds)}
-    monkeypatch.setattr(handler_module.psutil, 'cpu_count', lambda logical=True: cores)
+    monkeypatch.setattr(handler_module, 'effective_cpu_count', lambda: cores)
     monkeypatch.setattr(cv_module, 'cross_validate', cv_operation)   # 301m: where it is called
     X = pd.DataFrame(np.ones((40, 2)))
     actual = handler.get_cross_val_score(
@@ -142,7 +142,7 @@ def test_cv_resource_retry_reduces_bounded_pool_and_records_success(monkeypatch)
         if len(observed) == 1:
             raise MemoryError('worker pressure')
         return {'test_score': np.ones(10), 'fit_time': np.ones(10), 'score_time': np.zeros(10)}
-    monkeypatch.setattr(handler_module.psutil, 'cpu_count', lambda logical=True: 24)
+    monkeypatch.setattr(handler_module, 'effective_cpu_count', lambda: 24)
     monkeypatch.setattr(cv_module, 'cross_validate', cv_operation)   # 301m: where it is called
     handler.get_cross_val_score(
         LogisticRegression(), SimpleNamespace(X_train=pd.DataFrame(np.ones((40, 2))),
@@ -156,7 +156,7 @@ def test_cv_resource_retry_reduces_bounded_pool_and_records_success(monkeypatch)
 
 def test_unlimited_non_cv_work_still_uses_available_cpu_cap(monkeypatch):
     handler, observed = make_handler(-1), []
-    monkeypatch.setattr(handler_module.psutil, 'cpu_count', lambda logical=True: 24)
+    monkeypatch.setattr(handler_module, 'effective_cpu_count', lambda: 24)
     def operation(n_jobs):
         observed.append(n_jobs)
         return 'ok'
@@ -191,7 +191,7 @@ def test_missing_current_measurement_cannot_reuse_previous_candidate():
 
 def test_actual_worker_retry_count_is_recorded(monkeypatch):
     handler = make_handler(4)
-    monkeypatch.setattr(handler_module.psutil, "cpu_count", lambda logical: 4)
+    monkeypatch.setattr(handler_module, "effective_cpu_count", lambda: 4)
     attempts = []
 
     def operation(*, n_jobs):

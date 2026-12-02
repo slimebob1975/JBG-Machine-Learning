@@ -12,7 +12,6 @@ import threading
 from numbers import Real
 from pathlib import Path
 import platform
-import psutil
 import re
 from time import perf_counter
 from uuid import uuid4
@@ -36,7 +35,8 @@ from sklearn.preprocessing import MaxAbsScaler, StandardScaler
 
 from Helpers import prepare_estimator_input
 from JBGCVReporting import partition_signature
-from JBGResourceMonitor157 import resolve_parallel_workers, safe_grid_workers
+from JBGResourceMonitor157 import (resolve_parallel_workers, safe_grid_workers,
+                                   cpu_capacity, configured_worker_cap)
 from JBGModelCompatibility import sql_type_family
 
 
@@ -64,22 +64,23 @@ def describe_feature_search_parallelism(max_evaluations, selected_workers, *, lo
                                         configured_cap=None):
     """Describe the already-selected worker count without changing runtime policy."""
     if logical_cpus is None:
-        logical_cpus = psutil.cpu_count(logical=True) or os.cpu_count() or 1
+        capacity = cpu_capacity()
+        logical_cpus = capacity["logical_cpus"]
+        effective_cpus = capacity["effective_cpus"]
+    else:
+        effective_cpus = max(1, int(logical_cpus or 1))
     logical_cpus = max(1, int(logical_cpus or 1))
 
     if configured_cap is None:
-        try:
-            configured_cap = int(os.environ.get("DEFAULT_N_JOBS_DESIRED", "-1"))
-        except (TypeError, ValueError):
-            configured_cap = -1
+        configured_cap = configured_worker_cap()
 
     candidate_budget = max(1, int(max_evaluations))
     selected_workers = max(1, int(selected_workers))
     global_cap = int(configured_cap) if int(configured_cap) > 0 else None
     pre_memory_cap = min(
         candidate_budget,
-        logical_cpus,
-        global_cap if global_cap is not None else logical_cpus,
+        effective_cpus,
+        global_cap if global_cap is not None else effective_cpus,
     )
     if selected_workers < pre_memory_cap:
         memory_guard = "triggered"
@@ -92,7 +93,7 @@ def describe_feature_search_parallelism(max_evaluations, selected_workers, *, lo
 
     return (
         f"Feature search parallelism: workers={selected_workers}, "
-        f"logical_cpus={logical_cpus}, "
+        f"logical_cpus={logical_cpus}, effective_cpus={effective_cpus}, "
         f"global_cap={global_cap if global_cap is not None else 'unlimited'}, "
         f"candidate_budget={candidate_budget}, pre_memory_cap={pre_memory_cap}, "
         f"memory_guard={memory_guard}"
@@ -613,6 +614,7 @@ class Search:
         self.fit_count = 0
         self.on_event = on_event
         self.executor = None
+        self.parallel_workers = options.parallel_workers
 
     def emit(self, event, **values):
         if self.on_event:
@@ -677,7 +679,7 @@ class Search:
         Batches never exceed worker count: on termination, at most one small
         batch of calculated but uncommitted scores can need recomputation.
         """
-        if self.options.parallel_workers == 1:
+        if self.parallel_workers == 1:
             return [self.evaluate(columns, stage) for columns, stage in requests]
         results = [None] * len(requests)
         pending = []
@@ -695,14 +697,14 @@ class Search:
             raise InvestigationPaused('Paused at parallel batch boundary')
         # A single persistent executor for the current batch. Never share sink,
         # progress callback, threads, lock or GUI state across processes.
-        for offset in range(0, len(pending), self.options.parallel_workers):
-            batch = pending[offset:offset + self.options.parallel_workers]
+        for offset in range(0, len(pending), self.parallel_workers):
+            batch = pending[offset:offset + self.parallel_workers]
             if self.pause_event is not None and self.pause_event.is_set():
                 raise InvestigationPaused('Paused at parallel batch boundary')
             # Bound the outstanding work to one batch. Checkpoint writes stay in
             # the parent process and take place before the next batch starts.
             self.emit('parallel_batch_started', batch_size=len(batch),
-                      parallel_workers=self.options.parallel_workers,
+                      parallel_workers=self.parallel_workers,
                       remaining=len(pending) - offset)
             futures = []
             try:
@@ -721,7 +723,7 @@ class Search:
                         if callable(add_note):
                             add_note(f'Feature search worker failure: scope={self.scope}, '
                                      f'batch_offset={offset}, columns={columns!r}, '
-                                     f'parallel_workers={self.options.parallel_workers}')
+                                     f'parallel_workers={self.parallel_workers}')
                         self.emit('parallel_batch_failed', batch_size=len(batch),
                                   candidate_columns=list(columns),
                                   error_type=type(ex).__name__, error=str(ex))
@@ -746,7 +748,7 @@ class Search:
                                       f'{len(columns)} columns, MCC={row["mean_mcc"]:.4f}')
                     results[index] = row
                 self.emit('parallel_batch_completed', batch_size=len(batch),
-                          committed=len(batch), parallel_workers=self.options.parallel_workers)
+                          committed=len(batch), parallel_workers=self.parallel_workers)
             except BaseException:
                 for future in futures:
                     future.cancel()
@@ -754,11 +756,17 @@ class Search:
         return results
 
     def run(self):
-        if self.options.parallel_workers == 1:
+        # Recheck at pool creation, including resumed investigations. Keep the
+        # original options and checkpoint fingerprint intact.
+        self.parallel_workers = resolve_parallel_workers(
+            min(self.options.parallel_workers, self.options.max_evaluations))
+        if os.name == "nt":
+            self.parallel_workers = min(self.parallel_workers, 61)
+        if self.parallel_workers == 1:
             return self._run_impl()
         # 'spawn' is safe from the Jupyter/Voilà background callback thread,
         # unlike forking an already multithreaded kernel.
-        with ProcessPoolExecutor(max_workers=self.options.parallel_workers,
+        with ProcessPoolExecutor(max_workers=self.parallel_workers,
                                  mp_context=get_context('spawn')) as self.executor:
             try:
                 return self._run_impl()

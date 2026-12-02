@@ -1184,7 +1184,7 @@ class TestModelHandler():
     def test_execute_n_job_preserves_typeerror_and_context(
         self, monkeypatch, default_model_handler
     ):
-        monkeypatch.setattr(handler_module.psutil, "cpu_count", lambda logical=True: 8)
+        monkeypatch.setattr(handler_module, "effective_cpu_count", lambda: 8)
         default_model_handler.handler.STANDARD_DESIRED_N_JOBS = -1
 
         def fail_with_typeerror(*, n_jobs):
@@ -1202,7 +1202,7 @@ class TestModelHandler():
     def test_execute_n_job_retries_resource_errors_with_fewer_workers(
         self, monkeypatch, default_model_handler
     ):
-        monkeypatch.setattr(handler_module.psutil, "cpu_count", lambda logical=True: 8)
+        monkeypatch.setattr(handler_module, "effective_cpu_count", lambda: 8)
         default_model_handler.handler.STANDARD_DESIRED_N_JOBS = -1
         attempts = []
 
@@ -1220,7 +1220,7 @@ class TestModelHandler():
     def test_execute_n_job_re_raises_original_pickling_error_at_one_worker(
         self, monkeypatch, default_model_handler
     ):
-        monkeypatch.setattr(handler_module.psutil, "cpu_count", lambda logical=True: 2)
+        monkeypatch.setattr(handler_module, "effective_cpu_count", lambda: 2)
         default_model_handler.handler.STANDARD_DESIRED_N_JOBS = -1
         attempts = []
 
@@ -1236,7 +1236,7 @@ class TestModelHandler():
     def test_execute_n_job_treats_negative_global_limit_as_unlimited(
         self, monkeypatch, default_model_handler
     ):
-        monkeypatch.setattr(handler_module.psutil, "cpu_count", lambda logical=True: 8)
+        monkeypatch.setattr(handler_module, "effective_cpu_count", lambda: 8)
         default_model_handler.handler.STANDARD_DESIRED_N_JOBS = -1
         observed = []
 
@@ -1254,7 +1254,7 @@ class TestModelHandler():
     def test_execute_n_job_honors_positive_global_worker_cap(
         self, monkeypatch, default_model_handler
     ):
-        monkeypatch.setattr(handler_module.psutil, "cpu_count", lambda logical=True: 8)
+        monkeypatch.setattr(handler_module, "effective_cpu_count", lambda: 8)
         default_model_handler.handler.STANDARD_DESIRED_N_JOBS = 2
 
         def record_workers(*, n_jobs):

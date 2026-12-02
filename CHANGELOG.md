@@ -1,3 +1,10 @@
+## Revision 302n - Effective CPU allocation and shared worker caps (2026-12-02)
+
+- Resolve worker ceilings from logical CPUs, affinity and Joblib's quota-aware CPU count, then apply the configured cap and task count.
+- Apply the shared policy to CV, grid search, dataset validation, feature investigation and Dark Numbers execution without changing statistical folds or repeats.
+- Recheck feature pool capacity at execution without rewriting saved checkpoint options. Expose effective CPU capacity in audit telemetry.
+- Expand the active BACKLOG into a resumable adaptive resource management track. Memory limits and resource-adaptive retries remain outstanding.
+
 ## Revision 302m - Bound implicit parallelism during independent fits (2026-12-02)
 
 - Give joblib an explicit serial default during ordinary CV and grid fitting,
