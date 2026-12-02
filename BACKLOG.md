@@ -37,9 +37,11 @@ decision.
 
 ### Now: pre-Azure stabilization
 
-- [ ] Modernize and execute SQL/CSV web GUI acceptance protocols (302l).
-- [ ] Establish resource utilization, parallelism and performance baselines;
-  fix confirmed operational issues before Azure (302m onwards).
+- [ ] Modernize and execute SQL/CSV web GUI acceptance protocols during
+  Azure acceptance, rather than before deployment.
+- [ ] Run the 302l resource benchmark locally and review the report, including
+  worker caps, memory, process and thread counts. Fix confirmed operational
+  issues before Azure (302m onwards). See `docs/resource_audit_302l.md`.
 - [ ] Decide whether to retire the legacy Voilà interface before Azure.
 - [ ] Modernize README and establish a tested, tagged pre-Azure release.
 - [ ] Verify portable configurations against the actual Azure installation

@@ -1,0 +1,234 @@
+#!/usr/bin/env python
+"""Synthetic, standalone resource benchmark. No project data or SQL access."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+import psutil
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def environment():
+    import joblib
+    from importlib.metadata import version, PackageNotFoundError
+    versions = {}
+    for name in ('numpy', 'scipy', 'scikit-learn', 'joblib', 'psutil', 'imbalanced-learn', 'threadpoolctl'):
+        try:
+            versions[name] = version(name)
+        except PackageNotFoundError:
+            versions[name] = None
+    try:
+        affinity = len(psutil.Process().cpu_affinity())
+    except (AttributeError, psutil.Error, NotImplementedError):
+        affinity = None
+    memory = psutil.virtual_memory()
+    return dict(logical_cpus=psutil.cpu_count(), affinity_cpus=affinity,
+                joblib_cpus=joblib.cpu_count(), total_memory_mib=round(memory.total / 2**20),
+                available_memory_mib=round(memory.available / 2**20),
+                worker_cap=os.getenv('DEFAULT_N_JOBS_DESIRED', '-1'),
+                native_thread_environment={k: os.getenv(k) for k in (
+                    'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'BLIS_NUM_THREADS',
+                    'NUMEXPR_NUM_THREADS')}, versions=versions)
+
+
+def workload(args):
+    sys.path.insert(0, str(ROOT / 'src'))
+    import numpy as np
+    from sklearn.datasets import make_classification
+    from threadpoolctl import threadpool_limits, threadpool_info
+    from JBGResourceMonitor157 import resolve_parallel_workers, safe_grid_workers
+    X, y = make_classification(n_samples=args.rows, n_features=16, n_informative=6,
+                               weights=[0.8, 0.2], random_state=42)
+    selected, guard = safe_grid_workers(resolve_parallel_workers(args.worker_count),
+                                        operation='Audit workload')
+    started = time.monotonic()
+    if args.case == 'feature':
+        import pandas as pd
+        from JBGFeatureSearch import SearchOptions, run_experiment
+        selected = min(selected, args.budget)
+        options = SearchOptions(trials=args.budget - 1, sizes=(4, 8, 12),
+                                inner_folds=3, outer_folds=2, top_sets=1,
+                                refine_rounds=0, max_evaluations=args.budget,
+                                parallel_workers=selected, max_iterations=300)
+        frame = pd.DataFrame(X, columns=[f'x{i}' for i in range(X.shape[1])])
+        labels = pd.Series(np.where(y == 1, 'positive', 'negative'))
+        with threadpool_limits(limits=1):
+            result = run_experiment(frame, labels, 'positive', args.case_dir / 'study',
+                                    options=options, progress=None)
+        metrics = dict(reported_fit_attempts=result['attempted_fits'],
+                       planned_fit_upper_bound=result['planned_fit_upper_bound'],
+                       evaluated_subsets=result['evaluated_subsets'],
+                       recommendation=result['recommendation']['selected_columns'],
+                       nested_validation=result['nested_validation'])
+    else:
+        from joblib import parallel_backend
+        from sklearn.kernel_approximation import Nystroem
+        from sklearn.linear_model import LogisticRegression
+        from sklearn.model_selection import GridSearchCV, StratifiedKFold
+        from sklearn.neural_network import MLPClassifier
+        from sklearn.pipeline import Pipeline
+        from sklearn.preprocessing import StandardScaler
+        if args.case == 'linear':
+            model = LogisticRegression(max_iter=300, random_state=42)
+            steps = [('scale', StandardScaler()), ('model', model)]
+            grid = {'model__C': [0.1, 1.0, 10.0]}
+        else:
+            model = MLPClassifier(hidden_layer_sizes=(32,), max_iter=100, random_state=42)
+            steps = [('scale', StandardScaler()), ('kernel', Nystroem(n_components=64, random_state=42)),
+                     ('model', model)]
+            grid = {'model__alpha': [0.0001, 0.001, 0.01]}
+        selected = min(selected, 9)
+        search = GridSearchCV(Pipeline(steps), grid, cv=StratifiedKFold(3, shuffle=True, random_state=42),
+                              scoring='balanced_accuracy', n_jobs=selected, error_score='raise')
+        # Proxy workload, not JBG's full ModelHandler. Keep backend policy explicit.
+        with parallel_backend(args.backend):
+            search.fit(X, y)
+        metrics = dict(cv_fits=9, refits=1, best_score=float(search.best_score_),
+                       best_params=search.best_params_,
+                       mean_fit_seconds=[float(x) for x in search.cv_results_['mean_fit_time']])
+    report = dict(selected_workers=selected, memory_guard=guard is not None,
+                  workload_seconds=round(time.monotonic() - started, 3), metrics=metrics,
+                  parent_native_pools_after_workload=[dict(api=p.get('internal_api'), threads=p.get('num_threads'))
+                                       for p in threadpool_info()])
+    (args.case_dir / 'result.json').write_text(json.dumps(report, indent=2, allow_nan=False), encoding='utf-8')
+
+
+def observe(root, known):
+    try:
+        family = [root, *root.children(recursive=True)]
+    except psutil.Error:
+        family = []
+    rss = threads = count = 0
+    for process in family:
+        try:
+            key = (process.pid, process.create_time())
+            with process.oneshot():
+                mem = process.memory_info().rss
+                nthreads = process.num_threads()
+                cpu = process.cpu_times()
+            known[key] = (process, cpu.user + cpu.system)
+            rss += mem
+            threads += nthreads
+            count += 1
+        except psutil.Error:
+            continue
+    return dict(processes=count, threads=threads, rss_mib=round(rss / 2**20, 1),
+                system_available_mib=round(psutil.virtual_memory().available / 2**20, 1))
+
+
+def survivors(known, root_pid):
+    result = []
+    for (pid, created), (process, _) in known.items():
+        if pid == root_pid:
+            continue
+        try:
+            if process.is_running() and process.create_time() == created and process.status() != psutil.STATUS_ZOMBIE:
+                result.append(process)
+        except psutil.Error:
+            pass
+    return result
+
+
+def run_case(args, case, workers, backend, folder):
+    folder.mkdir()
+    command = [sys.executable, str(Path(__file__).resolve()), '--child', '--case', case,
+               '--worker-count', str(workers), '--backend', backend, '--rows', str(args.rows),
+               '--budget', str(args.budget), '--case-dir', str(folder)]
+    known, samples = {}, []
+    start = time.monotonic()
+    timed_out = False
+    with (folder / 'console.log').open('wb') as log:
+        child = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            root = psutil.Process(child.pid)
+            while child.poll() is None:
+                samples.append(dict(seconds=round(time.monotonic() - start, 3), **observe(root, known)))
+                if time.monotonic() - start > args.timeout:
+                    timed_out = True
+                    break
+                time.sleep(args.interval)
+        finally:
+            if child.poll() is None:
+                try:
+                    observe(psutil.Process(child.pid), known)
+                except psutil.Error:
+                    pass
+                for process in survivors(known, child.pid):
+                    try:
+                        process.kill()
+                    except psutil.Error:
+                        pass
+                child.kill()
+            child.wait()
+        elapsed = time.monotonic() - start
+        # Allow normal pool teardown; report any surviving observed children before cleanup.
+        time.sleep(2)
+        remaining = survivors(known, child.pid)
+        for process in remaining:
+            try:
+                process.kill()
+            except psutil.Error:
+                pass
+    (folder / 'samples.json').write_text(json.dumps(samples, indent=2), encoding='utf-8')
+    result_path = folder / 'result.json'
+    result = json.loads(result_path.read_text(encoding='utf-8')) if result_path.exists() else {}
+    return dict(case=case, backend=('spawn-process-pool' if workers > 1 and result.get('selected_workers', 0) > 1 else 'serial') if case == 'feature' else backend, requested_workers=workers, exit_code=child.returncode,
+                timed_out=timed_out, elapsed_seconds=round(elapsed, 3), sample_count=len(samples),
+                peak_processes=max((s['processes'] for s in samples), default=0),
+                peak_threads=max((s['threads'] for s in samples), default=0),
+                peak_rss_mib=max((s['rss_mib'] for s in samples), default=0),
+                min_system_available_mib=min((s['system_available_mib'] for s in samples), default=None),
+                sampled_cpu_seconds=round(sum(cpu for _, cpu in known.values()), 3),
+                observed_children=len([key for key in known if key[0] != child.pid]),
+                surviving_observed_children=len(remaining), **result)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--workers', type=int, nargs='+', default=[1, 2, 4])
+    parser.add_argument('--rows', type=int, default=1200)
+    parser.add_argument('--budget', type=int, default=12)
+    parser.add_argument('--interval', type=float, default=0.25)
+    parser.add_argument('--timeout', type=float, default=300)
+    parser.add_argument('--cases', nargs='+', choices=['feature', 'linear', 'nystroem-mlp'],
+                        default=['feature', 'linear', 'nystroem-mlp'])
+    parser.add_argument('--child', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--case', help=argparse.SUPPRESS)
+    parser.add_argument('--worker-count', type=int, help=argparse.SUPPRESS)
+    parser.add_argument('--backend', choices=['loky', 'threading'], default='loky')
+    parser.add_argument('--case-dir', type=Path, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if not (100 <= args.rows <= 10000 and 2 <= args.budget <= 40 and
+            0.1 <= args.interval <= 5 and 1 <= args.timeout <= 1800 and
+            all(1 <= w <= 16 for w in args.workers)):
+        parser.error('Benchmark bounds: rows 100..10000, budget 2..40, interval 0.1..5, timeout 1..1800, workers 1..16')
+    if args.child:
+        workload(args)
+        return 0
+    if args.output is None:
+        parser.error('--output is required')
+    args.output = args.output.resolve()
+    args.output.mkdir(parents=True, exist_ok=False)
+    report = dict(environment=environment(), rows=args.rows, budget=args.budget,
+                  interval_seconds=args.interval, cases=[])
+    for case in dict.fromkeys(args.cases):
+        for workers in dict.fromkeys(args.workers):
+            for backend in (('loky',) if case == 'feature' or workers == 1 else ('loky', 'threading')):
+                name = f'{case}-{workers}-{backend}'
+                result = run_case(args, case, workers, backend, args.output / name)
+                report['cases'].append(result)
+                (args.output / 'summary.json').write_text(json.dumps(report, indent=2, allow_nan=False), encoding='utf-8')
+                print(f"{name}: exit={result['exit_code']} time={result['elapsed_seconds']}s "
+                      f"RSS={result['peak_rss_mib']} MiB", flush=True)
+    return int(any(c['exit_code'] != 0 or c['timed_out'] or c['surviving_observed_children']
+                   for c in report['cases']))
+
+
+if __name__ == '__main__':
+    sys.exit(main())

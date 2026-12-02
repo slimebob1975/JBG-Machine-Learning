@@ -1,3 +1,11 @@
+## Revision 302l - Resource and parallelism audit (2026-12-01)
+
+- Add a standalone synthetic benchmark for feature search and reference grid
+  searches, with process-tree telemetry and fit counts. No production policy
+  or ML engine changes.
+- Document CPU quota, memory guard, grid fit retry and lifecycle findings.
+- Defer the acceptance protocol rewrite until Azure acceptance.
+
 ## Revision 302k - Cross-environment configuration portability (2026-12-01)
 
 - Ordinary JSON exports remain schema 1. Optional schema 2 exports include
