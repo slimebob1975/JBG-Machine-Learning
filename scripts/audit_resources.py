@@ -36,16 +36,42 @@ def environment():
                     'NUMEXPR_NUM_THREADS')}, versions=versions)
 
 
+def native_snapshot(info, identify=False):
+    pools = []
+    for pool in info:
+        item = dict(api=pool.get('internal_api'), threads=pool.get('num_threads'))
+        if identify:
+            item.update(library=Path(pool.get('filepath') or '').name,
+                        prefix=pool.get('prefix'), version=pool.get('version'),
+                        threading_layer=pool.get('threading_layer'))
+        pools.append(item)
+    return pools
+
+
 def workload(args):
+    profiling = getattr(args, 'profile', False)
+    phases = []
+    previous = time.monotonic()
+
+    def mark(name):
+        nonlocal previous
+        if profiling:
+            now = time.monotonic()
+            phases.append(dict(phase=name, seconds=now - previous,
+                               parent_rss_mib=psutil.Process().memory_info().rss / 2**20))
+            previous = time.monotonic()
+
     sys.path.insert(0, str(ROOT / 'src'))
     import numpy as np
     from sklearn.datasets import make_classification
     from threadpoolctl import threadpool_limits, threadpool_info
     from JBGResourceMonitor157 import resolve_parallel_workers, safe_grid_workers
+    mark("common_imports")
     X, y = make_classification(n_samples=args.rows, n_features=16, n_informative=6,
                                weights=[0.8, 0.2], random_state=42)
     selected, guard = safe_grid_workers(resolve_parallel_workers(args.worker_count),
                                         operation='Audit workload')
+    mark("dataset_and_resource_selection")
     started = time.monotonic()
     if args.case == 'feature':
         import pandas as pd
@@ -75,9 +101,11 @@ def workload(args):
         from sklearn.neural_network import MLPClassifier
         from sklearn.pipeline import Pipeline
         from sklearn.preprocessing import StandardScaler
+        mark('grid_imports')
         if args.case in ('linear', 'jbg-linear'):
             if args.case == 'jbg-linear':
                 from JBGMeta import Algorithm
+                mark("jbg_meta_import")
                 model = Algorithm.LRN.call_algorithm(max_iterations=300, size=args.rows)
                 model.set_params(random_state=42)
             else:
@@ -89,6 +117,7 @@ def workload(args):
             steps = [('scale', StandardScaler()), ('kernel', Nystroem(n_components=64, random_state=42)),
                      ('model', model)]
             grid = {'model__alpha': [0.0001, 0.001, 0.01]}
+        mark("estimator_and_pipeline_setup")
         # Observe the actual fit entry point, including child processes and refit.
         # The subclass inherits the estimator constructor and all ML parameters.
         probe_dir = args.case_dir / 'fit_probes'
@@ -99,8 +128,7 @@ def workload(args):
             def fit(self, X, y, **kwargs):
                 snapshot = dict(pid=os.getpid(), implicit_jobs=effective_n_jobs(None),
                                 estimator_jobs=getattr(self, 'n_jobs', None),
-                                native_pools=[dict(api=p.get('internal_api'), threads=p.get('num_threads'))
-                                              for p in threadpool_info()])
+                                native_pools=native_snapshot(threadpool_info(), profiling))
                 (probe_dir / (uuid4().hex + '.json')).write_text(
                     json.dumps(snapshot, allow_nan=False), encoding='utf-8')
                 return super().fit(X, y, **kwargs)
@@ -110,17 +138,23 @@ def workload(args):
         search = GridSearchCV(Pipeline(steps), grid, cv=StratifiedKFold(3, shuffle=True, random_state=42),
                               scoring='balanced_accuracy', n_jobs=selected, error_score='raise')
         # Proxy workload, not JBG's full ModelHandler. Keep backend policy explicit.
+        mark("search_construction")
         with independent_fit_scope(args.backend):
+            mark("execution_scope_entry")
             search.fit(X, y)
+            mark("grid_fit_and_refit")
+        mark("execution_scope_exit")
         metrics = dict(cv_fits=9, refits=1, best_score=float(search.best_score_),
                        best_params=search.best_params_,
                        mean_fit_seconds=[float(x) for x in search.cv_results_['mean_fit_time']],
                        fit_probes=[json.loads(path.read_text(encoding='utf-8'))
                                    for path in sorted(probe_dir.glob('*.json'))])
+    mark("collect_results")
     report = dict(selected_workers=selected, memory_guard=guard is not None,
                   workload_seconds=round(time.monotonic() - started, 3), metrics=metrics,
-                  parent_native_pools_after_workload=[dict(api=p.get('internal_api'), threads=p.get('num_threads'))
-                                       for p in threadpool_info()])
+                  parent_native_pools_after_workload=native_snapshot(threadpool_info(), profiling))
+    if profiling:
+        report['profile_phases'] = phases
     (args.case_dir / 'result.json').write_text(json.dumps(report, indent=2, allow_nan=False), encoding='utf-8')
 
 
@@ -171,6 +205,8 @@ def run_case(args, case, workers, backend, folder):
     command = [sys.executable, str(Path(__file__).resolve()), '--child', '--case', case,
                '--worker-count', str(workers), '--backend', backend, '--rows', str(args.rows),
                '--budget', str(args.budget), '--case-dir', str(folder)]
+    if getattr(args, "profile", False):
+        command.append("--profile")
     known, samples = {}, []
     start = time.monotonic()
     timed_out = False
@@ -209,6 +245,9 @@ def run_case(args, case, workers, backend, folder):
     (folder / 'samples.json').write_text(json.dumps(samples, indent=2), encoding='utf-8')
     result_path = folder / 'result.json'
     result = json.loads(result_path.read_text(encoding='utf-8')) if result_path.exists() else {}
+    if getattr(args, 'profile', False):
+        warm_path = folder / 'warm' / 'result.json'
+        result['warm'] = json.loads(warm_path.read_text(encoding='utf-8')) if warm_path.exists() else None
     return dict(case=case, backend=('spawn-process-pool' if workers > 1 and result.get('selected_workers', 0) > 1 else 'serial') if case == 'feature' else backend, requested_workers=workers, exit_code=child.returncode,
                 timed_out=timed_out, elapsed_seconds=round(elapsed, 3), sample_count=len(samples),
                 peak_processes=max((s['processes'] for s in samples), default=0),
@@ -232,6 +271,7 @@ def main():
     parser.add_argument('--timeout', type=float, default=300)
     parser.add_argument('--cases', nargs='+', choices=['feature', 'linear', 'nystroem-mlp', 'jbg-linear'],
                         default=['feature', 'linear', 'nystroem-mlp'])
+    parser.add_argument('--profile', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--child', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--case', help=argparse.SUPPRESS)
     parser.add_argument('--worker-count', type=int, help=argparse.SUPPRESS)
@@ -244,6 +284,13 @@ def main():
         parser.error('Benchmark bounds: rows 100..10000, budget 2..40, interval 0.1..5, timeout 1..1800, workers 1..16')
     if args.child:
         workload(args)
+        if args.profile:
+            # Keep the interpreter and reusable loky pool warm, but rebuild the search.
+            from copy import copy
+            warm = copy(args)
+            warm.case_dir = args.case_dir / 'warm'
+            warm.case_dir.mkdir()
+            workload(warm)
         return 0
     if args.output is None:
         parser.error('--output is required')

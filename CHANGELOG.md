@@ -1,3 +1,8 @@
+## Revision 302t - Import and execution profiling (2026-12-02)
+
+- Record both 302s calibration matrices and add isolated import tracing, cold/warm grid phase telemetry and native runtime identities.
+- Report native compliance separately from statistical equivalence; leave production execution defaults unchanged.
+
 ## Revision 302s - Repeated resource calibration matrix (2026-12-02)
 
 - Add a standalone repeated synthetic workload matrix with deterministic shuffled execution order, serial equivalence checks and median/range resource summaries.

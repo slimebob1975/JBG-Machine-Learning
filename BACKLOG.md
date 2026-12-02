@@ -56,15 +56,19 @@ Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
 `docs/resource_audit_302n.md`, `docs/resource_audit_302o.md`,
 `docs/resource_audit_302p.md`, `docs/resource_audit_302q.md`,
 `docs/resource_audit_302r.md`, `docs/resource_audit_302s.md`,
-`scripts/audit_resources.py`, `scripts/calibrate_resources.py` and CHANGELOG.
+`docs/resource_audit_302t.md`, `scripts/audit_resources.py`,
+`scripts/calibrate_resources.py`, `scripts/profile_resources.py` and CHANGELOG.
 
 - [ ] Evaluate explicit estimator jobs and framework-owned pools; coordinate
   native threads and outer workers, including the thread-local OpenMP caveat.
 - [ ] Verify quota/affinity worker caps on actual Linux/Azure deployments.
 - [ ] Investigate serialization overhead and workload-dependent serial,
   process or thread execution after verified study-local pool reuse.
-- [ ] Profile estimator dependency imports and subprocess memory, especially
-  neural-framework imports for conventional estimators.
+- [ ] Execute 302t import and cold/warm grid profiles on Windows; attribute
+  eager neural-framework dependency costs and identify the additional OpenMP
+  runtime. Optimize confirmed avoidable imports while preserving serialized
+  model compatibility, then recalibrate. Keep adaptive execution advisory
+  until supported by representative evidence.
 - [ ] Validate the effective-memory guards and grid-fit allocation retries on
   actual Azure deployments. Account for Windows Job Object limits if relevant.
   Develop calibrated per-fit memory estimates and adaptive worker counts;
