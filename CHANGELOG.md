@@ -1,3 +1,10 @@
+## Revision 302p - Effective memory detection and shared pressure guard (2026-12-02)
+
+- Measure host and visible Linux cgroup v1/v2 memory capacity and headroom, including ancestor limits; retain host-only detection on Windows.
+- Apply effective memory to the existing grid and feature guards and recheck feature capacity before each search scope without changing saved options.
+- Report host and effective memory separately in benchmark telemetry and training heartbeat. Keep current conservative pressure thresholds; per-fit estimates and broader guard coverage remain open.
+- Record the verified 302o Windows comparison and remaining resource management work.
+
 ## Revision 302o - Reuse feature investigation candidate workers (2026-12-02)
 
 - Reuse a study-local candidate process pool across outer folds and development search, retaining independent candidate inputs and parent-side commits.

@@ -54,18 +54,20 @@ fit accounting and reproducibility. Use a shared resource policy instead of
 independent unrestricted pools. Resource settings remain installation-owned.
 Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
 `docs/resource_audit_302n.md`, `docs/resource_audit_302o.md`,
+`docs/resource_audit_302p.md`,
 `scripts/audit_resources.py` and CHANGELOG.
 
 - [ ] Evaluate explicit estimator jobs and framework-owned pools; coordinate
   native threads and outer workers, including the thread-local OpenMP caveat.
 - [ ] Verify quota/affinity worker caps on actual Linux/Azure deployments.
-- [ ] Verify study-local feature pool reuse on Windows against the 302n
-  baseline. Investigate serialization overhead and workload-dependent serial,
-  process or thread execution separately.
+- [ ] Investigate serialization overhead and workload-dependent serial,
+  process or thread execution after verified study-local pool reuse.
 - [ ] Profile estimator dependency imports and subprocess memory, especially
   neural-framework imports for conventional estimators.
-- [ ] Implement container-aware memory budgets and adaptive worker counts;
-  investigate avoidable dataset and intermediate-array duplication.
+- [ ] Extend the shared effective-memory guard to remaining CV and Dark
+  Numbers execution paths, validate it on actual Azure deployments and account
+  for Windows Job Object limits if relevant. Develop calibrated per-fit memory
+  estimates and adaptive worker counts; investigate avoidable data duplication.
 - [ ] Retry actual grid fitting on classified resource failures, without
   concealing estimator errors or changing statistical parameters.
 - [ ] Verify cleanup after completion, cancellation, failure and restart.

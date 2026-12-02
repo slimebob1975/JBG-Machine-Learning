@@ -789,6 +789,10 @@ class Search:
         # original options and checkpoint fingerprint intact.
         self.parallel_workers = resolve_parallel_workers(
             min(self.options.parallel_workers, self.options.max_evaluations))
+        self.parallel_workers, memory_note = safe_grid_workers(
+            self.parallel_workers, operation="Feature search")
+        if memory_note:
+            self.emit('memory_guard', workers=self.parallel_workers, note=memory_note)
         if os.name == "nt":
             self.parallel_workers = min(self.parallel_workers, 61)
         if self.study_pool is not None:

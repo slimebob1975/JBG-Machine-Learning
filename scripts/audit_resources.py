@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def environment():
     sys.path.insert(0, str(ROOT / 'src'))
-    from JBGResourceMonitor157 import cpu_capacity, resolve_parallel_workers
+    from JBGResourceMonitor157 import cpu_capacity, resolve_parallel_workers, memory_capacity
     from importlib.metadata import version, PackageNotFoundError
     versions = {}
     for name in ('numpy', 'scipy', 'scikit-learn', 'joblib', 'psutil', 'imbalanced-learn', 'threadpoolctl'):
@@ -23,10 +23,13 @@ def environment():
             versions[name] = version(name)
         except PackageNotFoundError:
             versions[name] = None
-    memory = psutil.virtual_memory()
+    memory = memory_capacity()
     return dict(**cpu_capacity(), effective_worker_cap=resolve_parallel_workers(),
-                total_memory_mib=round(memory.total / 2**20),
-                available_memory_mib=round(memory.available / 2**20),
+                total_memory_mib=round(memory['host_total'] / 2**20),
+                available_memory_mib=round(memory['host_available'] / 2**20),
+                effective_total_memory_mib=round(memory['effective_total'] / 2**20, 1),
+                effective_available_memory_mib=round(memory['effective_available'] / 2**20, 1),
+                memory_capacity_bytes=memory,
                 worker_cap=os.getenv('DEFAULT_N_JOBS_DESIRED', '-1'),
                 native_thread_environment={k: os.getenv(k) for k in (
                     'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'BLIS_NUM_THREADS',
@@ -122,6 +125,9 @@ def workload(args):
 
 
 def observe(root, known):
+    if str(ROOT / 'src') not in sys.path:
+        sys.path.insert(0, str(ROOT / 'src'))
+    from JBGResourceMonitor157 import memory_capacity
     try:
         family = [root, *root.children(recursive=True)]
     except psutil.Error:
@@ -140,8 +146,11 @@ def observe(root, known):
             count += 1
         except psutil.Error:
             continue
+    memory = memory_capacity()
     return dict(processes=count, threads=threads, rss_mib=round(rss / 2**20, 1),
-                system_available_mib=round(psutil.virtual_memory().available / 2**20, 1))
+                system_available_mib=round(memory['host_available'] / 2**20, 1),
+                effective_available_mib=round(memory['effective_available'] / 2**20, 1),
+                memory_detection_partial=memory['memory_detection_partial'])
 
 
 def survivors(known, root_pid):
@@ -206,6 +215,8 @@ def run_case(args, case, workers, backend, folder):
                 peak_threads=max((s['threads'] for s in samples), default=0),
                 peak_rss_mib=max((s['rss_mib'] for s in samples), default=0),
                 min_system_available_mib=min((s['system_available_mib'] for s in samples), default=None),
+                min_effective_available_mib=min((s['effective_available_mib'] for s in samples), default=None),
+                memory_detection_partial=any(s['memory_detection_partial'] for s in samples),
                 sampled_cpu_seconds=round(sum(cpu for _, cpu in known.values()), 3),
                 observed_children=len([key for key in known if key[0] != child.pid]),
                 surviving_observed_children=len(remaining), **result)
