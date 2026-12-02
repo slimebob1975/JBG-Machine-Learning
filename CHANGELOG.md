@@ -1,3 +1,8 @@
+## Revision 302x - The server's settings under Settings (2026-12-02)
+
+- The Settings tab shows the server's own settings below the browser settings, read-only: the metadata store (SQL Server database, schema and sign-in type, or the SQLite file), the SQL data server and catalogs, the data folder, runs at the same time, workers per step, CPUs and memory. Passwords and user names are never shown. A metadata database that is also a data catalog is marked with a warning. Editing stays in `.env` (in Azure, the App Service settings).
+- When spot checking trains no model, the error now says so instead of a `NameError` about an undefined variable.
+
 ## Revision 302w - A metadata database of its own (2026-12-02)
 
 - At server start on SQL Server, create the metadata database (`JBG_METADATA_DB_NAME`) and schema (`JBG_METADATA_DB_SCHEMA`) when they are missing, before the tables. A missing permission stops the start with a clear message, without connection details.

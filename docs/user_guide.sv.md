@@ -650,6 +650,16 @@ Fliken längst till höger har inställningar för den här webbläsaren:
 
 Välj **Spara**. Fler inställningar kommer att samlas här.
 
+Under **Server** visas serverns egna inställningar, bara för läsning: var
+projekt, dataset, konfigurationer och körningar lagras (metadatalagret),
+vilken SQL Server och vilka kataloger data läses från och skrivs till,
+datamappen, hur många körningar som går samtidigt, processorer och minne. De
+anges på servern i `.env` (i Azure i App Service-tjänstens
+programinställningar) och läses när servern startar. Lösenord och
+användarnamn visas aldrig. Om metadatalagret ligger i samma databas som data
+visas en varning, eftersom en dataladdning som ersätter databasens tabeller
+då också tar bort projekten och allt i dem.
+
 ## Bra att veta
 
 - Loggar och prediktioner kan innehålla värden ur dina data och visas bara

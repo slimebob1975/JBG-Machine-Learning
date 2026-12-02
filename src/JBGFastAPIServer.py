@@ -20,6 +20,7 @@ from JBGFastAPI import create_app
 from JBGIdentity import AuthenticationMode, IdentitySettings, LocalIdentityProvider
 from JBGMetadataStore import MetadataStoreSettings, ensure_metadata_database, metadata_store_settings, open_metadata_store, open_project_repository, open_configuration_repository, open_dataset_repository, open_model_catalog
 from JBGRunDispatcher import RunDispatcher
+from JBGServerSettings import server_settings_overview
 from JBGProjectService import ProjectService
 from JBGDatasetService import DatasetService
 from JBGConfigurationService import ConfigurationService
@@ -174,7 +175,10 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
                      deletion=deletion,
                      trust_app_service_headers=_trust_headers(trust_app_service_headers),
                      web_ui=True, version_line=_version_line(),
-                     lifespan=lifespan)
+                     lifespan=lifespan,
+                     server_settings=lambda: server_settings_overview(           # 302x
+                         settings, sql_server, data_root=root,
+                         max_runs=options.get("max_workers", 1)))
     app.state.jbg = {"store": store, "dispatcher": dispatcher, "sessions": sessions, "projects": projects, "configurations": saved_configs, "datasets": datasets, "models": models, "configuration_service": configuration_service, "deletion": deletion,
                      "datasets": datasets}
     return app

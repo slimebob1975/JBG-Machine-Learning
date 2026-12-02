@@ -3269,3 +3269,71 @@ msgstr "Kolumnmappning (valfri)"
 
 msgid "Enter destination column names where they differ. Leave unchanged names blank. Destination dataset roles are never changed."
 msgstr "Ange målkolumnernas namn där de skiljer sig. Lämna oförändrade namn tomma. Måldatasetets roller ändras aldrig."
+
+# 302x: the server's settings on the Settings tab
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Metadata store"
+msgstr "Metadatalager"
+
+msgid "Kept in"
+msgstr "Lagras i"
+
+msgid "SQLite file"
+msgstr "SQLite-fil"
+
+msgid "Database"
+msgstr "Databas"
+
+msgid "Schema"
+msgstr "Schema"
+
+msgid "the login's default"
+msgstr "inloggningens standardschema"
+
+msgid "Sign-in"
+msgstr "Inloggning"
+
+msgid "SQL login"
+msgstr "SQL-inloggning"
+
+msgid "SQL data"
+msgstr "SQL-data"
+
+msgid "not set"
+msgstr "inte angiven"
+
+msgid "Data catalog"
+msgstr "Datakatalog"
+
+msgid "Results catalog"
+msgstr "Resultatkatalog"
+
+msgid "Files and runs"
+msgstr "Filer och körningar"
+
+msgid "Data folder"
+msgstr "Datamapp"
+
+msgid "the repository's folders"
+msgstr "repositoriets mappar"
+
+msgid "Runs at the same time"
+msgstr "Körningar samtidigt"
+
+msgid "Workers per step"
+msgstr "Arbetsprocesser per steg"
+
+msgid "CPUs"
+msgstr "Processorer"
+
+msgid "Memory (GiB)"
+msgstr "Minne (GiB)"
+
+msgid "Also a data catalog: a data load that replaces its tables removes projects, datasets, configurations and runs."
+msgstr "Även en datakatalog: en dataladdning som ersätter dess tabeller tar bort projekt, dataset, konfigurationer och körningar."
+
+msgid "Set on the server in .env (in Azure: the application settings of the App Service) and read when the server starts. Restart the server after a change. Passwords and user names are never shown."
+msgstr "Anges på servern i .env (i Azure: App Service-tjänstens programinställningar) och läses när servern startar. Starta om servern efter en ändring. Lösenord och användarnamn visas aldrig."

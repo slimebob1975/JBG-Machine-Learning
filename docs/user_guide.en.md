@@ -641,6 +641,16 @@ The tab at the far right holds the settings of this browser:
 
 Choose **Save**. More settings will be gathered here.
 
+Under **Server**, the server's own settings are shown, read-only: where
+projects, datasets, configurations and runs are kept (the metadata store),
+which SQL Server and catalogs data is read from and written to, the data
+folder, how many runs go at the same time, CPUs and memory. They are set on
+the server in `.env` (in Azure, in the App Service application settings) and
+read when the server starts. Passwords and user names are never shown. If
+the metadata store is in the same database as the data, a warning is shown:
+a data load that replaces that database's tables would also remove the
+projects and everything in them.
+
 ## Good to know
 
 - Logs and predictions may contain values from your data and are shown only

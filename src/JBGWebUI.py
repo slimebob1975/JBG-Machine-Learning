@@ -217,7 +217,7 @@ def add_web_ui(app: FastAPI, *, principal_dependency, projects, version_line: st
                datasets=None, inspection=None, configurations=None, sessions=None,
                sql_server=None, runs=None, project_runs=None, results=None,
                models=None, logs=None, deletion=None,
-               trust_app_service_headers: bool = False) -> None:
+               trust_app_service_headers: bool = False, server_settings=None) -> None:
     """Mount the interface under /ui on ``app``.
 
     The Dataset tab (291a) is mounted when its services are given.
@@ -498,9 +498,20 @@ def add_web_ui(app: FastAPI, *, principal_dependency, projects, version_line: st
     @app.get("/ui/settings", response_class=HTMLResponse, include_in_schema=False)
     def settings_tab(request: Request, principal=Depends(principal_dependency)):
         """301r (asked 2026-11-27): the Settings tab, for settings of this browser:
-        the language and the export format. Later settings go here too."""
+        the language and the export format. Later settings go here too.
+        302x: below them, the server's own settings, read-only."""
+        rows = ()
+        if callable(server_settings):
+            try:
+                rows = server_settings()
+            except Exception:
+                rows = ()
+        groups = {}
+        for row in rows:                                  # in the overview's own order
+            groups.setdefault(row.group, []).append(row)
         return render(request, principal, "settings.html", "settings",
-                      languages=LANGUAGES, formats=EXPORT_FORMATS)
+                      languages=LANGUAGES, formats=EXPORT_FORMATS,
+                      server_groups=list(groups.items()))
 
     @app.post("/ui/settings", include_in_schema=False)
     def save_settings(language: str = Form(""), export_format: str = Form(""),

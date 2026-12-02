@@ -1030,7 +1030,8 @@ class ModelHandler:
             # Find the best model
             model = self.spot_check_machine_learning_models(dh, cross_validation_filepath, k=k)
             if model is None:
-                raise ModelException(f"No model could be trained with the given settings: {str(ex)}")
+                # 302x: named an undefined variable, so the real message was a NameError.
+                raise ModelException("No model could be trained with the given settings.")
             
             model = fit_selected_model(self, model, dh, k, cross_validation_filepath)
             if getattr(self.handler.config.mode, "threshold_diagnostics", False):

@@ -19,6 +19,25 @@
     <p class="hint">{{ _("The settings are kept in this browser.") }}</p>
   </form>
 </div>
+{% if server_groups %}
+{# 302x: the server's own settings, read-only. #}
+<div class="card settings-card" id="server-settings">
+  <h2>{{ _("Server") }}</h2>
+  {% for group, rows in server_groups %}
+  <fieldset>
+    <legend>{{ _(group) }}</legend>
+    <dl class="meta server-meta">
+      {% for row in rows %}
+      <dt>{{ _(row.label) }}</dt>
+      <dd>{{ _(row.value) if row.translate else (row.value | num(language)) }}
+        {% if row.warning %}<span class="message warn server-warning">{{ _(row.warning) }}</span>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+  </fieldset>
+  {% endfor %}
+  <p class="hint">{{ _("Set on the server in .env (in Azure: the application settings of the App Service) and read when the server starts. Restart the server after a change. Passwords and user names are never shown.") }}</p>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block actions %}
