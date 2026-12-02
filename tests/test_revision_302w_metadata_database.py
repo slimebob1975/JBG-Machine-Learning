@@ -111,8 +111,11 @@ def test_sharing_a_data_catalog_is_warned_about():
 
 def test_server_start_ensures_the_database_before_any_table():
     source = (ROOT / "src" / "JBGFastAPIServer.py").read_text(encoding="utf-8")
+    # 302y: moved from lifespan into prepare_metadata, which lifespan calls first.
+    prepare = source.split("def prepare_metadata():", 1)[1]
+    assert prepare.index("ensure_metadata_database(") < prepare.index("store.create_tables()")
     lifespan = source.split("async def lifespan(app):", 1)[1]
-    assert lifespan.index("ensure_metadata_database(") < lifespan.index("store.create_tables()")
+    assert lifespan.index("prepare_metadata()") < lifespan.index("dispatcher.start()")
 
 
 def test_template_recommends_a_database_of_its_own():

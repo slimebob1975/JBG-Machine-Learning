@@ -3337,3 +3337,41 @@ msgstr "Även en datakatalog: en dataladdning som ersätter dess tabeller tar bo
 
 msgid "Set on the server in .env (in Azure: the application settings of the App Service) and read when the server starts. Restart the server after a change. Passwords and user names are never shown."
 msgstr "Anges på servern i .env (i Azure: App Service-tjänstens programinställningar) och läses när servern startar. Starta om servern efter en ändring. Lösenord och användarnamn visas aldrig."
+
+# 302y: the page shown when the metadata database is not available
+
+msgid "The metadata database is not available"
+msgstr "Metadatadatabasen är inte tillgänglig"
+
+msgid "The metadata database {database} does not exist, and the server's SQL login may not create databases."
+msgstr "Metadatadatabasen {database} finns inte, och serverns SQL-inloggning får inte skapa databaser."
+
+msgid "The schema {schema} does not exist in the metadata database {database}, and the server's SQL login may not create it."
+msgstr "Schemat {schema} finns inte i metadatadatabasen {database}, och serverns SQL-inloggning får inte skapa det."
+
+msgid "The tables of the metadata database {database} could not be created."
+msgstr "Tabellerna i metadatadatabasen {database} kunde inte skapas."
+
+msgid "The server could not reach the metadata database {database}."
+msgstr "Servern kunde inte nå metadatadatabasen {database}."
+
+msgid "Projects, datasets, configurations, runs and models are kept there, so nothing else works until it is ready."
+msgstr "Där lagras projekt, dataset, konfigurationer, körningar och modeller, så inget annat fungerar förrän den är klar."
+
+msgid "What to do"
+msgstr "Gör så här"
+
+msgid "Ask the database administrator to create it with the statements below, or to give the server's SQL login permission to create databases and schemas (CREATE DATABASE, CREATE SCHEMA)."
+msgstr "Be databasadministratören skapa den med satserna nedan, eller ge serverns SQL-inloggning behörighet att skapa databaser och scheman (CREATE DATABASE, CREATE SCHEMA)."
+
+msgid "Give the server's SQL login permission to create tables in the database and schema (for example the role db_ddladmin), or create the database again."
+msgstr "Ge serverns SQL-inloggning behörighet att skapa tabeller i databasen och schemat (till exempel rollen db_ddladmin), eller skapa databasen på nytt."
+
+msgid "Check that SQL Server is reachable, and that JBG_METADATA_DB_HOST and the ODBC driver in .env are right. If the database does not exist, it can be created with the statements below."
+msgstr "Kontrollera att SQL Server går att nå och att JBG_METADATA_DB_HOST och ODBC-drivrutinen i .env stämmer. Om databasen inte finns kan den skapas med satserna nedan."
+
+msgid "Or set JBG_METADATA_DB_NAME in .env to an existing database of its own, never a data catalog whose tables are replaced."
+msgstr "Eller ange i JBG_METADATA_DB_NAME i .env en befintlig databas som bara används för detta, aldrig en datakatalog vars tabeller ersätts."
+
+msgid "Then restart the server."
+msgstr "Starta sedan om servern."

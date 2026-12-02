@@ -84,6 +84,38 @@ def _bracketed(name: str, what: str) -> str:
     return "[" + name.replace("]", "]]") + "]"
 
 
+class MetadataUnavailable(RuntimeError):
+    """302y: the metadata store could not be prepared at server start.
+
+    ``step`` says what failed: check_database, create_database, check_schema,
+    create_schema or tables. Only the error type is kept: driver messages can
+    echo connection details. The server still starts and shows what to do.
+    """
+    _WHAT = {"check_database": "check the metadata database",
+             "create_database": "create the metadata database",
+             "check_schema": "check the schema of the metadata database",
+             "create_schema": "create the schema of the metadata database",
+             "tables": "create the tables of the metadata database"}
+
+    def __init__(self, step: str, database: str, schema: str = "", error_type: str = ""):
+        self.step, self.database, self.schema, self.error_type = step, database, schema, error_type
+        super().__init__(
+            f"Could not {self._WHAT.get(step, step)} {database} ({error_type}). "
+            "Create it on the SQL Server, or give the login permission "
+            "(CREATE DATABASE, CREATE SCHEMA, CREATE TABLE), then restart.")
+
+    def sql(self) -> str:
+        """Statements a database administrator can run, for the missing parts."""
+        lines = []        # GO: CREATE SCHEMA must start a batch (SSMS, sqlcmd)
+        if self.step in ("check_database", "create_database"):
+            lines += [f"CREATE DATABASE {_bracketed(self.database, 'database')};", "GO"]
+        if self.schema and self.step in ("check_database", "create_database",
+                                         "check_schema", "create_schema"):
+            lines += [f"USE {_bracketed(self.database, 'database')};", "GO",
+                      f"CREATE SCHEMA {_bracketed(self.schema, 'schema')};", "GO"]
+        return "\n".join(lines)
+
+
 def ensure_metadata_database(settings: MetadataStoreSettings, *, data_catalogs=(),
                              engine_factory=None) -> list[str]:
     """302w: create the SQL Server metadata database and schema if missing.
@@ -104,37 +136,35 @@ def ensure_metadata_database(settings: MetadataStoreSettings, *, data_catalogs=(
         notes.append(f"WARNING: the metadata database {settings.database} is also a data catalog. "
                      "Replacing its tables also removes projects, datasets, configurations and "
                      "runs. Set JBG_METADATA_DB_NAME to a database of its own, for example JBG.")
-    step = "check"
+    step = "check_database"
     try:
         master = engine_factory(settings.url().set(database="master"), isolation_level="AUTOCOMMIT")
         try:
             with master.connect() as connection:
                 if connection.execute(text("SELECT DB_ID(:name)"),
                                       {"name": settings.database}).scalar() is None:
-                    step = "create"
+                    step = "create_database"
                     connection.execute(text(f"CREATE DATABASE {database}"))
                     notes.append(f"Created the metadata database {settings.database}.")
         finally:
             master.dispose()
         if settings.schema:
             schema = _bracketed(settings.schema, "schema")
-            step = "check the schema in"
+            step = "check_schema"
             own = engine_factory(settings.url(), isolation_level="AUTOCOMMIT")
             try:
                 with own.connect() as connection:
                     if connection.execute(text("SELECT SCHEMA_ID(:name)"),
                                           {"name": settings.schema}).scalar() is None:
-                        step = "create the schema in"
+                        step = "create_schema"
                         connection.execute(text(f"CREATE SCHEMA {schema}"))
                         notes.append(f"Created the schema {settings.schema} in {settings.database}.")
             finally:
                 own.dispose()
     except Exception as error:
         # The error type only: driver messages can echo connection details.
-        raise RuntimeError(
-            f"Could not {step} the metadata database {settings.database} "
-            f"({type(error).__name__}). Create it on the SQL Server, or give the login "
-            "CREATE DATABASE (and CREATE SCHEMA) permission, then restart.") from None
+        raise MetadataUnavailable(step, settings.database, settings.schema,
+                                  type(error).__name__) from None
     return notes
 
 

@@ -1,0 +1,51 @@
+<!doctype html>
+{# 302y: shown for every page when the metadata store could not be prepared at start. #}
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JBG – {{ _("The metadata database is not available") }}</title>
+  <link rel="stylesheet" href="{{ static_url('jbg.css') }}">
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <div class="brand">
+      <span class="logo">JBG</span><h1>Machine Learning</h1>
+      {% if version_line %}<div class="version">{{ version_line }}</div>{% endif %}
+    </div>
+  </header>
+  <main class="metadata-problem">
+    <div class="card" id="metadata-problem">
+      <h2>{{ _("The metadata database is not available") }}</h2>
+      <p class="message warn">
+        {%- if problem.step == "create_database" -%}
+          {{ _("The metadata database {database} does not exist, and the server's SQL login may not create databases.").format(database=problem.database) }}
+        {%- elif problem.step == "create_schema" -%}
+          {{ _("The schema {schema} does not exist in the metadata database {database}, and the server's SQL login may not create it.").format(schema=problem.schema, database=problem.database) }}
+        {%- elif problem.step == "tables" -%}
+          {{ _("The tables of the metadata database {database} could not be created.").format(database=problem.database) }}
+        {%- else -%}
+          {{ _("The server could not reach the metadata database {database}.").format(database=problem.database) }}
+        {%- endif %}
+        ({{ problem.error_type }})
+      </p>
+      <p>{{ _("Projects, datasets, configurations, runs and models are kept there, so nothing else works until it is ready.") }}</p>
+      <h3>{{ _("What to do") }}</h3>
+      <ol>
+        {% if problem.step in ("create_database", "create_schema") %}
+        <li>{{ _("Ask the database administrator to create it with the statements below, or to give the server's SQL login permission to create databases and schemas (CREATE DATABASE, CREATE SCHEMA).") }}</li>
+        {% elif problem.step == "tables" %}
+        <li>{{ _("Give the server's SQL login permission to create tables in the database and schema (for example the role db_ddladmin), or create the database again.") }}</li>
+        {% else %}
+        <li>{{ _("Check that SQL Server is reachable, and that JBG_METADATA_DB_HOST and the ODBC driver in .env are right. If the database does not exist, it can be created with the statements below.") }}</li>
+        {% endif %}
+        <li>{{ _("Or set JBG_METADATA_DB_NAME in .env to an existing database of its own, never a data catalog whose tables are replaced.") }}</li>
+        <li>{{ _("Then restart the server.") }}</li>
+      </ol>
+      {% if sql %}<pre class="sql">{{ sql }}</pre>{% endif %}
+    </div>
+  </main>
+</div>
+</body>
+</html>

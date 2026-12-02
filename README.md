@@ -132,7 +132,9 @@ database: SQL Server when `JBG_METADATA_DB_HOST` is set in `.env`, else the loca
 (`JBG_METADATA_DB_NAME`, for example `JBG`), never a data catalog whose tables are replaced
 by data loads. The server creates the database and the schema (`JBG_METADATA_DB_SCHEMA`) at
 start when they are missing, which needs the CREATE DATABASE permission. Otherwise create
-them on the server first.
+them on the server first. If the server cannot prepare the database, it still starts: every
+page then says what failed and lists the SQL statements a database administrator can run.
+Restart the server once the database is ready.
 
 ## Starting the Voilà GUI
 

@@ -430,3 +430,7 @@ table.dark-range td.num { white-space: nowrap; }
 .portable-actions { justify-content: flex-end; margin-top: 16px; }
 .portable-dialog input:not([type="file"]) { width: 100%; }
 .portable-dialog [hidden] { display: none; }
+/* 302y: the page shown when the metadata database is not available */
+.metadata-problem { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+.metadata-problem ol { padding-left: 20px; line-height: 1.5; }
+.metadata-problem pre.sql { background: #f4f6f9; padding: 10px 14px; border-radius: 6px; overflow: auto; font-size: 13px; }

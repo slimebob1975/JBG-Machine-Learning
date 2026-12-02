@@ -18,7 +18,7 @@ from pathlib import Path
 from JBGDurableRuns import DurableRunService
 from JBGFastAPI import create_app
 from JBGIdentity import AuthenticationMode, IdentitySettings, LocalIdentityProvider
-from JBGMetadataStore import MetadataStoreSettings, ensure_metadata_database, metadata_store_settings, open_metadata_store, open_project_repository, open_configuration_repository, open_dataset_repository, open_model_catalog
+from JBGMetadataStore import MetadataStoreSettings, MetadataUnavailable, ensure_metadata_database, metadata_store_settings, open_metadata_store, open_project_repository, open_configuration_repository, open_dataset_repository, open_model_catalog
 from JBGRunDispatcher import RunDispatcher
 from JBGServerSettings import server_settings_overview
 from JBGProjectService import ProjectService
@@ -133,19 +133,37 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
                                model_root=model_root, active_runs=dispatcher.active_runs,
                                datasets=datasets, projects=projects, csv_root=csv_root)
 
+    metadata_state = {"problem": None}                         # 302y
+
+    def prepare_metadata():
+        """302w: the metadata database and schema first, on SQL Server, then the
+        tables. 302y: a failure is kept, not raised: the server starts and every
+        page says what to do (see metadata_guard)."""
+        try:
+            for note in ensure_metadata_database(
+                    settings, data_catalogs=(getattr(sql_server, "probe_catalog", ""),
+                                             getattr(sql_server, "class_catalog", ""))):
+                print(f"[JBG] {note}", flush=True)
+            store.create_tables()
+            projects.create_tables()
+            saved_configs.create_tables()
+            datasets.create_tables()
+            models.create_tables()
+        except MetadataUnavailable as problem:
+            return problem
+        except Exception as error:
+            where = settings.database if settings.uses_sql_server else str(settings.sqlite_path)
+            return MetadataUnavailable("tables", where, settings.schema if settings.uses_sql_server
+                                       else "", type(error).__name__)
+        return None
+
     @asynccontextmanager
     async def lifespan(app):
-        # 302w: the metadata database and schema first, on SQL Server.
-        for note in ensure_metadata_database(
-                settings, data_catalogs=(getattr(sql_server, "probe_catalog", ""),
-                                         getattr(sql_server, "class_catalog", ""))):
-            print(f"[JBG] {note}", flush=True)
-        store.create_tables()
-        projects.create_tables()
-        saved_configs.create_tables()
-        datasets.create_tables()
-        models.create_tables()
-        dispatcher.start()
+        problem = metadata_state["problem"] = prepare_metadata()
+        if problem is None:
+            dispatcher.start()
+        else:
+            print(f"[JBG] ERROR: {problem} The web interface shows what to do.", flush=True)
         try:
             yield
         finally:
@@ -179,6 +197,21 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
                      server_settings=lambda: server_settings_overview(           # 302x
                          settings, sql_server, data_root=root,
                          max_runs=options.get("max_workers", 1)))
+    @app.middleware("http")
+    async def metadata_guard(request, call_next):
+        """302y: without a metadata store, every page explains why and what to do."""
+        problem = metadata_state["problem"]
+        path = request.url.path
+        if problem is None or path.startswith(("/ui/static/", "/ui/logo")):
+            return await call_next(request)
+        if path != "/" and not path.startswith("/ui"):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "metadata store unavailable", "step": problem.step},
+                                status_code=503)
+        from JBGWebUI import metadata_problem_page
+        return metadata_problem_page(request, problem, version_line=_version_line())
+
+    app.state.metadata_state = metadata_state
     app.state.jbg = {"store": store, "dispatcher": dispatcher, "sessions": sessions, "projects": projects, "configurations": saved_configs, "datasets": datasets, "models": models, "configuration_service": configuration_service, "deletion": deletion,
                      "datasets": datasets}
     return app

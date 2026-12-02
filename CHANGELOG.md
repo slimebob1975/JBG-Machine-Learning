@@ -1,3 +1,8 @@
+## Revision 302y - Start without a metadata database and say what to do (2026-12-02)
+
+- When the metadata database, its schema or its tables cannot be prepared at start (for example without CREATE DATABASE permission), the server no longer exits. It starts without running jobs, and every page shows what failed, the SQL statements for the database administrator (`CREATE DATABASE`, `CREATE SCHEMA`) and that the server must be restarted afterwards. The API answers 503. Found when 302w met a login without CREATE DATABASE.
+- The console names the failed step and the error type only, never connection details.
+
 ## Revision 302x - The server's settings under Settings (2026-12-02)
 
 - The Settings tab shows the server's own settings below the browser settings, read-only: the metadata store (SQL Server database, schema and sign-in type, or the SQLite file), the SQL data server and catalogs, the data folder, runs at the same time, workers per step, CPUs and memory. Passwords and user names are never shown. A metadata database that is also a data catalog is marked with a warning. Editing stays in `.env` (in Azure, the App Service settings).

@@ -213,6 +213,18 @@ def _count_text(value, language: str = "sv") -> str:
     return text.replace(",", "\u00a0") if language == "sv" else text
 
 
+def metadata_problem_page(request: Request, problem, *, version_line: str = "") -> HTMLResponse:
+    """302y: the page shown for every interface address when the metadata store
+    could not be prepared at server start: what failed and what to do."""
+    language = request_language(request)
+    templates = Jinja2Templates(directory=str(WEB / "templates"))
+    templates.env.globals["static_url"] = (
+        lambda name: f"/ui/static/{name}?v={static_version(name)}")
+    return templates.TemplateResponse(request, "metadata_unavailable.html", {
+        "_": translator(language), "language": language, "problem": problem,
+        "sql": problem.sql(), "version_line": version_line}, status_code=503)
+
+
 def add_web_ui(app: FastAPI, *, principal_dependency, projects, version_line: str = "",
                datasets=None, inspection=None, configurations=None, sessions=None,
                sql_server=None, runs=None, project_runs=None, results=None,
