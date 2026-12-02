@@ -1,3 +1,8 @@
+## Revision 302s - Repeated resource calibration matrix (2026-12-02)
+
+- Add a standalone repeated synthetic workload matrix with deterministic shuffled execution order, serial equivalence checks and median/range resource summaries.
+- Retain raw trial telemetry, flag constrained allocations and exclude failed or statistically divergent configurations from calibration eligibility. Keep production defaults unchanged.
+
 ## Revision 302r - Track owned worker descendants and recover local resources (2026-12-02)
 
 - Track live descendants by process identity during local dispatcher polling and clean observed helpers after root exit, including crash, cancellation and completion.

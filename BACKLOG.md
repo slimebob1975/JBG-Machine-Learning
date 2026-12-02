@@ -55,7 +55,8 @@ independent unrestricted pools. Resource settings remain installation-owned.
 Technical record: `docs/resource_audit_302l.md`, `docs/resource_audit_302m.md`,
 `docs/resource_audit_302n.md`, `docs/resource_audit_302o.md`,
 `docs/resource_audit_302p.md`, `docs/resource_audit_302q.md`,
-`docs/resource_audit_302r.md`, `scripts/audit_resources.py` and CHANGELOG.
+`docs/resource_audit_302r.md`, `docs/resource_audit_302s.md`,
+`scripts/audit_resources.py`, `scripts/calibrate_resources.py` and CHANGELOG.
 
 - [ ] Evaluate explicit estimator jobs and framework-owned pools; coordinate
   native threads and outer workers, including the thread-local OpenMP caveat.
