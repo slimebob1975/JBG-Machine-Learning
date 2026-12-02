@@ -66,15 +66,22 @@ def workload(args):
                        recommendation=result['recommendation']['selected_columns'],
                        nested_validation=result['nested_validation'])
     else:
-        from joblib import parallel_backend
+        from joblib import effective_n_jobs
+        from JBGParallelExecution import independent_fit_scope
+        from uuid import uuid4
         from sklearn.kernel_approximation import Nystroem
         from sklearn.linear_model import LogisticRegression
         from sklearn.model_selection import GridSearchCV, StratifiedKFold
         from sklearn.neural_network import MLPClassifier
         from sklearn.pipeline import Pipeline
         from sklearn.preprocessing import StandardScaler
-        if args.case == 'linear':
-            model = LogisticRegression(max_iter=300, random_state=42)
+        if args.case in ('linear', 'jbg-linear'):
+            if args.case == 'jbg-linear':
+                from JBGMeta import Algorithm
+                model = Algorithm.LRN.call_algorithm(max_iterations=300, size=args.rows)
+                model.set_params(random_state=42)
+            else:
+                model = LogisticRegression(max_iter=300, random_state=42)
             steps = [('scale', StandardScaler()), ('model', model)]
             grid = {'model__C': [0.1, 1.0, 10.0]}
         else:
@@ -82,15 +89,34 @@ def workload(args):
             steps = [('scale', StandardScaler()), ('kernel', Nystroem(n_components=64, random_state=42)),
                      ('model', model)]
             grid = {'model__alpha': [0.0001, 0.001, 0.01]}
+        # Observe the actual fit entry point, including child processes and refit.
+        # The subclass inherits the estimator constructor and all ML parameters.
+        probe_dir = args.case_dir / 'fit_probes'
+        probe_dir.mkdir()
+        base_type = type(model)
+
+        class ProbedEstimator(base_type):
+            def fit(self, X, y, **kwargs):
+                snapshot = dict(pid=os.getpid(), implicit_jobs=effective_n_jobs(None),
+                                estimator_jobs=getattr(self, 'n_jobs', None),
+                                native_pools=[dict(api=p.get('internal_api'), threads=p.get('num_threads'))
+                                              for p in threadpool_info()])
+                (probe_dir / (uuid4().hex + '.json')).write_text(
+                    json.dumps(snapshot, allow_nan=False), encoding='utf-8')
+                return super().fit(X, y, **kwargs)
+
+        steps[-1] = ('model', ProbedEstimator(**model.get_params(deep=False)))
         selected = min(selected, 9)
         search = GridSearchCV(Pipeline(steps), grid, cv=StratifiedKFold(3, shuffle=True, random_state=42),
                               scoring='balanced_accuracy', n_jobs=selected, error_score='raise')
         # Proxy workload, not JBG's full ModelHandler. Keep backend policy explicit.
-        with parallel_backend(args.backend):
+        with independent_fit_scope(args.backend):
             search.fit(X, y)
         metrics = dict(cv_fits=9, refits=1, best_score=float(search.best_score_),
                        best_params=search.best_params_,
-                       mean_fit_seconds=[float(x) for x in search.cv_results_['mean_fit_time']])
+                       mean_fit_seconds=[float(x) for x in search.cv_results_['mean_fit_time']],
+                       fit_probes=[json.loads(path.read_text(encoding='utf-8'))
+                                   for path in sorted(probe_dir.glob('*.json'))])
     report = dict(selected_workers=selected, memory_guard=guard is not None,
                   workload_seconds=round(time.monotonic() - started, 3), metrics=metrics,
                   parent_native_pools_after_workload=[dict(api=p.get('internal_api'), threads=p.get('num_threads'))
@@ -196,7 +222,7 @@ def main():
     parser.add_argument('--budget', type=int, default=12)
     parser.add_argument('--interval', type=float, default=0.25)
     parser.add_argument('--timeout', type=float, default=300)
-    parser.add_argument('--cases', nargs='+', choices=['feature', 'linear', 'nystroem-mlp'],
+    parser.add_argument('--cases', nargs='+', choices=['feature', 'linear', 'nystroem-mlp', 'jbg-linear'],
                         default=['feature', 'linear', 'nystroem-mlp'])
     parser.add_argument('--child', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--case', help=argparse.SUPPRESS)

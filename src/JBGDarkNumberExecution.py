@@ -63,7 +63,7 @@ def run_isolated_tasks(tasks, n_jobs, progress=None, logger=None, workers_change
                                                                  inner_max_num_threads=1):
                     collect(_evaluate_indexed(index, tasks[index]) for index in pending)
             else:
-                with parallel_backend("loky", inner_max_num_threads=1):
+                with parallel_backend("loky", n_jobs=1, inner_max_num_threads=1):
                     with Parallel(n_jobs=workers, return_as=_STREAM_MODE,
                                   batch_size=1, pre_dispatch="n_jobs", max_nbytes="1M") as pool:
                         collect(pool(delayed(_evaluate_indexed)(index, tasks[index])

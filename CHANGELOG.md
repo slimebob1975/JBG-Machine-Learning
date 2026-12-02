@@ -1,3 +1,12 @@
+## Revision 302m - Bound implicit parallelism during independent fits (2026-12-02)
+
+- Give joblib an explicit serial default during ordinary CV and grid fitting,
+  while retaining explicit outer job counts. Limit supported native pools
+  during independent fits and apply the same implicit default to isolated DN.
+- Extend the resource benchmark with fit-entry telemetry and an optional
+  real JBG logistic estimator factory case. Preserve statistical parameters.
+- Record the Windows benchmark findings and remaining resource-policy work.
+
 ## Revision 302l - Resource and parallelism audit (2026-12-01)
 
 - Add a standalone synthetic benchmark for feature search and reference grid

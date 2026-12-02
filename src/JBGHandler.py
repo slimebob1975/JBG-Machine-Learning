@@ -82,7 +82,8 @@ from JBGLogPrivacy import sensitive_log_data_enabled
 from JBGResourceMonitor157 import safe_grid_workers, training_heartbeat
 from JBGSampling import categorical_feature_indices, validate_categorical_oversampling
 from sklearn.base import clone
-from joblib import cpu_count, Parallel, delayed, parallel_backend, parallel
+from joblib import cpu_count, Parallel, delayed, parallel
+from JBGParallelExecution import independent_fit_scope
 from pickle import PicklingError
 import inspect
 
@@ -1198,10 +1199,11 @@ class ModelHandler:
                     f"GridSearchCV model={type(model).__name__} "
                     f"candidates={n_param_combos} folds={n_splits} workers={search.n_jobs}",
                 ):
-                    call_with_sparse_input_retry(
-                        lambda X_input: search.fit(X_input, Y), estimator_X,
-                        logger=self.handler.logger, context="GridSearchCV fit", estimator=model,
-                    )
+                    with independent_fit_scope():
+                        call_with_sparse_input_retry(
+                            lambda X_input: search.fit(X_input, Y), estimator_X,
+                            logger=self.handler.logger, context="GridSearchCV fit", estimator=model,
+                        )
             except TypeError:
                 raise
             except Exception as e:
@@ -1481,7 +1483,7 @@ class ModelHandler:
                 #)
                 start_time = time.time()
             try:
-                with parallel_backend(backend_desired):
+                with independent_fit_scope(backend_desired):
                     result = func(*args, **kwargs, n_jobs=n_jobs)
 
             except (MemoryError, SystemError, PicklingError) as ex:

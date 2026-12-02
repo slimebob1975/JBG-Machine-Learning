@@ -39,9 +39,10 @@ decision.
 
 - [ ] Modernize and execute SQL/CSV web GUI acceptance protocols during
   Azure acceptance, rather than before deployment.
-- [ ] Run the 302l resource benchmark locally and review the report, including
-  worker caps, memory, process and thread counts. Fix confirmed operational
-  issues before Azure (302m onwards). See `docs/resource_audit_302l.md`.
+- [ ] Continue adaptive resource management before Azure: effective CPU caps,
+  feature pool reuse, container memory limits, grid fit retries and worker
+  lifecycle. Compare controlled fit telemetry with the 302l baseline. See
+  `docs/resource_audit_302l.md` and `docs/resource_audit_302m.md`.
 - [ ] Decide whether to retire the legacy Voilà interface before Azure.
 - [ ] Modernize README and establish a tested, tagged pre-Azure release.
 - [ ] Verify portable configurations against the actual Azure installation
