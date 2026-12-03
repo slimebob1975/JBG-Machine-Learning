@@ -15,7 +15,7 @@ from typing import Optional
 
 
 APP_NAME = "JBG Machine Learning"          # 300x: was JBG AutoClassification
-APP_VERSION = "0.20.4"          # 302e (2026-11-28); 302b: 0.20.3; 301v: 0.20.2; 301l: 0.20.1
+APP_VERSION = "0.21.0"          # 303c (2026-12-03); 302e: 0.20.4; 302b: 0.20.3; 301v: 0.20.2; 301l: 0.20.1
 
 
 @dataclass(frozen=True)

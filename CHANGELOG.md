@@ -1,3 +1,15 @@
+## Version 0.21.0 – Leaner engine, own metadata database, Entra users (2026-12-03)
+
+- Resource code simplified and the audit tooling removed (302u). Neural-network frameworks load only when used, which saves seconds and hundreds of MB per process for ordinary estimators (302v).
+- The metadata store in a database of its own: created at start (302w), the server starts with a clear page when it cannot be (302y), the local file ignores the SQL Server schema (303a), and `scripts/migrate_metadata_store.py` moves everything between the local file and SQL Server (303b).
+- The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
+- Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
+
+## Revision 303c - Version 0.21.0 (2026-12-03)
+
+- Version 0.21.0. The 302e version test accepts later releases.
+- A test that the metadata transfer leaves the source file byte for byte unchanged.
+
 ## Revision 303b - Move projects between the local file and SQL Server (2026-12-03)
 
 - New `scripts/migrate_metadata_store.py` (`JBGMetadataTransfer`): `--to-sql` copies the local SQLite metadata file to the SQL Server database named in `.env`, `--to-sqlite` the other way. By default it only compares row counts per table. `--copy` copies every user's projects, datasets, column roles, configurations and versions, runs, run events, hidden runs and models with the same IDs, in one transaction, and checks the counts afterwards. Run events get new IDs in their old order.

@@ -67,7 +67,7 @@ def test_the_hint_the_version_and_the_backlog():
     from JBGWebUI import translator
     fields = {f["key"]: f for f in configuration_schema("csv", translator("sv"), _server_template())["fields"]}
     assert "ger ett exakt värde för en summa" in fields["mode.dark_number_value_sample_rows"]["help"]
-    assert APP_VERSION == "0.20.4"
+    assert tuple(map(int, APP_VERSION.split("."))) >= (0, 20, 4)     # 303c: later releases too
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert changelog.index("## Version 0.20.4") < changelog.index("## Version 0.20.3")
     backlog = (ROOT / "BACKLOG.md").read_text(encoding="utf-8").split("## Standing rules")[0]
