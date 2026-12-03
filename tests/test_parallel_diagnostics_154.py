@@ -29,6 +29,7 @@ def make_search(executor):
     search.y = pd.Series([0, 1, 0, 1])
     search.target = 1
     search.options = SimpleNamespace(parallel_workers=2, max_evaluations=8, model_type='Linear')
+    search.parallel_workers = 2      # 303g: set in Search.__init__ since 302n
     search.text_options = None
     search.groups = None
     search.scope = 'development'

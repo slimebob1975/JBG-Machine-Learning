@@ -3,7 +3,7 @@
 # Place this file under scripts/ in the repository.
 #
 # Revision 288a2: tests that train a real model (marked "native" automatically in
-# tests/conftest.py) run as their own group 17; -Quick skips that group for fast
+# tests/conftest.py) run as their own last group (18 since 303g); -Quick skips it for fast
 # runs during development. Run the full gate before every commit.
 #
 # Revision 284b: adds the application-layer group (all tests/test_revision_NNN*.py
@@ -281,6 +281,11 @@ try {
             )
             'Core TaskRunner regressions' = @(
                 'test_taskrunner_source_gate_213.py'
+            )
+            # 303g: Search built without __init__ failed from 302n until the
+            # full regression before v0.21.0 found it; the gate runs it now.
+            'Feature search parallel batches' = @(
+                'test_parallel_diagnostics_154.py'
             )
         }
 

@@ -5,6 +5,11 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303g - A historical feature-search test repaired (2026-12-03)
+
+- `tests/test_parallel_diagnostics_154.py` builds a `Search` without `__init__` and lacked the `parallel_workers` attribute that `__init__` sets since 302n. Its two tests had failed since then and were found by the full regression before tagging v0.21.0. Test-only: the feature search itself was unaffected, so v0.21.0 stands.
+- The gate runs this file now, in a group of its own (18 groups, unittest 66 tests), so the full regression is no longer the only place it is checked.
+
 ## Revision 303f - Container image for Azure App Service (2026-12-03)
 
 - Azure step 3. A `Dockerfile` (Python 3.13, Microsoft ODBC Driver 18, the same requirement files and `constraints-tested.txt` as on Windows, a user without root rights, `python src/JBGServe.py` on port 8000, data under `/mnt/jbgdata`) and `docs/deployment/azure.md`: building and pushing the image, the App Service (one instance, Always on, health check `/api/health`), Entra authentication, the Azure Files share, App Settings with Key Vault, a checklist and backups.
