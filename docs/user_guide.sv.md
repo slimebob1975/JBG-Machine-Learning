@@ -679,3 +679,15 @@ då också tar bort projekten och allt i dem.
   ändras aldrig: prediktioner och korrigeringar som redan skrivits finns
   kvar.
 - Den här fliken visar programmets version.
+- **Flytta till SQL Server**: projekt, dataset, konfigurationer, körningar och
+  modeller lagras i den lokala filen `output/run_jobs/jobs.sqlite` eller i en
+  egen databas i SQL Server (se **Inställningar** → **Server**). För att flytta
+  dem när SQL Server blir tillgänglig stänger du av servern, anger databasen i
+  `JBG_METADATA_DB_HOST`, `JBG_METADATA_DB_NAME` och `JBG_METADATA_DB_SCHEMA` i
+  `.env` och kör `python scripts/migrate_metadata_store.py --to-sql` i
+  repositoriets rotmapp. Skriptet visar först antalet rader i båda lagren
+  utan att ändra något. Lägg till `--copy` för att kopiera. Allas data
+  kopieras med samma id:n i en enda transaktion, och källan ändras aldrig.
+  Modellfiler, CSV-filer och resultat ligger kvar där de är. Skriptet vägrar
+  om en körning pågår eller om samma id:n redan finns i målet. Åt andra
+  hållet fungerar `--to-sqlite`.

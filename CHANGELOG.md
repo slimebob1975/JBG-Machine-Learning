@@ -1,3 +1,9 @@
+## Revision 303b - Move projects between the local file and SQL Server (2026-12-03)
+
+- New `scripts/migrate_metadata_store.py` (`JBGMetadataTransfer`): `--to-sql` copies the local SQLite metadata file to the SQL Server database named in `.env`, `--to-sqlite` the other way. By default it only compares row counts per table. `--copy` copies every user's projects, datasets, column roles, configurations and versions, runs, run events, hidden runs and models with the same IDs, in one transaction, and checks the counts afterwards. Run events get new IDs in their old order.
+- The source is never changed. It refuses when source and target are the same store, while a run is running, or when an ID already exists in the target (a store without overlapping IDs is merged). A SQL Server database that is missing is created as at server start (302w).
+- Model files, CSV files and run outputs stay where they are: the rows refer to them by keys. The user guides describe the move under Bra att veta / Good to know, shown under Om (About).
+
 ## Revision 303a - The local SQLite store ignores the SQL Server schema (2026-12-02)
 
 - With `JBG_METADATA_DB_HOST` emptied but `JBG_METADATA_DB_SCHEMA` still set, the project, configuration, dataset and model repositories passed the schema to SQLite, which read it as an attached database ("unknown database") and the server could not create its tables. The schema now applies to SQL Server only (`MetadataStoreSettings.table_schema`). Found in use on 2026-12-02.

@@ -141,6 +141,10 @@ them on the server first. If the server cannot prepare the database, it still st
 page then says what failed and lists the SQL statements a database administrator can run.
 Restart the server once the database is ready.
 
+To move the metadata between the local file and SQL Server, stop the server and run
+`python scripts/migrate_metadata_store.py --to-sql` (or `--to-sqlite`). It compares only;
+add `--copy` to copy. See Good to know in the user guide.
+
 ## Starting the Voilà GUI
 
 The repository contains `start_application_template.ps1`. Make a local copy and edit the paths in

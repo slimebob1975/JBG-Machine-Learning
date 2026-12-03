@@ -64,6 +64,13 @@ a real run shows a problem (decided 2026-12-02).
   should use one worker.
 - [ ] Only if concurrent runs are enabled: one worker budget shared by runs.
 
+### Later, if asked
+
+- [ ] Export one project (with its datasets, configurations and models) from the
+  GUI and import it in another installation or for another user, building on
+  the portable configurations (302h–302k). The whole store moves with
+  `scripts/migrate_metadata_store.py` (303b).
+
 ### Pending decision
 
 - [ ] DN-06's decision on which estimators go on (300c, 300l). The user

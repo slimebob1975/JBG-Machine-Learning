@@ -669,3 +669,15 @@ projects and everything in them.
   Tables in SQL Server are never changed: predictions and corrections
   already written stay.
 - This tab shows the program's version.
+- **Moving to SQL Server**: projects, datasets, configurations, runs and
+  models are kept in the local file `output/run_jobs/jobs.sqlite` or in a
+  database of their own on SQL Server (see **Settings** → **Server**). To move
+  them when SQL Server becomes available, stop the server, name the database
+  in `JBG_METADATA_DB_HOST`, `JBG_METADATA_DB_NAME` and `JBG_METADATA_DB_SCHEMA`
+  in `.env` and run `python scripts/migrate_metadata_store.py --to-sql` in the
+  repository's root folder. The script first shows the number of rows in both
+  stores without changing anything. Add `--copy` to copy. Everyone's data is
+  copied with the same IDs in a single transaction, and the source is never
+  changed. Model files, CSV files and results stay where they are. The script
+  refuses while a run is running or when the same IDs already exist in the
+  target. The other way, use `--to-sqlite`.
