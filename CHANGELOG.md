@@ -5,6 +5,13 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303i - Deploy to App Service as code, like the other apps (2026-12-03)
+
+- Azure step 3 follows the organisation's existing pattern instead of a container (agreed 2026-12-03): `.github/workflows/azure-deploy-jbg-dev.yml` builds a package on the self-hosted runner and deploys it with `azure/webapps-deploy` and a managed identity, `startup.sh` starts `python src/JBGServe.py` as one process (never several Gunicorn workers: the server tracks its own run workers), and `requirements-azure.txt` (requirements without PyTorch, TensorFlow and JAX, at the tested versions) is what App Service installs. The workflow runs by hand until the app exists; the push trigger is commented out and the app name and slot are marked REPLACE_ME.
+- `docs/deployment/azure.md` rewritten for this route: the Azure side to prepare, App Settings now (SQLite under `~/jbgdata`) and later (SQL Server), deploying, a checklist and backups.
+- `JBG_DATA_ROOT` accepts `~` (on App Service the persistent home folder). The version line reads `build_info.json`, written by the workflow, when there is no `.git`.
+- The 303f `Dockerfile`, `.dockerignore` and the container-only `JBG_LOCAL_CONTAINER` are removed (in Git history). Local mode still refuses any address but loopback.
+
 ## Revision 303h - Worker-count tests independent of free memory (2026-12-03)
 
 - `tests/test_revision_280n_cv_execution.py` and `tests/test_revision_302o_feature_pool.py` expect a parallel worker count, but read the machine's real free memory through the memory guard. With a training run beside the gate (below 15 % free memory) the guard rightly chose one worker and three tests failed. They now pin free memory. Test-only: the guard is unchanged.

@@ -70,6 +70,25 @@ def _env_bool(name: str) -> Optional[bool]:
     return raw.strip().lower() in {"1", "true", "yes", "on", "dirty", "modified"}
 
 
+BUILD_INFO_FILE = "build_info.json"
+
+
+def _build_info_file(root: Path) -> BuildIdentity:
+    """303i: a deployed package has no .git. The deploy workflow writes
+    build_info.json (commit, branch, tag) at the repository root instead."""
+    import json
+    try:
+        data = json.loads((root / BUILD_INFO_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return BuildIdentity()
+    if not isinstance(data, dict):
+        return BuildIdentity()
+    text = lambda key: (str(data.get(key) or "").strip() or None)
+    commit = text("commit")
+    return BuildIdentity(branch=text("branch"), tag=text("tag"),
+                         commit=commit[:12] if commit else None) if commit else BuildIdentity()
+
+
 def get_build_identity(repo_root: Optional[Path] = None) -> BuildIdentity:
     """Return stable app version plus best-effort repository provenance.
 
@@ -89,7 +108,7 @@ def get_build_identity(repo_root: Optional[Path] = None) -> BuildIdentity:
     root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[1]
     commit = _git(root, "rev-parse", "--short=12", "HEAD")
     if not commit:
-        return BuildIdentity()
+        return _build_info_file(root)
 
     branch = _git(root, "branch", "--show-current")
     tag = _git(root, "describe", "--tags", "--exact-match", "HEAD")

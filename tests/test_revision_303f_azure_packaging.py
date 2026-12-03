@@ -1,4 +1,4 @@
-"""303f (Azure step 3): optional neural networks, the container image and its documentation."""
+"""303f (Azure step 3): optional neural networks. (303i: the container image was replaced.)"""
 import re
 from pathlib import Path
 
@@ -92,42 +92,12 @@ def test_local_mode_needs_the_real_bind_address_to_be_loopback():
     from JBGFastAPIServer import _identity
     with pytest.raises(ValueError, match="loopback"):
         _identity("127.0.0.1", "developer", {"JBG_BIND_HOST": "0.0.0.0"})
-    current, from_request, mode = _identity("127.0.0.1", "developer",
-                                            {"JBG_BIND_HOST": "0.0.0.0", "JBG_LOCAL_CONTAINER": "1"})
+    current, from_request, mode = _identity("127.0.0.1", "developer", {"JBG_BIND_HOST": "127.0.0.1"})
     assert from_request is None and current().principal_key.endswith("developer")
-    with pytest.raises(ValueError, match="refused on Azure App Service"):
-        _identity("127.0.0.1", "developer", {"JBG_LOCAL_CONTAINER": "1", "WEBSITE_SITE_NAME": "jbg"})
+    with pytest.raises(ValueError, match="loopback"):     # 303i: no container escape hatch
+        _identity("127.0.0.1", "developer", {"JBG_BIND_HOST": "0.0.0.0", "JBG_LOCAL_CONTAINER": "1"})
     serve = (ROOT / "src" / "JBGServe.py").read_text(encoding="utf-8")
     assert 'os.environ["JBG_BIND_HOST"] = chosen["host"]' in serve
 
-
-def test_the_image_definition():
-    docker = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    assert docker.startswith("# 303f") and "FROM python:3.13-slim-bookworm" in docker
-    for needed in ("ARG NEURAL=0", "msodbcsql18", "-c constraints-tested.txt", "USER jbg",
-                   'CMD ["python", "src/JBGServe.py"]', "JBG_DATA_ROOT=/mnt/jbgdata",
-                   "/api/health", "download.pytorch.org/whl/cpu"):
-        assert needed in docker, needed
-    assert "COPY .env" not in docker
-    ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
-    assert ".env" in ignored and "tests" in ignored and ".jbg_doc_privacy_blocklist" in ignored
-
-
-def test_the_filter_leaves_out_exactly_the_neural_packages():
-    docker = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    pattern = re.search(r"grep -v -E '(\^\(torch[^']+)'", docker).group(1)
-    requirements = [line for line in (ROOT / "requirements.txt").read_text().splitlines()
-                    if line and not line.startswith("#")]
-    removed = sorted(line for line in requirements if re.search(pattern, line))
-    assert removed == sorted(["flax", "jax", "optax", "pytest", "scikeras", "skorch",
-                              "tensorflow", "torch"])
-
-
-def test_the_deployment_document():
-    guide = (ROOT / "docs" / "deployment" / "azure.md").read_text(encoding="utf-8")
-    for needed in ("--build-arg NEURAL=1", "JBG_LOCAL_CONTAINER=1", "One instance only",
-                   "/api/health", "/mnt/jbgdata", "JBG_AUTHENTICATION", "JBG_ENTRA_TENANT_ID",
-                   "JBG_METADATA_DB_NAME", "Key Vault", "migrate_metadata_store.py", "## 6. Checklist"):
-        assert needed in guide, needed
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "docs/deployment/azure.md" in readme
+# 303i: the Dockerfile, its filter and the container guide were replaced by the
+# App Service code deployment; see test_revision_303i_app_service_deploy.py.

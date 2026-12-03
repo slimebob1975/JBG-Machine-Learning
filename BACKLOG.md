@@ -190,12 +190,12 @@ the engine, not scheduled)
      `JBG_ENTRA_TENANT_ID`). Entra mode is refused outside App Service, local
      mode on it. To verify in Azure with step 3: two users, each seeing only
      their own projects.
-  3. [x] 303f. Packaging and documentation: a container definition (Python 3.13, ODBC
-     driver 18, `constraints-tested.txt`, neural networks only with
-     `--build-arg NEURAL=1`), built and checked by the user, and
-     a deployment document, to be docs/deployment/azure.md (App Settings and Key Vault, the Azure Files
-     mount, one instance only since the server starts its own workers, the
-     health check `/api/health`, backups, a checklist).
+  3. [x] 303f, 303i. Packaging and documentation: code deployment to App
+     Service's Python 3.13 image like the organisation's other apps (GitHub
+     workflow on the self-hosted runner, `startup.sh` with one process,
+     `requirements-azure.txt` without the neural networks) and
+     docs/deployment/azure.md. Still to do on the Azure side: the App Service,
+     its settings and the first deployment, then the checklist in the guide.
   4. Entra sign-in to SQL next to SQL logins: the user's access token from App
      Service used by pyodbc, so queries run with the user's own rights. Works
      with Azure SQL Database and Managed Instance, and with SQL Server 2022

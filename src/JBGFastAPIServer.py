@@ -53,7 +53,8 @@ def data_root(environment: dict | None = None) -> Path | None:
         from JBGMetadataStore import _environment
         environment = _environment(ROOT)
     value = (environment.get("JBG_DATA_ROOT") or "").strip()
-    return Path(value) if value else None
+    # 303i: ~ is the home folder (on App Service the persistent /home).
+    return Path(value).expanduser() if value else None
 
 
 def rebase(path, root: Path | None):
@@ -248,13 +249,8 @@ def _identity(host: str, subject: str, environment: dict | None):
         raise ValueError("local authentication is refused on Azure App Service: "
                          "set JBG_AUTHENTICATION=entra and JBG_ENTRA_TENANT_ID")
     # 303f: JBGServe records the address it listens on. Local mode needs
-    # loopback, except when trying the container image on one's own machine
-    # (JBG_LOCAL_CONTAINER=1, published only to the host's loopback).
+    # loopback. (303i: the container-only JBG_LOCAL_CONTAINER went with the Dockerfile.)
     bind = (environment.get("JBG_BIND_HOST") or "").strip() or host
-    if (environment.get("JBG_LOCAL_CONTAINER") or "").strip() == "1":
-        print("[JBG] WARNING: JBG_LOCAL_CONTAINER=1: one local user on every address the "
-              "container listens on. Publish the port to 127.0.0.1 only.", flush=True)
-        bind = "127.0.0.1"
     local = LocalIdentityProvider(IdentitySettings(AuthenticationMode.LOCAL, "development", bind),
                                   subject)
     return local.current_principal, None, mode

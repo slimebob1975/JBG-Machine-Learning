@@ -1,66 +1,44 @@
-# JBG on Azure App Service (Linux container)
+# JBG on Azure App Service (Linux, Python)
 
-Azure step 3 (303f). How to build the container image, configure the App
-Service and check the installation. Steps 1 (running as a service, 301x) and
-2 (Entra ID users, 302z) are in place. Step 4 (Entra sign-in to SQL) is still
-open.
+Azure step 3 (303f, 303i). JBG is deployed as code to an App Service with
+the built-in Python 3.13 image, the same way as the organisation's other
+Python apps: a GitHub Actions workflow builds a package on the self-hosted
+runner and deploys it, and `startup.sh` starts the server. Steps 1 (running
+as a service, 301x) and 2 (Entra ID users, 302z) are in place. Step 4 (Entra
+sign-in to SQL) waits until there is a SQL Server in Entra.
 
-## 1. Build the image
+## 1. The pieces in the repository
 
-From the repository root, on a machine with Docker:
+| File | What it does |
+|---|---|
+| `.github/workflows/azure-deploy-jbg-dev.yml` | Builds the package and deploys it to the App Service slot. Runs by hand until the push trigger is turned on. |
+| `startup.sh` | The App Service start command: `python src/JBGServe.py`, one process. |
+| `requirements-azure.txt` | What App Service installs: `requirements.txt` and `requirements-fastapi.txt` without PyTorch, TensorFlow/Keras and JAX/Flax, at the versions in `constraints-tested.txt`. The workflow copies it over `requirements.txt` in the package. |
+| `build_info.json` | Written by the workflow (commit, branch), shown on the Om tab, since the package has no `.git`. |
 
-```bash
-docker build -t jbg:0.21 .                               # without neural networks
-docker build -t jbg:0.21-neural --build-arg NEURAL=1 .   # with PyTorch, TensorFlow and JAX
-```
+Without the neural-network frameworks their algorithms show as "not
+installed on this server" on the Configuration tab and cannot be chosen
+(303f). Every other algorithm is the same as on Windows.
 
-- The default image leaves out PyTorch, TensorFlow/Keras and JAX/Flax. Their
-  algorithms show as "not installed on this server" on the Configuration tab
-  and cannot be chosen. A configuration that already names one is stopped by
-  the check before the run. "All" means every installed algorithm. Every
-  other algorithm is the same as on Windows.
-- `NEURAL=1` adds them (PyTorch from its CPU-only index). The image is then
-  several GB larger and takes longer to start. Rebuild with `NEURAL=1` if the
-  neural networks are needed; do not install packages in a running server.
-- The image uses the same `requirements*.txt` and `constraints-tested.txt` as
-  Windows, Python 3.13 and Microsoft ODBC Driver 18 for SQL Server.
-- It runs as a user without root rights, listens on port 8000 and starts
-  `python src/JBGServe.py`. No `.env` file is copied into it (see
-  `.dockerignore`): every setting comes from the environment.
+## 2. Prepare the Azure side
 
-Push it to the organisation's Azure Container Registry:
-
-```bash
-az acr login --name <registry>
-docker tag jbg:0.21 <registry>.azurecr.io/jbg:0.21
-docker push <registry>.azurecr.io/jbg:0.21
-```
-
-### Trying the image on your own machine
-
-```bash
-docker run --rm -p 127.0.0.1:8000:8000 -e JBG_LOCAL_CONTAINER=1 jbg:0.21
-```
-
-Then open http://127.0.0.1:8000/. Local mode (one user, `developer`) only
-accepts a loopback address, and inside a container the server listens on
-every address. `JBG_LOCAL_CONTAINER=1` allows that for this test, so publish
-the port to `127.0.0.1` only, as above. It is refused on App Service. Without
-`JBG_METADATA_DB_HOST` the metadata goes to a SQLite file inside the container
-and is lost when it stops.
-
-## 2. Create the App Service
-
-- **Plan:** Linux, at least 4 vCPU and 16 GB memory for real training runs (the
-  worker processes share the plan's memory). Scale up, never out.
-- **One instance only.** The server starts and tracks its own worker
+- **App Service plan:** Linux, at least 4 vCPU and 16 GB memory for real
+  training runs (the worker processes share the plan's memory). Scale up,
+  never out.
+- **Web App:** runtime Python 3.13, a deployment slot `dev` if that is the
+  organisation's habit.
+- **One instance only.** JBG's server starts and tracks its own worker
   processes, so a second instance would neither see nor stop them. Keep
-  *Scale out* at 1 instance and turn off automatic scaling.
+  *Scale out* at 1 instance and automatic scaling off. For the same reason
+  `startup.sh` starts one process, not several Gunicorn workers.
 - **Always on:** on, so that running jobs and the dispatcher are not stopped
   when the site is idle.
-- **Container:** the image in the registry, pulled with the App Service's
-  managed identity (AcrPull on the registry).
+- **Startup Command** (Configuration → General settings): `startup.sh`
 - **Health check:** path `/api/health`.
+- **Deployment rights:** the self-hosted runner's managed identity may deploy
+  to the app. In GitHub, add the secrets `AZURE_TENANT_ID` and
+  `AZURE_SUBSCRIPTION_ID`, then replace the two `REPLACE_ME` values in the
+  workflow (app name and slot).
 
 ## 3. Authentication (Entra ID)
 
@@ -71,67 +49,74 @@ in before a request reaches JBG and sets the `X-MS-CLIENT-PRINCIPAL` headers
 that JBG reads (302z). Each user sees only their own projects, datasets,
 configurations, runs and models.
 
-## 4. Storage (Azure Files)
-
-Mount an Azure Files share (SMB) in the App Service at `/mnt/jbgdata`, the
-image's `JBG_DATA_ROOT`. Logs, uploaded CSV files, models and run results are
-kept there and survive restarts and new images. Without a mount they are lost
-when the container is replaced. Turn on snapshots or Azure Backup for the share.
-
-The engine's grid-search timing calibration and neural-network checkpoints
-stay inside the container (`src/output`) and start afresh with a new
-container. That only affects time estimates.
-
-## 5. App Settings
+## 4. App Settings
 
 Set these under *Environment variables* (App Settings). Put passwords in Key
 Vault and refer to them as `@Microsoft.KeyVault(SecretUri=...)`.
 
 | Setting | Value |
 |---|---|
-| `WEBSITES_PORT` | `8000` |
+| `SCM_DO_BUILD_DURING_DEPLOYMENT` | `true` (App Service installs `requirements.txt` when the package arrives) |
 | `JBG_AUTHENTICATION` | `entra` |
 | `JBG_ENTRA_TENANT_ID` | the tenant (directory) ID whose users may sign in |
-| `JBG_METADATA_DB_HOST` | the SQL Server for the metadata, for example `<server>.database.windows.net` |
+| `JBG_DATA_ROOT` | `~/jbgdata` (the App Service's persistent home folder: logs, CSV files, models and results survive restarts and new deployments) |
+| `DEFAULT_N_JOBS_DESIRED` | workers per step, for example the plan's vCPU count |
+| `JBG_LOG_SENSITIVE_DATA` | `0` |
+
+Not needed: `JBG_HOST` and `JBG_PORT`. On App Service, JBG listens on
+`0.0.0.0` and the port App Service gives it.
+
+**Without SQL Server (for now)** the metadata (projects, datasets,
+configurations, runs and models) is kept in a SQLite file under
+`JBG_DATA_ROOT`. Leave the `JBG_METADATA_DB_*` settings out.
+
+**Later, with SQL Server** (step 4), add:
+
+| Setting | Value |
+|---|---|
+| `JBG_METADATA_DB_HOST` | the SQL Server for the metadata |
 | `JBG_METADATA_DB_NAME` | a database of its own, for example `JBG`, never a data catalog |
 | `JBG_METADATA_DB_SCHEMA` | optional, for example `jbg_ai` |
 | `JBG_METADATA_DB_USERNAME`, `JBG_METADATA_DB_PASSWORD` | a SQL login for the metadata (Key Vault) |
 | `JBG_METADATA_DB_DRIVER` | `ODBC Driver 18 for SQL Server` |
-| `DEFAULT_HOST`, `DEFAULT_ODBC_DRIVER` | the SQL Server holding the data, and `ODBC Driver 18 for SQL Server` |
+| `DEFAULT_HOST`, `DEFAULT_ODBC_DRIVER` | the SQL Server holding the data, and the driver |
 | `DEFAULT_DATA_CATALOG`, `DEFAULT_CLASSIFICATION_CATALOG` | the data and results catalogs |
-| `DEFAULT_N_JOBS_DESIRED` | workers per step, for example the plan's vCPU count |
-| `JBG_LOG_SENSITIVE_DATA` | `0` |
-
-Not needed: `JBG_HOST` and `JBG_DATA_ROOT` (set in the image), `JBG_PORT`
-(App Service gives `WEBSITES_PORT`). Users sign in to the data's SQL Server
-themselves, on the Dataset tab, as on Windows.
 
 The metadata database is created at the first start if the login may create
 databases (302w). Otherwise every page says what to create (302y). To move
-existing projects from a local SQLite file, stop the server and run
-`scripts/migrate_metadata_store.py` on a machine that reaches both (303b).
+the projects from the SQLite file, stop the app and run
+`scripts/migrate_metadata_store.py` over SSH (303b). Check in the SSH console
+that the ODBC driver is there: `odbcinst -q -d` should list *ODBC Driver 18
+for SQL Server*.
+
+## 5. Deploy
+
+In GitHub: *Actions* → *Build and deploy JBG to Azure Web App (dev)* → *Run
+workflow* on the `dev` branch. When it works, turn on deploying on every
+push to `dev` by removing the `#` in front of the push trigger in the
+workflow.
 
 ## 6. Checklist
 
-1. The image is built and pushed. On the Om tab the version is the expected one.
-2. The site's log stream shows `JBG web interface: http://0.0.0.0:8000/` and no
-   start error. A wrong combination stops the start with a clear message:
-   local mode on App Service, Entra mode without `JBG_ENTRA_TENANT_ID`.
+1. The workflow finishes. The site's log stream shows App Service installing
+   the requirements, then `JBG web interface: http://0.0.0.0:8000/` (or the
+   port App Service gives) and no start error. A wrong combination stops the
+   start with a clear message: local mode on App Service, or Entra mode
+   without `JBG_ENTRA_TENANT_ID`.
+2. The Om tab shows the version and the deployed commit.
 3. Settings → Server shows: Sign-in to JBG *Microsoft Entra ID (App Service)*,
-   the metadata database without a warning, the data folder `/mnt/jbgdata`,
-   and the CPUs and memory of the plan.
+   the metadata store, the data folder under the home folder, and the CPUs and
+   memory of the plan.
 4. Two users sign in. Each creates a project and sees only their own.
-5. A training run on a small dataset finishes. The processes-and-memory chart
-   on Träning shows its workers, and Stop now stops a second run.
-6. Restart the site. The projects, runs and models are still there.
-7. Without `NEURAL=1`: the PyTorch, Keras and Flax algorithms show as not
-   installed.
+5. A training run on a small CSV dataset finishes. The processes-and-memory
+   chart on Träning shows its workers, and Stop now stops a second run.
+6. Restart the app. The projects, runs and models are still there.
+7. The PyTorch, Keras and Flax algorithms show as not installed.
 
 ## 7. Backups
 
-- The metadata database: the SQL Server's own backups (point-in-time restore
-  in Azure SQL Database).
-- The Azure Files share: share snapshots or Azure Backup, on the same schedule.
+- The App Service's home folder (`JBG_DATA_ROOT`): App Service backups, or an
+  Azure Files share mounted there instead.
+- Later, the metadata database: the SQL Server's own backups.
 
-The two belong together: a model's row in the metadata refers to its files on
-the share.
+The two belong together: a model's row in the metadata refers to its files.

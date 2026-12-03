@@ -46,3 +46,6 @@ output/runs/
 # 300s: coverage data is local, never committed.
 .coverage
 .coverage.*
+
+# 303i: written by the deploy workflow, read when there is no .git (JBGVersion).
+build_info.json

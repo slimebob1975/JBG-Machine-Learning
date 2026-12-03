@@ -1,0 +1,2 @@
+# 303i: shell scripts run on Linux (App Service) and need LF line endings.
+*.sh text eol=lf

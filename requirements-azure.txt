@@ -1,0 +1,26 @@
+# 303i: what Azure App Service installs. The deploy workflow copies this file
+# over requirements.txt in the deployment package, because App Service
+# (Oryx) installs requirements.txt. It is requirements.txt and
+# requirements-fastapi.txt without PyTorch, TensorFlow/Keras, JAX/Flax and
+# pytest, at the versions tested on Windows. Those algorithms then show as
+# "not installed on this server" (303f). Keep in step with requirements.txt
+# (a test checks it).
+-c constraints-tested.txt
+-r requirements-fastapi.txt
+imbalanced_learn
+ipywidgets
+langdetect
+lexicalrichness
+matplotlib
+numpy
+pandas
+path.py
+psutil
+pyodbc
+python-dotenv
+scikit_learn
+scipy
+stop_words
+terminal
+catboost>=1.2.8,<2
+openpyxl
