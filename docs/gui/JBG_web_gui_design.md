@@ -588,6 +588,7 @@ The map above is the target. What exists after revision 285m3:
 | Server start (SQLite metadata store) | 303a | `JBG_METADATA_DB_SCHEMA` ignored for the local file; the unavailable page gives advice for the local file instead of SQL Server statements |
 | None (administration script) | 303b | `scripts/migrate_metadata_store.py`: the whole metadata store between SQLite and SQL Server, compare first, `--copy` in one transaction with the same IDs; described under Om (Bra att veta) |
 | None (release) | 303c | Version 0.21.0, shown in the masthead and under Om |
+| Every tab with a side column (`.layout-two`) | 303d | Narrow column clamp(340px, 30 %, 540px); long names wrap in its tables, dates and badges do not; smaller text below 1400 px; one column below 900 px |
 | `GET`, `PUT .../datasets/{dataset}/roles`; `GET /api/sql/catalogs`, `GET /api/sql/tables` | 293a | Column roles and the categorical limit (293a2) belong to the training dataset (one role per column); prediction datasets must be compatible; catalog and table lists for the user's login |
 | `POST /api/projects/{id}/runs` | 288a, 288b | Run from a project configuration (latest or pinned version) and dataset (default: active training dataset); one model file per run; CSV (288a) and SQL (288b, needs the SQL sign-in) |
 | `GET /api/projects/{id}/models`, `GET .../models/{model}` | 288c | Models registered by project runs (name, state, run, dataset); no paths |

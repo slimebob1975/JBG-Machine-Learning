@@ -5,6 +5,11 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303d - Side panels that fit their contents (2026-12-03)
+
+- The narrow column beside the main card (the run lists on Träning, Resultat, Prediktion and Modeller, the lists on Dataset, Konfiguration and Projekt) grows with the window, about 30 %, between 340 and 540 px, instead of a fixed 280-420 px.
+- Its tables fit it: long dataset and configuration names without spaces wrap, dates and status badges stay on one line, the text is a little smaller below 1400 px, and below 900 px every tab shows one column. Reported 2026-12-03 for the Träning run list.
+
 ## Revision 303c - Version 0.21.0 (2026-12-03)
 
 - Version 0.21.0. The 302e version test accepts later releases.

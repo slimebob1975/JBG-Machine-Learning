@@ -67,8 +67,8 @@ a { color: var(--blue); }
 
 /* Content */
 main { padding: 20px 24px; flex: 1; }
-.layout-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 420px); gap: 18px; align-items: start; }
-@media (max-width: 900px) { .layout-two { grid-template-columns: 1fr; } }
+/* 303d: the narrow column grows with the window (about 30 %, 340-540 px) */
+.layout-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, clamp(340px, 30%, 540px)); gap: 18px; align-items: start; }
 .card { border: 1px solid var(--line2); border-radius: 8px; padding: 14px 16px; background: #fff; margin-bottom: 16px; }
 .card h2 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
 .panel fieldset { margin: 0 0 14px; padding: 6px 14px 12px; border: 1px solid var(--line); border-radius: 6px;
@@ -112,7 +112,7 @@ dl.meta dt { color: var(--ink3); } dl.meta dd { margin: 0; }
 .d-block { background: var(--blocked); } .d-warn { background: var(--warning); }
 .b-ok { background: #e3f3ea; color: var(--ok); } .b-fail { background: #fbe2e2; color: var(--error); }
 .card.wide { min-width: 0; }
-.layout-two:has(.card.wide) { grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); }
+.layout-two:has(.card.wide) { grid-template-columns: minmax(280px, clamp(340px, 30%, 540px)) minmax(0, 1fr); }
 .subtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line2); margin: 14px 0 10px; }
 .subtabs a { padding: 7px 12px; color: var(--ink2); text-decoration: none; position: relative; }
 .subtabs a.on { color: var(--ink); font-weight: 600; }
@@ -434,3 +434,19 @@ table.dark-range td.num { white-space: nowrap; }
 .metadata-problem { max-width: 860px; margin: 24px auto; padding: 0 16px; }
 .metadata-problem ol { padding-left: 20px; line-height: 1.5; }
 .metadata-problem pre.sql { background: #f4f6f9; padding: 10px 14px; border-radius: 6px; overflow: auto; font-size: 13px; }
+/* 303d: tables in the narrow column fit it: long names without spaces wrap,
+   dates and status badges stay on one line, the text is a little smaller on
+   middle-sized windows, and one column on narrow ones */
+.layout-two:has(.card.wide) > :first-child .grid td,
+.layout-two:not(:has(.card.wide)) > :last-child .grid td { overflow-wrap: anywhere; }
+.layout-two .grid td.num, .layout-two .grid .badge { overflow-wrap: normal; white-space: nowrap; }
+.layout-two .grid td > .badge:first-child { margin-left: 0; }
+@media (max-width: 1400px) {
+  .layout-two:has(.card.wide) > :first-child .grid,
+  .layout-two:not(:has(.card.wide)) > :last-child .grid { font-size: 12px; }
+  .layout-two:has(.card.wide) > :first-child .grid td,
+  .layout-two:not(:has(.card.wide)) > :last-child .grid td { padding: 6px 5px; }
+}
+@media (max-width: 900px) {
+  .layout-two, .layout-two:has(.card.wide), div.layout-two.run-layout.models-layout { grid-template-columns: 1fr; }
+}
