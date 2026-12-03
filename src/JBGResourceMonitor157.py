@@ -143,14 +143,15 @@ def safe_grid_workers(requested, *, available=None, total=None, min_fraction=0.1
 
 
 def _memory_snapshot():
-    """Best-effort process-tree RSS; shared pages may be counted more than once."""
+    """Best-effort process-tree memory (303e: private or proportional, as the run's chart)."""
+    from JBGRunResources import process_memory
     mem = memory_capacity()
     root = psutil.Process(os.getpid())
     rss = 0
     counted = 0
     for process in [root, *root.children(recursive=True)]:
         try:
-            rss += process.memory_info().rss
+            rss += process_memory(process)
             counted += 1
         except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
             continue
@@ -172,7 +173,7 @@ def training_heartbeat(log_file, operation, interval=30.0):
             log_file.write_message(
                 f"Training {state}: {operation}; elapsed={time.monotonic()-started:.0f}s; "
                 f"available_memory={free_mib:.0f} MiB ({percent:.1%}); "
-                f"process_tree_rss={tree_rss_mib:.0f} MiB; processes={processes}",
+                f"process_tree_memory={tree_rss_mib:.0f} MiB; processes={processes}",
                 level="ERROR" if state == "failed" else "INFO",
             )
         except Exception:

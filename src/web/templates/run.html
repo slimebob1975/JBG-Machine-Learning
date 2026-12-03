@@ -77,7 +77,7 @@
         data-processes="{{ _('Processes') }}" data-memory="{{ _('Memory (MB)') }}"
         data-now="{{ _('Now') }}" data-peak="{{ _('Peak') }}" data-waiting="{{ _('Waiting for the first sample ...') }}"
         data-decimal="{{ ',' if language == 'sv' else '.' }}"></div>
-      <p class="hint">{{ _("The run's own processes (the worker and the processes it starts), sampled every five seconds. Memory is the sum of their resident memory.") }}</p>
+      <p class="hint">{{ _("The run's own processes (the worker and the processes it starts), sampled every five seconds. Memory is the sum of their private memory, as the Task Manager shows it, so memory they share is not counted twice.") }}</p>
       </div>
       </div>
     {% endif %}

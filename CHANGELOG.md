@@ -5,6 +5,11 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303e - Run memory as the Task Manager counts it (2026-12-03)
+
+- The processes-and-memory chart on Träning, the peaks on Översikt and the training heartbeat log sum each process's private memory (USS, the Windows Task Manager's Memory column), on Linux its proportional memory (PSS), instead of its resident memory (RSS). RSS counted memory shared by the worker and its parallel processes once per process, about 10 % more than the Task Manager in a 13-process run (reported 2026-12-03). Falls back to RSS where private memory cannot be read.
+- Runs sampled before keep their RSS figures; the texts and user guides say so.
+
 ## Revision 303d - Side panels that fit their contents (2026-12-03)
 
 - The narrow column beside the main card (the run lists on Träning, Resultat, Prediktion and Modeller, the lists on Dataset, Konfiguration and Projekt) grows with the window, about 30 %, between 340 and 540 px, instead of a fixed 280-420 px.

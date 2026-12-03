@@ -377,8 +377,10 @@ confusion matrix and the most important features are shown. Before that, **The p
 configuration version), with the steps that are done ticked and the steps under
 way framed, without reloading the page. **Processes and memory** draws how many processes the run uses (the worker and
 the processes it starts) and how much memory they take, sampled every five
-seconds. Memory is the sum of the processes' resident memory, so shared memory
-counts more than once.
+seconds. Memory is the sum of the processes' private memory, as the Windows
+Task Manager shows it in its Memory column, so memory the processes share is
+not counted more than once. Runs before 3 December 2026 show resident memory,
+about 10 % more.
 
 ## Results
 

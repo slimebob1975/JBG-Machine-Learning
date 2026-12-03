@@ -3092,8 +3092,8 @@ msgstr "Topp"
 msgid "Waiting for the first sample ..."
 msgstr "Väntar på det första mätvärdet ..."
 
-msgid "The run's own processes (the worker and the processes it starts), sampled every five seconds. Memory is the sum of their resident memory."
-msgstr "Körningens egna processer (arbetsprocessen och de processer den startar), mätta var femte sekund. Minnet är summan av deras residenta minne."
+msgid "The run's own processes (the worker and the processes it starts), sampled every five seconds. Memory is the sum of their private memory, as the Task Manager shows it, so memory they share is not counted twice."
+msgstr "Körningens egna processer (arbetsprocessen och de processer den startar), mätta var femte sekund. Minnet är summan av deras privata minne, som Aktivitetshanteraren visar det, så minne de delar räknas inte två gånger."
 
 msgid "Processes and memory of recent runs"
 msgstr "Processer och minne för de senaste körningarna"
@@ -3104,8 +3104,8 @@ msgstr "Toppminne (MB)"
 msgid "Peak processes"
 msgstr "Flest processer"
 
-msgid "Runs before this was added have no samples (–). Memory is the sum of the run's processes' resident memory."
-msgstr "Körningar från innan detta lades till har inga mätvärden (–). Minnet är summan av körningens processers residenta minne."
+msgid "Runs before this was added have no samples (–). Memory is the sum of the run's processes' private memory (resident memory before 3 December 2026)."
+msgstr "Körningar från innan detta lades till har inga mätvärden (–). Minnet är summan av körningens processers privata minne (residenta minne före 3 december 2026)."
 
 # 301x: the picture's points as a table.
 msgid "Points"

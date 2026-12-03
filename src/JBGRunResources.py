@@ -7,8 +7,11 @@ starts, such as parallel cross-validation workers) every five seconds
 while the run has no results yet; the Overview shows each recent run's peak
 memory, peak processes and duration.
 
-Memory is the sum of the processes' resident memory (RSS), so memory shared
-between them is counted more than once: a ceiling, not an exact figure.
+303e: memory is the sum of the processes' private memory (USS, what the
+Windows Task Manager's Memory column shows), on Linux their proportional
+memory (PSS: memory shared by several processes split between them). Until
+303e it was the resident memory (RSS), which counted shared memory once per
+process and showed about 10 % more than the Task Manager.
 """
 from __future__ import annotations
 
@@ -21,6 +24,19 @@ from pathlib import Path
 
 INTERVAL = 5.0                       # seconds (decided 2026-11-27)
 FILENAME = "resources.jsonl"
+
+
+def process_memory(process) -> int:
+    """303e: one process's memory in bytes, without memory it shares with
+    others counted in full: PSS where the system gives it (Linux), else USS
+    (Windows, macOS), else RSS. NoSuchProcess reaches the caller."""
+    import psutil
+    try:
+        full = process.memory_full_info()
+    except psutil.AccessDenied:
+        full = None
+    value = getattr(full, "pss", None) or getattr(full, "uss", None) if full is not None else None
+    return int(value) if value else int(process.memory_info().rss)
 
 
 def sample(process=None) -> dict:
@@ -36,7 +52,7 @@ def sample(process=None) -> dict:
     alive = 0
     for proc in tree:
         try:
-            memory += proc.memory_info().rss
+            memory += process_memory(proc)
             alive += 1
         except psutil.Error:
             continue

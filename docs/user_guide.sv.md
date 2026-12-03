@@ -383,8 +383,10 @@ dess konfigurationsversion, med de steg som är klara bockade och de steg som
 pågår inramade, utan att sidan behöver laddas om. **Processer och minne** visar ett
 diagram över hur många processer körningen använder (arbetsprocessen och de
 processer den startar) och hur mycket minne de tar, mätt var femte sekund.
-Minnet är summan av processernas residenta minne, så delat minne räknas mer än
-en gång.
+Minnet är summan av processernas privata minne, samma som Aktivitetshanteraren
+visar i kolumnen Minne, så minne som processerna delar räknas inte flera
+gånger. Körningar från före 3 december 2026 visar residentminnet, ungefär 10 %
+mer.
 
 ## Resultat
 
