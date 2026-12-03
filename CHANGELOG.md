@@ -5,6 +5,11 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303h - Worker-count tests independent of free memory (2026-12-03)
+
+- `tests/test_revision_280n_cv_execution.py` and `tests/test_revision_302o_feature_pool.py` expect a parallel worker count, but read the machine's real free memory through the memory guard. With a training run beside the gate (below 15 % free memory) the guard rightly chose one worker and three tests failed. They now pin free memory. Test-only: the guard is unchanged.
+- The whole gate also passes with free memory simulated at 5 %, so no other test depends on it.
+
 ## Revision 303g - A historical feature-search test repaired (2026-12-03)
 
 - `tests/test_parallel_diagnostics_154.py` builds a `Search` without `__init__` and lacked the `parallel_workers` attribute that `__init__` sets since 302n. Its two tests had failed since then and were found by the full regression before tagging v0.21.0. Test-only: the feature search itself was unaffected, so v0.21.0 stands.

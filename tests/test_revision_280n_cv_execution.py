@@ -8,6 +8,17 @@ import pytest
 import JBGCrossValidationExecution as execution
 
 
+@pytest.fixture(autouse=True)
+def ample_memory(monkeypatch):
+    """303h: these tests are about worker counts, not the memory guard. Pin
+    free memory so that a busy machine (for example a training run beside the
+    gate) does not bring the guard down to one worker."""
+    import JBGResourceMonitor157
+    monkeypatch.setattr(JBGResourceMonitor157, "memory_capacity", lambda **kw: dict(
+        host_total=64 * 2**30, host_available=48 * 2**30, effective_total=64 * 2**30,
+        effective_available=48 * 2**30, cgroup_limit=None))
+
+
 def make_case(monkeypatch, folds):
     X = object()
     y = np.array([0, 1, 0, 1])
