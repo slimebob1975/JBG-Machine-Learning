@@ -42,6 +42,10 @@ PREFLIGHT = (
      "The configuration keeps groups apart, but the dataset has no group column (Dataset tab, Column roles).",
      True),
     ("signed_in", "Signed in to SQL Server.", "Not signed in to SQL Server (Dataset tab).", True),
+    # 303f: only shown when the configuration names an algorithm this server lacks.
+    ("algorithms", "Every chosen algorithm is installed on this server.",
+     "The configuration chooses neural-network algorithms that are not installed on this server (Configuration tab).",
+     True),
     ("validated", "The dataset is validated.", "The dataset has not been validated yet.", False),
 )
 # 298f: where a failed check is put right (the configuration's sections open
@@ -52,7 +56,19 @@ FIX_LINKS = {
     "train_only": "/ui/configuration#section-run_type", "signed_in": "/ui/dataset",
     "groups": "/ui/dataset",
     "validated": "/ui/dataset",
+    "algorithms": "/ui/configuration#section-algorithms",
 }
+
+def _unavailable_algorithms(settings) -> list:
+    """303f: chosen algorithm codes whose library this server lacks ("ALL"
+    is expanded to the installed ones when the configuration is loaded)."""
+    import JBGMeta
+    chosen = (settings.get("mode") or {}).get("algorithm") or []
+    if isinstance(chosen, str):
+        chosen = [chosen]
+    members = JBGMeta.Algorithm.__members__
+    return [code for code in chosen if code in members and not members[code].available]
+
 MESSAGES = {
     "started": ("ok", "The run has started."),
     "cancel_requested": ("ok", "Cancelling the run."),
@@ -157,6 +173,8 @@ def add_run_tab(app, *, principal_dependency, render, redirect, active_project, 
                 configuration["settings"])) else bool(roles and roles.group_column),
             "signed_in": None if project["source"] != "sql" else sessions.is_signed_in(principal),
             "validated": bool(active and active["validation_state"] == "valid"),
+            "algorithms": False if configuration and _unavailable_algorithms(
+                configuration["settings"]) else None,
         }
         links = dict(FIX_LINKS)
         if active is not None:
@@ -164,6 +182,8 @@ def add_run_tab(app, *, principal_dependency, render, redirect, active_project, 
             links["roles"] += "&view=roles"
             links["groups"] = links["roles"]
         if configuration is not None:
+            links["algorithms"] = (f"/ui/configuration?configuration="
+                                   f"{configuration['configuration_id']}#section-algorithms")
             links["trains"] = links["train_only"] = (
                 f"/ui/configuration?configuration={configuration['configuration_id']}#section-run_type")
         checks = [{"code": code, "passed": outcome[code], "blocking": blocking,

@@ -115,7 +115,8 @@ class Config:
             if value == cls.ALL_CODE or (isinstance(value, list) and cls.ALL_CODE in value):
                 mode[key] = [member.name for member in codes
                              if not (key == "undersamplers"
-                                     and member.name in UNDERSAMPLING_PRESETS)]   # 301a
+                                     and member.name in UNDERSAMPLING_PRESETS)    # 301a
+                             and getattr(member, "available", True)]           # 303f
         payload["mode"] = convert_undersampling_presets(mode)                       # 301a
 
     # 293a2: section keys added after the schema-v2 baseline, with the default

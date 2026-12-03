@@ -9,6 +9,16 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _neural_installed():
+    import JBGMeta
+    return all(JBGMeta.library_installed(name) for name in ("TORCH", "KERAS", "FLAX"))
+
+
+# 303f: a server or image built without the neural networks has nothing to load here.
+needs_neural = pytest.mark.skipif(not _neural_installed(),
+                                  reason="PyTorch, TensorFlow or JAX not installed (303f)")
 HEAVY = ("torch", "tensorflow", "keras", "skorch", "scikeras", "jax", "flax", "optax")
 
 
@@ -33,12 +43,16 @@ def test_engine_server_and_worker_modules_stay_light():
     ) == []
 
 
-def test_ordinary_estimator_stays_light_and_neural_estimators_still_load():
+def test_ordinary_estimator_stays_light():
     assert loaded_after(
         "from JBGAlgorithmFactories import AlgorithmEstimatorFactories as F\n"
         "f = F.__new__(F)\n"
         "f.do_LRN(100, 10)"
     ) == []
+
+
+@needs_neural
+def test_neural_estimators_still_load():
     loaded = loaded_after(
         "from JBGAlgorithmFactories import AlgorithmEstimatorFactories as F\n"
         "f = F.__new__(F)\n"
@@ -49,6 +63,7 @@ def test_ordinary_estimator_stays_light_and_neural_estimators_still_load():
     assert {"torch", "tensorflow", "jax"} <= set(loaded)
 
 
+@needs_neural
 def test_models_saved_before_302v_resolve_the_old_class_paths():
     import JBGNeuralEstimators
     import JBGTransformers
@@ -60,6 +75,7 @@ def test_models_saved_before_302v_resolve_the_old_class_paths():
         JBGTransformers.NoSuchName
 
 
+@needs_neural
 def test_checkpoint_directory_is_unchanged():
     import JBGNeuralEstimators
     import JBGTransformers

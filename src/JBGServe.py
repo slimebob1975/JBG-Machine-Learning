@@ -72,6 +72,9 @@ def main(argv=None) -> int:
     import uvicorn
     prepare_environment()
     chosen = settings()
+    # 303f: the address actually listened on, so that local mode can refuse
+    # any address other than loopback (uvicorn's factory takes no arguments).
+    os.environ["JBG_BIND_HOST"] = chosen["host"]
     print(f"JBG web interface: http://{chosen['host']}:{chosen['port']}/", flush=True)
     uvicorn.run("JBGFastAPIServer:create_server_app", factory=True, host=chosen["host"],
                 port=chosen["port"], log_config=log_config(chosen["log_file"]), app_dir=str(SRC))

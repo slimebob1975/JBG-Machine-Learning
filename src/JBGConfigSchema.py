@@ -306,6 +306,16 @@ _f("mail.notification_email", "advanced", "text", "Notification e-mail")
 FIELDS = F
 
 
+def _mark_unavailable(options, translate):
+    """303f: neural-network algorithms whose library this server lacks."""
+    import JBGMeta
+    for option in options:
+        member = JBGMeta.Algorithm.__members__.get(option["value"])
+        if member is not None and not member.available:
+            option["unavailable"] = True
+            option["label"] += " – " + translate("not installed on this server")
+
+
 def _translate_options(options, translate):
     # Only interface words are translated; technical names stay as they are.
     return [{"value": value, "label": translate(label) if label in OPTION_LABELS.values()
@@ -345,6 +355,7 @@ def configuration_schema(source: str, translate: Callable[[str], str], defaults:
         if "options" in entry:
             field["options"] = _translate_options(entry["options"](), translate)
             if key == "mode.algorithm":
+                _mark_unavailable(field["options"], translate)                # 303f
                 field["option_groups"] = option_groups(field["options"], ALGORITHM_GROUPS,
                                                        translate)            # 299l
         fields.append(field)

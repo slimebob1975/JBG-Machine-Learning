@@ -1,0 +1,23 @@
+# 303f: keep secrets, local data and development files out of the image.
+.env
+.env.*
+!.env_template
+.git
+.gitignore
+.vscode
+.ipynb_checkpoints
+.pytest_cache
+**/__pycache__
+*.pyc
+.jbg_doc_privacy_blocklist
+.jbg_last_run.json*
+logs
+output
+test-results
+tests
+src/output
+src/model
+src/JBGclassification
+src/*.pt
+*.sav
+*.ipynb

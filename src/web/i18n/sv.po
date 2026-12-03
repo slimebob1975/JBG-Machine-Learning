@@ -3397,3 +3397,14 @@ msgstr "Tabellerna i den lokala metadatafilen {database} kunde inte skapas."
 
 msgid "Check that the server may write to the file's folder and that the file is not open in another program. If JBG_METADATA_DB_SCHEMA is set in .env, it is ignored for the local file since 303a."
 msgstr "Kontrollera att servern får skriva i filens mapp och att filen inte är öppen i ett annat program. Om JBG_METADATA_DB_SCHEMA är angiven i .env används den inte för den lokala filen sedan 303a."
+
+# 303f: neural-network libraries that may be missing on a server
+
+msgid "not installed on this server"
+msgstr "inte installerad på den här servern"
+
+msgid "Every chosen algorithm is installed on this server."
+msgstr "Alla valda algoritmer finns installerade på den här servern."
+
+msgid "The configuration chooses neural-network algorithms that are not installed on this server (Configuration tab)."
+msgstr "Konfigurationen väljer neurala nätverk som inte finns installerade på den här servern (fliken Konfiguration)."

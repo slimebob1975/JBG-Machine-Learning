@@ -190,8 +190,9 @@ the engine, not scheduled)
      `JBG_ENTRA_TENANT_ID`). Entra mode is refused outside App Service, local
      mode on it. To verify in Azure with step 3: two users, each seeing only
      their own projects.
-  3. Packaging and documentation: a container definition (Python 3.13, ODBC
-     driver 18, `constraints-tested.txt`), built and checked by the user, and
+  3. [x] 303f. Packaging and documentation: a container definition (Python 3.13, ODBC
+     driver 18, `constraints-tested.txt`, neural networks only with
+     `--build-arg NEURAL=1`), built and checked by the user, and
      a deployment document, to be docs/deployment/azure.md (App Settings and Key Vault, the Azure Files
      mount, one instance only since the server starts its own workers, the
      health check `/api/health`, backups, a checklist).

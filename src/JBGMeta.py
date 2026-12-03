@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import enum
-from functools import partial
+from functools import lru_cache, partial
 from typing import Callable, Union
 
 import numpy as np
@@ -79,6 +79,23 @@ class RateType(enum.Enum):
 from JBGMetaBase import MetaEnum, MetaTuple
 
 
+# 303f: the packages a neural-network library needs. A server image built
+# without them (the default in Azure) offers the other algorithms only.
+_LIBRARY_PACKAGES = {"TORCH": ("torch", "skorch"), "KERAS": ("tensorflow", "scikeras"),
+                     "FLAX": ("jax", "flax", "optax")}
+
+
+@lru_cache(maxsize=None)
+def library_installed(name: str) -> bool:
+    """Whether a library's packages are installed, without importing them."""
+    import importlib.util
+    try:
+        return all(importlib.util.find_spec(package) is not None
+                   for package in _LIBRARY_PACKAGES.get(name, ()))
+    except (ImportError, ValueError):
+        return False
+
+
 class Library(MetaEnum):
     SCIKIT = "Scikit Learn"
     CLEAN = "Scikit Clean"
@@ -89,6 +106,10 @@ class Library(MetaEnum):
     
     def get_full_name(self) -> str:
         return self.full_name
+
+    @property
+    def installed(self) -> bool:
+        return library_installed(self.name)
 
 from JBGAlgorithmGrids import _pytorch_grid_parameters
 
@@ -342,6 +363,12 @@ class Algorithm(AlgorithmEstimatorFactories, MetaEnum):
             return self.value.get("rfe_compatible")
         
         return None
+
+    @property
+    def available(self) -> bool:
+        """303f: False for a neural-network algorithm whose library is not installed."""
+        library = self.value.get("lib") if isinstance(self.value, dict) else None
+        return library.installed if isinstance(library, Library) else True
 
     @property
     def lib(self):

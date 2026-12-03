@@ -247,7 +247,15 @@ def _identity(host: str, subject: str, environment: dict | None):
     if on_app_service:
         raise ValueError("local authentication is refused on Azure App Service: "
                          "set JBG_AUTHENTICATION=entra and JBG_ENTRA_TENANT_ID")
-    local = LocalIdentityProvider(IdentitySettings(AuthenticationMode.LOCAL, "development", host),
+    # 303f: JBGServe records the address it listens on. Local mode needs
+    # loopback, except when trying the container image on one's own machine
+    # (JBG_LOCAL_CONTAINER=1, published only to the host's loopback).
+    bind = (environment.get("JBG_BIND_HOST") or "").strip() or host
+    if (environment.get("JBG_LOCAL_CONTAINER") or "").strip() == "1":
+        print("[JBG] WARNING: JBG_LOCAL_CONTAINER=1: one local user on every address the "
+              "container listens on. Publish the port to 127.0.0.1 only.", flush=True)
+        bind = "127.0.0.1"
+    local = LocalIdentityProvider(IdentitySettings(AuthenticationMode.LOCAL, "development", bind),
                                   subject)
     return local.current_principal, None, mode
 

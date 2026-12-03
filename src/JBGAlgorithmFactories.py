@@ -31,6 +31,17 @@ if TYPE_CHECKING:
     from JBGJaxTransformers import FlaxClassifier
 
 
+
+def _neural(module: str, name: str, library: str):
+    """302v: neural-network estimators are imported only when built. 303f: a
+    server image without the library says so instead of a bare ImportError."""
+    import importlib
+    try:
+        return getattr(importlib.import_module(module), name)
+    except ImportError as error:
+        raise ImportError(f"{library} is not installed on this server, so this algorithm "
+                          f"cannot be used here ({error.name or error})") from None
+
 class AlgorithmEstimatorFactories:
     """Estimator factory implementation inherited by JBGMeta.Algorithm."""
 
@@ -194,13 +205,13 @@ class AlgorithmEstimatorFactories:
         shallow_sigmoid_sgd = activation == "sigmoid" and optimizer == "sgd"
         rate = 0.1 if shallow_sigmoid_sgd else (0.001 if optimizer == "adam" else 0.02)
         depth = 0 if shallow_sigmoid_sgd else 2
-        from JBGNeuralEstimators import NNClassifier3PL
+        NNClassifier3PL = _neural("JBGNeuralEstimators", "NNClassifier3PL", "PyTorch")
         return NNClassifier3PL(activation=activation, optimizer=optimizer,
                                learning_rate=rate, num_hidden_layers=depth, max_epochs=50,
                                verbose=False, train_split=True)
 
     def do_KERA(self, max_iterations: int, size: int)-> NNClassifier3PL:
-        from JBGNeuralEstimators import MLPKerasClassifier
+        MLPKerasClassifier = _neural("JBGNeuralEstimators", "MLPKerasClassifier", "Keras/TensorFlow")
         return MLPKerasClassifier()
 
     def do_FUTV(self, max_iterations: int, size: int) -> Filter:
@@ -218,5 +229,5 @@ class AlgorithmEstimatorFactories:
         return StackingClassifier(estimators=estimators, final_estimator=LogisticRegression())
 
     def do_FLAX(self, max_iterations: int, size: int)-> FlaxClassifier:
-        from JBGJaxTransformers import FlaxClassifier
+        FlaxClassifier = _neural("JBGJaxTransformers", "FlaxClassifier", "Flax/JAX")
         return FlaxClassifier(verbose=False)

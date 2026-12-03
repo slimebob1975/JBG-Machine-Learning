@@ -5,6 +5,12 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303f - Container image for Azure App Service (2026-12-03)
+
+- Azure step 3. A `Dockerfile` (Python 3.13, Microsoft ODBC Driver 18, the same requirement files and `constraints-tested.txt` as on Windows, a user without root rights, `python src/JBGServe.py` on port 8000, data under `/mnt/jbgdata`) and `docs/deployment/azure.md`: building and pushing the image, the App Service (one instance, Always on, health check `/api/health`), Entra authentication, the Azure Files share, App Settings with Key Vault, a checklist and backups.
+- The neural networks are optional (agreed 2026-12-03): the image leaves out PyTorch, TensorFlow/Keras and JAX/Flax unless built with `--build-arg NEURAL=1`. Where a library is missing its algorithms show as "not installed on this server" on the Configuration tab and cannot be chosen, "All" means every installed algorithm, a configuration that names one is stopped by a check before the run, and the engine names the missing library instead of a bare ImportError. Packages are never installed by the running server.
+- Local mode now checks the address JBGServe actually listens on: until now the factory always saw 127.0.0.1, so a container listening on every address outside App Service would have let anyone on the network in as the one local user. `JBG_LOCAL_CONTAINER=1` allows it for trying the image on one's own machine with the port published to 127.0.0.1 only. It is refused on App Service.
+
 ## Revision 303e - Run memory as the Task Manager counts it (2026-12-03)
 
 - The processes-and-memory chart on Träning, the peaks on Översikt and the training heartbeat log sum each process's private memory (USS, the Windows Task Manager's Memory column), on Linux its proportional memory (PSS), instead of its resident memory (RSS). RSS counted memory shared by the worker and its parallel processes once per process, about 10 % more than the Task Manager in a 13-process run (reported 2026-12-03). Falls back to RSS where private memory cannot be read.

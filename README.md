@@ -141,6 +141,10 @@ them on the server first. If the server cannot prepare the database, it still st
 page then says what failed and lists the SQL statements a database administrator can run.
 Restart the server once the database is ready.
 
+To run JBG on Azure App Service, build the container image (`Dockerfile`, without the
+neural-network frameworks unless built with `--build-arg NEURAL=1`) and follow
+`docs/deployment/azure.md`.
+
 To move the metadata between the local file and SQL Server, stop the server and run
 `python scripts/migrate_metadata_store.py --to-sql` (or `--to-sqlite`). It compares only;
 add `--copy` to copy. See Good to know in the user guide.
