@@ -154,9 +154,11 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
         except MetadataUnavailable as problem:
             return problem
         except Exception as error:
-            where = settings.database if settings.uses_sql_server else str(settings.sqlite_path)
-            return MetadataUnavailable("tables", where, settings.schema if settings.uses_sql_server
-                                       else "", type(error).__name__)
+            if settings.uses_sql_server:
+                return MetadataUnavailable("tables", settings.database, settings.schema,
+                                           type(error).__name__)
+            return MetadataUnavailable("tables", str(settings.sqlite_path), "",
+                                       type(error).__name__, sqlite=True)
         return None
 
     @asynccontextmanager

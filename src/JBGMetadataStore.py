@@ -37,6 +37,13 @@ class MetadataStoreSettings:
     def uses_sql_server(self) -> bool:
         return bool(self.host)
 
+    @property
+    def table_schema(self) -> str | None:
+        """303a: the schema applies to SQL Server only. SQLite reads a schema
+        as an attached database and failed with "unknown database" when
+        JBG_METADATA_DB_SCHEMA stayed set after JBG_METADATA_DB_HOST was emptied."""
+        return (self.schema or None) if self.uses_sql_server else None
+
     def url(self):
         """SQLAlchemy URL; its string form hides the password."""
         from sqlalchemy.engine import URL
@@ -97,15 +104,23 @@ class MetadataUnavailable(RuntimeError):
              "create_schema": "create the schema of the metadata database",
              "tables": "create the tables of the metadata database"}
 
-    def __init__(self, step: str, database: str, schema: str = "", error_type: str = ""):
+    def __init__(self, step: str, database: str, schema: str = "", error_type: str = "",
+                 *, sqlite: bool = False):
         self.step, self.database, self.schema, self.error_type = step, database, schema, error_type
-        super().__init__(
-            f"Could not {self._WHAT.get(step, step)} {database} ({error_type}). "
-            "Create it on the SQL Server, or give the login permission "
-            "(CREATE DATABASE, CREATE SCHEMA, CREATE TABLE), then restart.")
+        self.sqlite = sqlite                                            # 303a
+        if sqlite:
+            advice = ("Check that the folder can be written to and that the file is not open "
+                      "in another program, then restart.")
+        else:
+            advice = ("Create it on the SQL Server, or give the login permission "
+                      "(CREATE DATABASE, CREATE SCHEMA, CREATE TABLE), then restart.")
+        super().__init__(f"Could not {self._WHAT.get(step, step)} {database} ({error_type}). "
+                         + advice)
 
     def sql(self) -> str:
         """Statements a database administrator can run, for the missing parts."""
+        if self.sqlite:
+            return ""
         lines = []        # GO: CREATE SCHEMA must start a batch (SSMS, sqlcmd)
         if self.step in ("check_database", "create_database"):
             lines += [f"CREATE DATABASE {_bracketed(self.database, 'database')};", "GO"]
@@ -176,7 +191,7 @@ def open_metadata_store(settings: MetadataStoreSettings | None = None, *,
     if settings.uses_sql_server:
         from sqlalchemy import create_engine
         store = RunJobStore(create_engine(settings.url(), pool_pre_ping=True),
-                            schema=settings.schema or None)
+                            schema=settings.table_schema)
     else:
         settings.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
         store = RunJobStore.sqlite(settings.sqlite_path)
@@ -194,7 +209,7 @@ def open_project_repository(settings: MetadataStoreSettings | None = None, *,
     if not settings.uses_sql_server:
         settings.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
     repository = ProjectRepository(create_engine(settings.url(), pool_pre_ping=True),
-                                   schema=settings.schema or None)
+                                   schema=settings.table_schema)
     if create_tables:
         repository.create_tables()
     return repository
@@ -209,7 +224,7 @@ def open_configuration_repository(settings: MetadataStoreSettings | None = None,
     if not settings.uses_sql_server:
         settings.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
     repository = ConfigurationRepository(create_engine(settings.url(), pool_pre_ping=True),
-                                         schema=settings.schema or None)
+                                         schema=settings.table_schema)
     if create_tables:
         repository.create_tables()  # ProjectRepository must be initialized first.
     return repository
@@ -224,7 +239,7 @@ def open_dataset_repository(settings: MetadataStoreSettings | None = None, *,
     if not settings.uses_sql_server:
         settings.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
     repository = DatasetRepository(create_engine(settings.url(), pool_pre_ping=True),
-                                   schema=settings.schema or None)
+                                   schema=settings.table_schema)
     if create_tables:
         repository.create_tables()  # ProjectRepository must exist first.
     return repository
@@ -239,7 +254,7 @@ def open_model_catalog(settings: MetadataStoreSettings | None = None, *,
     if not settings.uses_sql_server:
         settings.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
     catalog = ModelCatalog(create_engine(settings.url(), pool_pre_ping=True),
-                           schema=settings.schema or None)
+                           schema=settings.table_schema)
     if create_tables:
         catalog.create_tables()
     return catalog

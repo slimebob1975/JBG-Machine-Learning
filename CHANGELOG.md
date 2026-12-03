@@ -1,3 +1,8 @@
+## Revision 303a - The local SQLite store ignores the SQL Server schema (2026-12-02)
+
+- With `JBG_METADATA_DB_HOST` emptied but `JBG_METADATA_DB_SCHEMA` still set, the project, configuration, dataset and model repositories passed the schema to SQLite, which read it as an attached database ("unknown database") and the server could not create its tables. The schema now applies to SQL Server only (`MetadataStoreSettings.table_schema`). Found in use on 2026-12-02.
+- A failure with the local file now says what to check (the folder can be written to, the file is not open elsewhere) instead of SQL Server advice and SQL statements.
+
 ## Revision 302z - Users signed in by Entra ID on App Service (2026-12-02)
 
 - Azure step 2. With `JBG_AUTHENTICATION=entra` and `JBG_ENTRA_TENANT_ID`, each request's user comes from the headers that App Service authentication sets (`X-MS-CLIENT-PRINCIPAL` with tenant and object ID). Projects, datasets, configurations, runs and models are kept per user, keyed by tenant and object ID, never by name. Missing or inconsistent headers, another identity provider or another tenant give 401.
