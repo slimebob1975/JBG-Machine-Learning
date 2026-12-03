@@ -212,6 +212,47 @@ class DurableRunService:
                 break
         return runs
 
+    def queue_overview(self, principal: str, limit: int = 8) -> dict[str, Any]:
+        """303k (asked 2026-12-03): the owner's latest runs in every project,
+        each queued one with its place in the shared queue (oldest first), and
+        how many of the runs ahead of it belong to other users. Other users'
+        runs are only counted, never named. Prediction runs are counted in the
+        queue but not listed (the Training tab cannot open them)."""
+        if not isinstance(principal, str) or not principal.strip():
+            raise PermissionError("authentication required")
+        running = self._store.running()
+        queue = list(self._store.pending(limit=10_000))
+        place = {record.run.key: index for index, record in enumerate(queue, start=1)}
+        others_running = sum(1 for record in running if record.owner != principal)
+        items = []
+        for record in self._store.list_for_owner(principal, max(limit * 4, limit)):
+            meta = record.spec.get("project_run") if isinstance(record.spec, dict) else None
+            meta = meta if isinstance(meta, dict) else {}
+            if meta.get("kind") == "prediction":
+                continue
+            item = dict(run_id=record.run.key, status=record.status.value,
+                        created_at=record.created_at.isoformat(),
+                        project_id=meta.get("project_id"), kind=meta.get("kind", "training"),
+                        dataset_id=meta.get("dataset_id"),
+                        configuration_id=meta.get("configuration_id"),
+                        configuration_name=meta.get("configuration_name"),
+                        configuration_version=meta.get("configuration_version"))
+            if record.run.key in place:
+                ahead = queue[:place[record.run.key] - 1]
+                item["queue_place"] = place[record.run.key]
+                item["others_ahead"] = others_running + sum(
+                    1 for other in ahead if other.owner != principal)
+            items.append(item)
+            if len(items) >= limit:
+                break
+        return {"items": items, "running": len(running), "queued": len(queue)}
+
+    def project_of(self, principal: str, run_id: str) -> str | None:
+        """303k: the project an owned run belongs to (KeyError when not owned)."""
+        record = self._store.get_owned(principal, RunReference(run_id))
+        meta = record.spec.get("project_run") if isinstance(record.spec, dict) else None
+        return meta.get("project_id") if isinstance(meta, dict) else None
+
     def list_runs(self, principal: str, limit: int = 50) -> list[dict[str, Any]]:
         if not isinstance(principal, str) or not principal.strip():
             raise PermissionError("authentication required")

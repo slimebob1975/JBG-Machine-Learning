@@ -389,7 +389,7 @@ def add_web_ui(app: FastAPI, *, principal_dependency, projects, version_line: st
                     redirect=_redirect, active_project=active_project, runs=runs,
                     project_runs=project_runs, datasets=datasets,
                     configurations=configurations, sessions=sessions, inspection=inspection,
-                    models=models, results=results, logs=logs)
+                    models=models, results=results, logs=logs, projects=projects)
         from JBGWebUIPrediction import add_prediction_tab
         add_prediction_tab(app, principal_dependency=principal_dependency, render=render,
                            redirect=_redirect, active_project=active_project, runs=runs,

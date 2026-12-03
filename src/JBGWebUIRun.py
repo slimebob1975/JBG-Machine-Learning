@@ -9,7 +9,7 @@ run's overview every few seconds and reloads the page once the run has ended.
 from __future__ import annotations
 
 from fastapi import Depends, Form, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 TERMINAL = ("succeeded", "failed", "cancelled", "interrupted")
 STAGES = {
@@ -73,6 +73,7 @@ MESSAGES = {
     "started": ("ok", "The run has started."),
     "cancel_requested": ("ok", "Cancelling the run."),
     "refused": ("error", "The run could not be started. Check the list above."),
+    "run_unavailable": ("error", "The run is no longer available."),             # 303k
     "run_in_progress": ("error", "A run is queued or running in the project. Wait until it has finished."),
     "not_fitting": ("error", "The column roles do not fit the dataset."),
     "signin_needed": ("error", "Sign in to SQL Server first."),
@@ -136,7 +137,7 @@ def with_configuration_names(items: list, names: dict) -> list:
 
 def add_run_tab(app, *, principal_dependency, render, redirect, active_project, runs,
                 project_runs, datasets, configurations, sessions, inspection,
-                models=None, results=None, logs=None) -> None:
+                models=None, results=None, logs=None, projects=None) -> None:
     from JBGApplicationContracts import RunReference
     from JBGProjectRuns import (IdColumnNotInteger, InvestigationRefused,
                                 RunDoesNotMatchDataset, RunRequestRefused, keeps_groups_apart)
@@ -236,7 +237,60 @@ def add_run_tab(app, *, principal_dependency, render, redirect, active_project, 
                 context.update(run_extras(owner, chosen))
                 context["live_pipeline"] = live_pipeline(request, owner, project, chosen,
                                                          context["recent"], context.get("overview"))
+        context["all_runs"] = all_runs(owner, project)                          # 303k
         return render(request, principal, "run.html", "run", **context)
+
+    def all_runs(owner, project):
+        """303k (asked 2026-12-03): the owner's latest runs in every project and
+        the shared queue, so that a run waiting behind another project's (or
+        another user's) run can be understood."""
+        queue_overview = getattr(runs, "queue_overview", None)
+        if queue_overview is None:
+            return None
+        try:
+            overview = queue_overview(owner)
+        except Exception:
+            return None
+        names = {}
+        if projects is not None:
+            try:
+                names = {p["project_id"]: p["name"] for p in projects.list(owner)}
+            except Exception:
+                names = {}
+        current = project["project_id"] if project else None
+        by_project = {}
+        for item in overview["items"]:
+            item["project_name"] = names.get(item.get("project_id"), "")
+            item["other_project"] = item.get("project_id") != current
+            by_project.setdefault(item.get("project_id"), []).append(item)
+        for project_id, items in by_project.items():
+            if project_id in names:
+                with_dataset_names(items, datasets, owner, project_id,
+                                   configurations=configurations)
+        return overview
+
+    @app.post("/ui/run/{run_id}/open", include_in_schema=False)
+    def open_run_in_its_project(request: Request, run_id: str,
+                                principal=Depends(principal_dependency)):
+        """303k: open a run from "All my runs": switch to its project first."""
+        owner = principal.principal_key
+        try:
+            project_id = runs.project_of(owner, run_id)
+            if not project_id or projects is None:
+                raise KeyError(run_id)
+            projects.get(owner, project_id)
+        except Exception:
+            return redirect("/ui/run", message="run_unavailable")
+        target = f"/ui/run?run={run_id}"
+        response = RedirectResponse(target, status_code=303)
+        if request.cookies.get("jbg_project") != project_id:
+            # As when opening a project (294a2): configuration and model belong
+            # to the previous project.
+            response.delete_cookie("jbg_configuration", path="/ui")
+            response.delete_cookie("jbg_model", path="/ui")
+            response.set_cookie("jbg_project", project_id, httponly=True, samesite="lax",
+                                path="/ui")
+        return response
 
     def live_pipeline(request, owner, project, run_id, recent, overview):
         """302b (asked 2026-11-27): the run's own pipeline (its configuration

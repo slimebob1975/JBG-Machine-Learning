@@ -3408,3 +3408,23 @@ msgstr "Alla valda algoritmer finns installerade på den här servern."
 
 msgid "The configuration chooses neural-network algorithms that are not installed on this server (Configuration tab)."
 msgstr "Konfigurationen väljer neurala nätverk som inte finns installerade på den här servern (fliken Konfiguration)."
+
+# 303k: All my runs on the Training tab
+
+msgid "All my runs"
+msgstr "Alla mina körningar"
+
+msgid "{running} running, {queued} queued on the server. Queued runs start in turn, oldest first, whatever their project."
+msgstr "{running} pågår, {queued} i kö på servern. Köade körningar startar i tur och ordning, äldst först, oavsett projekt."
+
+msgid "Project / Dataset"
+msgstr "Projekt / Dataset"
+
+msgid "Opens the run in its project"
+msgstr "Öppnar körningen i dess projekt"
+
+msgid "place {n} in the queue"
+msgstr "plats {n} i kön"
+
+msgid "{n} of other users ahead"
+msgstr "{n} från andra användare före"

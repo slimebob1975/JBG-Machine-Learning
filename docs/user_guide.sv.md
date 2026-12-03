@@ -341,6 +341,15 @@ Medan en körning i projektet står i kö eller pågår går det inte att välja
 **Starta träning** eller **Undersök variabler** (eller **Starta prediktion**
 på fliken Prediktion) förrän den är klar.
 
+Körningar i andra projekt kan startas under tiden. Servern kör dem i tur och
+ordning, äldst först, oavsett projekt. Panelen **Alla mina körningar** visar
+dina senaste körningar i alla projekt, hur många som pågår och står i kö på
+servern, och för en köad körning dess plats i kön. Andra användares körningar
+visas bara som ett antal, aldrig med namn. Att klicka på en körning i ett
+annat projekt öppnar det projektet och körningen. En SQL-körning som väntar på
+inloggning till SQL Server visas som **Väntar på SQL-inloggning** och startar
+först efter inloggningen på fliken Dataset.
+
 En avslutad körning kan tas bort med **Ta bort körningen…** (även på flikarna
 Prediktion och Resultat).
 

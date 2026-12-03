@@ -335,6 +335,15 @@ While a run of the project is queued or running, **Start training** and
 **Investigate features** (and **Start prediction** on the Prediction tab)
 are unavailable until it has finished.
 
+Runs in other projects can be started meanwhile. The server runs them in
+turn, oldest first, whatever their project. The panel **All my runs** shows
+your latest runs in every project, how many are running and queued on the
+server, and for a queued run its place in the queue. Other users' runs are
+only counted, never named. Clicking a run in another project opens that
+project and the run. An SQL run waiting for a sign-in to SQL Server shows as
+**Waiting for SQL sign-in** and starts only after the sign-in on the Dataset
+tab.
+
 A finished run can be deleted with **Delete the run…** (also on the
 Prediction and Results tabs).
 

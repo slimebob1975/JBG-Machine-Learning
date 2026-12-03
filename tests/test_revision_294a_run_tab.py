@@ -151,7 +151,11 @@ def test_runs_of_other_projects_and_users_stay_out(tmp_path):
         run_id = re.search(r"run=([0-9a-f-]{36})",
                            mine.post("/ui/run", follow_redirects=False).headers["location"]).group(1)
         _open(mine, "Other")                                      # another project, now open
-        assert run_id not in mine.get("/ui/run").text
+        page = mine.get("/ui/run").text
+        # 303k: not in the open project's own run list, but in "All my runs".
+        own_list, all_runs = page.split('id="all-runs"', 1)
+        assert run_id not in own_list
+        assert f'action="/ui/run/{run_id}/open"' in all_runs
     with _client(tmp_path, subject="bob") as theirs:
         theirs.cookies.set("jbg_project", project, path="/ui")
         page = theirs.get(f"/ui/run?run={run_id}").text

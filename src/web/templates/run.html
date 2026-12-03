@@ -39,6 +39,27 @@
       <p class="empty">{{ _("No runs yet.") }}</p>
       {% endif %}
     </div>
+    {% if all_runs and all_runs["items"] %}
+    {# 303k: the owner's latest runs in every project, and the shared queue. #}
+    <div class="card" id="all-runs">
+      <h2>{{ _("All my runs") }}</h2>
+      <p class="hint">{{ _("{running} running, {queued} queued on the server. Queued runs start in turn, oldest first, whatever their project.").format(running=all_runs["running"], queued=all_runs["queued"]) }}</p>
+      <table class="grid">
+        <thead><tr><th>{{ _("Started") }}</th><th>{{ _("Project / Dataset") }}</th><th>{{ _("Status") }}</th></tr></thead>
+        <tbody>
+        {% for item in all_runs["items"] %}
+          <tr class="{{ 'hl' if item.run_id == selected_run }}">
+            <td class="num">{% if item.other_project %}<form method="post" action="/ui/run/{{ item.run_id }}/open" class="cell-link"><button type="submit" class="link-button" title="{{ _('Opens the run in its project') }}">{{ item.created_at | localtime }}</button></form>{% else %}<a href="/ui/run?run={{ item.run_id }}">{{ item.created_at | localtime }}</a>{% endif %}</td>
+            <td>{% if item.project_name %}<b>{{ item.project_name }}</b><br>{% endif %}<span class="muted">{{ item.dataset_name or item.configuration_name or "–" }}</span>
+              {% if item.kind == "investigation" %}<span class="badge b-neu">{{ _("Feature investigation") }}</span>{% endif %}</td>
+            <td data-run-status="{{ item.run_id }}"><span class="badge {{ 'b-ok' if item.status == 'succeeded' else ('b-fail' if item.status in ('failed', 'interrupted') else 'b-neu') }}">{{ _(stages.get(item.status, item.status)) }}</span>
+              {% if item.queue_place %}<br><span class="muted">{{ _("place {n} in the queue").format(n=item.queue_place) }}{% if item.others_ahead %}, {{ _("{n} of other users ahead").format(n=item.others_ahead) }}{% endif %}</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
   </section>
 
   <aside class="card wide">

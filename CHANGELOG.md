@@ -5,6 +5,11 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303k - All my runs on the Training tab (2026-12-03)
+
+- A panel **All my runs** below Training runs: the user's latest training runs and feature investigations in every project (up to 8), how many runs are running and queued on the server, each queued run's place in the shared queue (oldest first) and how many runs of other users are ahead of it. Other users' runs are only counted, never named. Prediction runs count in the queue but are not listed. Asked 2026-12-03, so that a run waiting behind another project's run can be understood.
+- A run in another project opens through `POST /ui/run/{run}/open`, which switches to its project (as opening a project does: the selected configuration and model are cleared) and shows the run. A run that is not the user's, or gone, gives "The run is no longer available".
+
 ## Revision 303j - Short labels in side panels stay whole (2026-12-03)
 
 - 303d let every cell in a side panel's table wrap anywhere, so a short label such as the role "Träning" on the Dataset tab could break into "Tränin" and "g". Only names wrap now (bold text, links and spans other than badges); plain labels, dates and badges stay whole. Reported 2026-12-03.
