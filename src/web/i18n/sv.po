@@ -3375,3 +3375,17 @@ msgstr "Eller ange i JBG_METADATA_DB_NAME i .env en befintlig databas som bara a
 
 msgid "Then restart the server."
 msgstr "Starta sedan om servern."
+
+# 302z: users from App Service authentication
+
+msgid "Users"
+msgstr "Användare"
+
+msgid "Sign-in to JBG"
+msgstr "Inloggning till JBG"
+
+msgid "Microsoft Entra ID (App Service)"
+msgstr "Microsoft Entra ID (App Service)"
+
+msgid "Local, one user (development)"
+msgstr "Lokal, en användare (utveckling)"

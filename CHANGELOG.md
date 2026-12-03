@@ -1,3 +1,9 @@
+## Revision 302z - Users signed in by Entra ID on App Service (2026-12-02)
+
+- Azure step 2. With `JBG_AUTHENTICATION=entra` and `JBG_ENTRA_TENANT_ID`, each request's user comes from the headers that App Service authentication sets (`X-MS-CLIENT-PRINCIPAL` with tenant and object ID). Projects, datasets, configurations, runs and models are kept per user, keyed by tenant and object ID, never by name. Missing or inconsistent headers, another identity provider or another tenant give 401.
+- The server refuses Entra mode outside App Service (`WEBSITE_SITE_NAME` unset), where any client could send the headers, and local mode on App Service. Local mode is unchanged and stays the default.
+- The masthead shows the signed-in name in Entra mode, and Settings → Server shows how users sign in.
+
 ## Revision 302y - Start without a metadata database and say what to do (2026-12-02)
 
 - When the metadata database, its schema or its tables cannot be prepared at start (for example without CREATE DATABASE permission), the server no longer exits. It starts without running jobs, and every page shows what failed, the SQL statements for the database administrator (`CREATE DATABASE`, `CREATE SCHEMA`) and that the server must be restarted afterwards. The API answers 503. Found when 302w met a login without CREATE DATABASE.

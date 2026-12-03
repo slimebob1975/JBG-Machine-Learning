@@ -650,8 +650,8 @@ Fliken längst till höger har inställningar för den här webbläsaren:
 
 Välj **Spara**. Fler inställningar kommer att samlas här.
 
-Under **Server** visas serverns egna inställningar, bara för läsning: var
-projekt, dataset, konfigurationer och körningar lagras (metadatalagret),
+Under **Server** visas serverns egna inställningar, bara för läsning: hur
+användare loggar in till JBG, var projekt, dataset, konfigurationer och körningar lagras (metadatalagret),
 vilken SQL Server och vilka kataloger data läses från och skrivs till,
 datamappen, hur många körningar som går samtidigt, processorer och minne. De
 anges på servern i `.env` (i Azure i App Service-tjänstens

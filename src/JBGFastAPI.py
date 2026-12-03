@@ -129,6 +129,7 @@ def create_app(
     version_line: str = "",
     lifespan=None,
     server_settings=None,
+    request_principal=None,
 ) -> FastAPI:
     """Create the API with fail-closed, server-controlled identity.
 
@@ -174,9 +175,11 @@ def create_app(
     def root():
         return RedirectResponse(url=root_target, status_code=307)
 
-    def principal_dependency() -> AuthenticatedPrincipal:
+    def principal_dependency(request: Request) -> AuthenticatedPrincipal:
         try:
-            principal = current_principal()
+            # 302z: in Entra mode the user comes from each request's headers.
+            principal = (request_principal(request) if request_principal is not None
+                         else current_principal())
         except Exception:
             # Do not disclose token-verification or provider internals.
             raise HTTPException(status_code=401, detail="authentication required") from None

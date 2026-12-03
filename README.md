@@ -125,6 +125,11 @@ Without PowerShell (for example as a service or in Azure App Service), start it 
 - `JBG_DATA_ROOT`: where logs, CSV files, models, results and the SQLite metadata store are
   kept (default: the repository's folders).
 - `JBG_LOG_FILE`: a log file besides standard output.
+- `JBG_AUTHENTICATION`: `local` (default: one user, development only, loopback) or `entra`.
+  With `entra`, App Service authentication (Microsoft Entra ID) signs every user in, and JBG
+  keeps each user's projects, datasets, configurations, runs and models apart, keyed by
+  tenant and object ID. Set `JBG_ENTRA_TENANT_ID` too. The server refuses `entra` outside App
+  Service, where anyone could send the sign-in headers, and `local` on App Service.
 
 Projects, datasets, configurations, runs and the model catalog live in the metadata
 database: SQL Server when `JBG_METADATA_DB_HOST` is set in `.env`, else the local file

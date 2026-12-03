@@ -83,9 +83,11 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
                       results_root: Path = DEFAULT_RESULTS_ROOT,
                       trust_app_service_headers: bool | None = None,
                       sql_server: SQLServerSettings | None = None,
-                      dispatcher_options: dict | None = None):
-    identity = LocalIdentityProvider(IdentitySettings(AuthenticationMode.LOCAL, "development",
-                                                      host), subject)
+                      dispatcher_options: dict | None = None,
+                      authentication: dict | None = None):
+    identity, request_principal, mode = _identity(host, subject, authentication)
+    if mode is AuthenticationMode.ENTRA:
+        trust_app_service_headers = True          # the name shown comes from the same headers
     settings = metadata_store_settings() if settings is None else settings
     sql_server = sql_server_settings() if sql_server is None else sql_server
     # 301x: with JBG_DATA_ROOT, every default folder (logs, CSV files, models,
@@ -174,7 +176,7 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
             datasets.close()
             models.close()
 
-    app = create_app(runs, current_principal=identity.current_principal,
+    app = create_app(runs, current_principal=identity,
                      submission=submission, sessions=sessions,
                      projects=project_service,
                      datasets=DatasetService(datasets, project_service, csv_root=csv_root,
@@ -194,9 +196,10 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
                      trust_app_service_headers=_trust_headers(trust_app_service_headers),
                      web_ui=True, version_line=_version_line(),
                      lifespan=lifespan,
+                     request_principal=request_principal,                     # 302z
                      server_settings=lambda: server_settings_overview(           # 302x
                          settings, sql_server, data_root=root,
-                         max_runs=options.get("max_workers", 1)))
+                         max_runs=options.get("max_workers", 1), authentication=mode))
     @app.middleware("http")
     async def metadata_guard(request, call_next):
         """302y: without a metadata store, every page explains why and what to do."""
@@ -215,6 +218,36 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
     app.state.jbg = {"store": store, "dispatcher": dispatcher, "sessions": sessions, "projects": projects, "configurations": saved_configs, "datasets": datasets, "models": models, "configuration_service": configuration_service, "deletion": deletion,
                      "datasets": datasets}
     return app
+
+
+def _identity(host: str, subject: str, environment: dict | None):
+    """302z (Azure step 2): local (development, one user, loopback) or Entra
+    (each request's user from App Service authentication). Refuse the
+    combinations where a user could be faked: Entra headers outside App
+    Service, where any client could send them, and the single local user on
+    App Service. ``environment`` defaults to .env and the real environment."""
+    from JBGIdentity import AppServiceIdentityProvider, authentication_settings
+    if environment is None:
+        from JBGMetadataStore import ROOT, _environment
+        environment = _environment(ROOT)
+    mode, tenant = authentication_settings(environment)
+    on_app_service = bool((environment.get("WEBSITE_SITE_NAME") or "").strip())
+    if mode is AuthenticationMode.ENTRA:
+        if not on_app_service:
+            raise ValueError("JBG_AUTHENTICATION=entra needs Azure App Service authentication "
+                             "in front of the server (WEBSITE_SITE_NAME is not set)")
+        provider = AppServiceIdentityProvider(
+            IdentitySettings(AuthenticationMode.ENTRA, "production", "0.0.0.0"), tenant)
+
+        def not_local():
+            raise PermissionError("Entra mode has no local user")
+        return not_local, (lambda request: provider.from_headers(request.headers)), mode
+    if on_app_service:
+        raise ValueError("local authentication is refused on Azure App Service: "
+                         "set JBG_AUTHENTICATION=entra and JBG_ENTRA_TENANT_ID")
+    local = LocalIdentityProvider(IdentitySettings(AuthenticationMode.LOCAL, "development", host),
+                                  subject)
+    return local.current_principal, None, mode
 
 
 def _trust_headers(explicit: bool | None) -> bool:

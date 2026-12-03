@@ -177,11 +177,12 @@ the engine, not scheduled)
      in Azure, today's folders by default), an option to log to standard
      output, and the username without `os.getlogin()` (which fails without a
      terminal).
-  2. Users identified through Entra ID: App Service authentication passes the
-     user's object ID and tenant in headers it sets itself, and every project,
-     run and model is keyed to them. A setting chooses local or Entra mode;
-     local mode stays refused outside development. Needed before a second user
-     signs in (today everyone is the same local user).
+  2. [x] 302z. Users identified through Entra ID: App Service authentication
+     passes the user's object ID and tenant in headers it sets itself, and
+     every project, run and model is keyed to them (`JBG_AUTHENTICATION`,
+     `JBG_ENTRA_TENANT_ID`). Entra mode is refused outside App Service, local
+     mode on it. To verify in Azure with step 3: two users, each seeing only
+     their own projects.
   3. Packaging and documentation: a container definition (Python 3.13, ODBC
      driver 18, `constraints-tested.txt`), built and checked by the user, and
      a deployment document, to be docs/deployment/azure.md (App Settings and Key Vault, the Azure Files

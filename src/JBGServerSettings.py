@@ -26,9 +26,15 @@ SHARED_CATALOG_WARNING = ("Also a data catalog: a data load that replaces its ta
 
 def server_settings_overview(metadata, sql_server, *, data_root: Path | None, max_runs: int,
                              worker_cap: int | None = None, cpus: int | None = None,
-                             memory_bytes: int | None = None) -> tuple[SettingRow, ...]:
+                             memory_bytes: int | None = None,
+                             authentication=None) -> tuple[SettingRow, ...]:
     from JBGResourceMonitor157 import configured_worker_cap, effective_cpu_count, memory_capacity
     rows = []
+    if authentication is not None:                                      # 302z
+        entra = getattr(authentication, "value", authentication) == "entra"
+        rows.append(SettingRow("Users", "Sign-in to JBG",
+                               "Microsoft Entra ID (App Service)" if entra
+                               else "Local, one user (development)", translate=True))
     store = "Metadata store"
     if metadata.uses_sql_server:
         catalogs = {(getattr(sql_server, name, "") or "").strip().lower()
