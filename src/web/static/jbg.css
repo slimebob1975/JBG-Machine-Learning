@@ -437,8 +437,9 @@ table.dark-range td.num { white-space: nowrap; }
 /* 303d: tables in the narrow column fit it: long names without spaces wrap,
    dates and status badges stay on one line, the text is a little smaller on
    middle-sized windows, and one column on narrow ones */
-.layout-two:has(.card.wide) > :first-child .grid td,
-.layout-two:not(:has(.card.wide)) > :last-child .grid td { overflow-wrap: anywhere; }
+/* 303j: only names wrap (in bold, links and spans), never short labels such as a role */
+.layout-two:has(.card.wide) > :first-child .grid td:not(.num) :is(a, b, span:not(.badge)),
+.layout-two:not(:has(.card.wide)) > :last-child .grid td:not(.num) :is(a, b, span:not(.badge)) { overflow-wrap: anywhere; }
 .layout-two .grid td.num, .layout-two .grid .badge { overflow-wrap: normal; white-space: nowrap; }
 .layout-two .grid td > .badge:first-child { margin-left: 0; }
 @media (max-width: 1400px) {

@@ -11,8 +11,9 @@ def test_the_narrow_column_grows_with_the_window():
 
 
 def test_long_names_wrap_while_dates_and_badges_stay_whole():
-    assert ".layout-two:has(.card.wide) > :first-child .grid td,\n" \
-           ".layout-two:not(:has(.card.wide)) > :last-child .grid td { overflow-wrap: anywhere; }" in CSS
+    # 303j: names only (bold, links, spans), so that a word like "Träning" never breaks.
+    assert ".grid td:not(.num) :is(a, b, span:not(.badge)) { overflow-wrap: anywhere; }" in CSS
+    assert ".grid td { overflow-wrap: anywhere; }" not in CSS
     assert ".layout-two .grid td.num, .layout-two .grid .badge { overflow-wrap: normal; white-space: nowrap; }" in CSS
 
 

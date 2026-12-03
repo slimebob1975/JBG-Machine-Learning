@@ -5,6 +5,10 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303j - Short labels in side panels stay whole (2026-12-03)
+
+- 303d let every cell in a side panel's table wrap anywhere, so a short label such as the role "Träning" on the Dataset tab could break into "Tränin" and "g". Only names wrap now (bold text, links and spans other than badges); plain labels, dates and badges stay whole. Reported 2026-12-03.
+
 ## Revision 303i - Deploy to App Service as code, like the other apps (2026-12-03)
 
 - Azure step 3 follows the organisation's existing pattern instead of a container (agreed 2026-12-03): `.github/workflows/azure-deploy-jbg-dev.yml` builds a package on the self-hosted runner and deploys it with `azure/webapps-deploy` and a managed identity, `startup.sh` starts `python src/JBGServe.py` as one process (never several Gunicorn workers: the server tracks its own run workers), and `requirements-azure.txt` (requirements without PyTorch, TensorFlow and JAX, at the tested versions) is what App Service installs. The workflow runs by hand until the app exists; the push trigger is commented out and the app name and slot are marked REPLACE_ME.
