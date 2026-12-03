@@ -159,7 +159,8 @@ def test_the_check_is_not_shown_when_groups_are_not_kept_apart(tmp_path):
     with _client(tmp_path) as client:
         _project(client)
         page = client.get("/ui/run").text
-    assert "gruppkolumn" not in page.lower().split("före körningen")[1].split("</ul>")[0]
+    # 303l: the checklist's heading is "Att göra innan ny körning läggs till".
+    assert "gruppkolumn" not in page.lower().split("att göra innan ny körning läggs till")[1].split("</ul>")[0]
 
 
 def test_the_picture_names_the_group_column(tmp_path):

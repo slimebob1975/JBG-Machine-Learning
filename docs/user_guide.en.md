@@ -325,7 +325,8 @@ only be chosen with the method "Linear".
 
 ## Training
 
-The list **Before the run** shows whether everything needed is there: an
+The list **To do before you add a new run** shows whether everything the
+next run needs is there (it does not concern a run already in progress): an
 active training dataset with column roles, a chosen configuration and, for
 SQL, a sign-in. For a point that is not met, **Put right** leads to where it
 is fixed. **Start training** starts the run with the active dataset

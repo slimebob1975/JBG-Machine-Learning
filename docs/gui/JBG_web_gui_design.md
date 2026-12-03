@@ -594,6 +594,7 @@ The map above is the target. What exists after revision 285m3:
 | None (deployment) | 303i | App Service code deployment: workflow, `startup.sh` (one process), `requirements-azure.txt`; version line from `build_info.json`; `JBG_DATA_ROOT` accepts `~`; the Dockerfile removed |
 | Every tab with a side column (`.layout-two`) | 303j | Only names (bold, links, spans) wrap in side tables; plain labels such as the role stay whole |
 | `/ui/run` All my runs; `POST /ui/run/{run}/open` | 303k | The owner's latest runs in every project with queue places; other users only as a count; opening a run of another project switches project |
+| `/ui/run` checklist | 303l | Heading "To do before you add a new run" (sv "Att göra innan ny körning läggs till") instead of "Before the run" |
 | `GET`, `PUT .../datasets/{dataset}/roles`; `GET /api/sql/catalogs`, `GET /api/sql/tables` | 293a | Column roles and the categorical limit (293a2) belong to the training dataset (one role per column); prediction datasets must be compatible; catalog and table lists for the user's login |
 | `POST /api/projects/{id}/runs` | 288a, 288b | Run from a project configuration (latest or pinned version) and dataset (default: active training dataset); one model file per run; CSV (288a) and SQL (288b, needs the SQL sign-in) |
 | `GET /api/projects/{id}/models`, `GET .../models/{model}` | 288c | Models registered by project runs (name, state, run, dataset); no paths |

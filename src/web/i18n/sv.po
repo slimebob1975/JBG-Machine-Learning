@@ -939,8 +939,8 @@ msgstr "Ett aktivt träningsdataset är valt."
 msgid "Balanced accuracy"
 msgstr "Balanserad träffsäkerhet"
 
-msgid "Before the run"
-msgstr "Före körningen"
+msgid "To do before you add a new run"
+msgstr "Att göra innan ny körning läggs till"
 
 msgid "Cancel the run"
 msgstr "Avbryt körningen"

@@ -5,6 +5,10 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303l - The Training tab's checklist names new runs (2026-12-03)
+
+- The checklist heading "Före körningen" ("Before the run") becomes "Att göra innan ny körning läggs till" ("To do before you add a new run"), so that it is clear it concerns the next run, not one already in progress. Asked 2026-12-03.
+
 ## Revision 303k - All my runs on the Training tab (2026-12-03)
 
 - A panel **All my runs** below Training runs: the user's latest training runs and feature investigations in every project (up to 8), how many runs are running and queued on the server, each queued run's place in the shared queue (oldest first) and how many runs of other users are ahead of it. Other users' runs are only counted, never named. Prediction runs count in the queue but are not listed. Asked 2026-12-03, so that a run waiting behind another project's run can be understood.

@@ -331,7 +331,8 @@ dina val direkt, och alpha ”Separated” går bara att välja med metoden
 
 ## Träning
 
-Listan **Före körningen** visar om allt som behövs finns: aktivt
+Listan **Att göra innan ny körning läggs till** visar om allt som behövs för
+nästa körning finns (den gäller inte en körning som redan pågår): aktivt
 träningsdataset med kolumnroller, vald konfiguration och, för SQL, inloggning.
 Vid en punkt som inte är uppfylld leder **Åtgärda** dit den rättas till.
 **Starta träning** startar körningen med det aktiva datasetet och den valda
