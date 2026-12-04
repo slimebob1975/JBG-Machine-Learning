@@ -36,6 +36,13 @@ from JBGCredentialPolicy import gui_sql_credential_defaults, gui_sql_credential_
 from SQLDataLayer import DataLayer
 from GUI.Widgets import Widgets
 
+
+def _storage():
+    """303o: the SQL settings, new names first (JBGStorageSettings)."""
+    from JBGStorageSettings import storage_settings
+    return storage_settings(os.environ)
+
+
 # Class definition for the GUI
 class GUIHandler:
     LAST_RUN_STATE_FILENAME = ".jbg_last_run.json"
@@ -153,12 +160,12 @@ class GUIHandler:
             sql_username, sql_password = gui_sql_credential_defaults()
             config = Config(
                 connection=Config.Connection(
-                odbc_driver=os.environ.get("DEFAULT_ODBC_DRIVER"),
-                host=os.environ.get("DEFAULT_HOST"),
-                class_catalog=os.environ.get("DEFAULT_CLASSIFICATION_CATALOG"),
-                class_table=os.environ.get("DEFAULT_CLASSIFICATION_TABLE"),
-                data_catalog=os.environ.get("DEFAULT_DATA_CATALOG"),
-                data_table=os.environ.get("DEFAULT_DATA_TABLE"),
+                odbc_driver=_storage().driver,
+                host=_storage().host,
+                class_catalog=_storage().predictions_catalog,
+                class_table=_storage().default_predictions_table,
+                data_catalog=_storage().source_catalog,
+                data_table=_storage().voila_data_table,
                 sql_username=sql_username,
                 sql_password=sql_password,
                 trusted_connection=False
@@ -278,10 +285,10 @@ class GUIHandler:
         if data_settings:
             if not self.classifier_datalayer:
                 connection = Config.Connection(
-                        odbc_driver = os.environ.get("DEFAULT_ODBC_DRIVER"),
-                        host = os.environ.get("DEFAULT_HOST"),
-                        class_catalog = os.environ.get("DEFAULT_CLASSIFICATION_CATALOG"),
-                        class_table = os.environ.get("DEFAULT_CLASSIFICATION_TABLE"),
+                        odbc_driver = _storage().driver,
+                        host = _storage().host,
+                        class_catalog = _storage().predictions_catalog,
+                        class_table = _storage().default_predictions_table,
                         sql_username = data_settings["connection"]["sql_username"],
                         sql_password = data_settings["connection"]["sql_password"],
                         data_catalog = data_settings["data"]["catalog"],

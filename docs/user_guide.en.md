@@ -658,9 +658,14 @@ The tab at the far right holds the settings of this browser:
 Choose **Save**. More settings will be gathered here.
 
 Under **Server**, the server's own settings are shown, read-only: how users
-sign in to JBG, where projects, datasets, configurations and runs are kept (the metadata store),
-which SQL Server and catalogs data is read from and written to, the data
-folder, how many runs go at the same time, CPUs and memory. They are set on
+sign in to JBG, the SQL Server and its driver, and for each of the three kinds
+of data JBG keeps its catalog and schema: the source data datasets are read
+from, the predictions it writes (with the default table) and the metadata
+store, where projects, datasets, configurations, runs and models are kept.
+Then the data folder, how many runs go at the same time, CPUs and memory. All
+three kinds of data use the one SQL Server. Settings with names from earlier
+versions are listed with the name to use instead; they are still read in this
+version. They are set on
 the server in `.env` (in Azure, in the App Service application settings) and
 read when the server starts. Passwords and user names are never shown. If
 the metadata store is in the same database as the data, a warning is shown:
@@ -689,7 +694,7 @@ projects and everything in them.
   models are kept in the local file `output/run_jobs/jobs.sqlite` or in a
   database of their own on SQL Server (see **Settings** → **Server**). To move
   them when SQL Server becomes available, stop the server, name the database
-  in `JBG_METADATA_DB_HOST`, `JBG_METADATA_DB_NAME` and `JBG_METADATA_DB_SCHEMA`
+  in `JBG_SQL_HOST`, `JBG_METADATA_CATALOG` and `JBG_METADATA_SCHEMA`
   in `.env` and run `python scripts/migrate_metadata_store.py --to-sql` in the
   repository's root folder. The script first shows the number of rows in both
   stores without changing anything. Add `--copy` to copy. Everyone's data is

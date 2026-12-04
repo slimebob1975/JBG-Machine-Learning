@@ -68,19 +68,22 @@ Not needed: `JBG_HOST` and `JBG_PORT`. On App Service, JBG listens on
 
 **Without SQL Server (for now)** the metadata (projects, datasets,
 configurations, runs and models) is kept in a SQLite file under
-`JBG_DATA_ROOT`. Leave the `JBG_METADATA_DB_*` settings out.
+`JBG_DATA_ROOT`. Leave the `JBG_SQL_*`, `JBG_SOURCE_*`, `JBG_PREDICTIONS_*` and
+`JBG_METADATA_*` settings out.
 
-**Later, with SQL Server** (step 4), add:
+**Later, with SQL Server** (step 4), add the settings below. JBG uses one SQL
+Server for its three kinds of data (303o): source data, predictions and
+metadata, each in a catalog and schema of its own.
 
 | Setting | Value |
 |---|---|
-| `JBG_METADATA_DB_HOST` | the SQL Server for the metadata |
-| `JBG_METADATA_DB_NAME` | a database of its own, for example `JBG`, never a data catalog |
-| `JBG_METADATA_DB_SCHEMA` | optional, for example `jbg_ai` |
-| `JBG_METADATA_DB_USERNAME`, `JBG_METADATA_DB_PASSWORD` | a SQL login for the metadata (Key Vault) |
-| `JBG_METADATA_DB_DRIVER` | `ODBC Driver 18 for SQL Server` |
-| `DEFAULT_HOST`, `DEFAULT_ODBC_DRIVER` | the SQL Server holding the data, and the driver |
-| `DEFAULT_DATA_CATALOG`, `DEFAULT_CLASSIFICATION_CATALOG` | the data and results catalogs |
+| `JBG_SQL_HOST` | the SQL Server |
+| `JBG_ODBC_DRIVER` | `ODBC Driver 18 for SQL Server` |
+| `JBG_SOURCE_CATALOG`, `JBG_SOURCE_SCHEMA` | the catalog and schema source tables are suggested from |
+| `JBG_PREDICTIONS_CATALOG`, `JBG_PREDICTIONS_SCHEMA` | where predictions are written; `JBG_PREDICTIONS_TABLE` optionally names the default table |
+| `JBG_METADATA_CATALOG` | a database of its own, for example `JBG`, never a data catalog |
+| `JBG_METADATA_SCHEMA` | optional, for example `jbg_ai` |
+| `JBG_METADATA_USERNAME`, `JBG_METADATA_PASSWORD` | a SQL login for the metadata (Key Vault) |
 
 The metadata database is created at the first start if the login may create
 databases (302w). Otherwise every page says what to create (302y). To move

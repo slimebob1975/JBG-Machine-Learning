@@ -20,6 +20,9 @@ class SettingRow:
     warning: str = ""
 
 
+OLD_SETTINGS = "Settings to rename in .env"                            # 303o
+OLD_SETTING_WARNING = "Still read in this version only. Rename it in .env to the name shown."
+
 SHARED_CATALOG_WARNING = ("Also a data catalog: a data load that replaces its tables removes "
                           "projects, datasets, configurations and runs.")
 
@@ -35,6 +38,28 @@ def server_settings_overview(metadata, sql_server, *, data_root: Path | None, ma
         rows.append(SettingRow("Users", "Sign-in to JBG",
                                "Microsoft Entra ID (App Service)" if entra
                                else "Local, one user (development)", translate=True))
+    # 303o: one SQL Server, then each kind of data in its own catalog and schema.
+    def text(value, empty="not set"):
+        value = (value or "").strip()
+        return (value, False) if value else (empty, True)
+
+    def row(group, label, value, empty="not set", warning=""):
+        shown, translate = text(value, empty)
+        return SettingRow(group, label, shown, translate=translate, warning=warning)
+
+    sql = "SQL Server"
+    rows += [row(sql, "Server", getattr(sql_server, "host", "")),
+             row(sql, "ODBC driver", getattr(sql_server, "driver", ""))]
+    source = "Source data"
+    rows += [row(source, "Catalog", getattr(sql_server, "probe_catalog", "")),
+             row(source, "Schema", getattr(sql_server, "source_schema", ""))]
+    predictions = "Predictions"
+    storage = getattr(sql_server, "storage", None)
+    rows += [row(predictions, "Catalog", getattr(sql_server, "class_catalog", "")),
+             row(predictions, "Schema", getattr(sql_server, "predictions_schema", "")),
+             row(predictions, "Table", getattr(storage, "predictions_table", "") if storage
+                 else getattr(sql_server, "class_table", ""))]
+
     store = "Metadata store"
     if metadata.uses_sql_server:
         catalogs = {(getattr(sql_server, name, "") or "").strip().lower()
@@ -42,8 +67,7 @@ def server_settings_overview(metadata, sql_server, *, data_root: Path | None, ma
         shared = metadata.database.strip().lower() in catalogs
         rows += [
             SettingRow(store, "Kept in", "SQL Server"),
-            SettingRow(store, "Server", metadata.host),
-            SettingRow(store, "Database", metadata.database,
+            SettingRow(store, "Catalog", metadata.database,
                        warning=SHARED_CATALOG_WARNING if shared else ""),
             SettingRow(store, "Schema", metadata.schema or "the login's default",
                        translate=not metadata.schema),
@@ -54,12 +78,9 @@ def server_settings_overview(metadata, sql_server, *, data_root: Path | None, ma
         rows += [SettingRow(store, "Kept in", "SQLite file", translate=True),
                  SettingRow(store, "File", str(metadata.sqlite_path))]
 
-    data = "SQL data"
-    host = (getattr(sql_server, "host", "") or "").strip()
-    rows += [SettingRow(data, "Server", host or "not set", translate=not host)]
-    for label, name in (("Data catalog", "probe_catalog"), ("Results catalog", "class_catalog")):
-        value = (getattr(sql_server, name, "") or "").strip()
-        rows.append(SettingRow(data, label, value or "not set", translate=not value))
+    # 303o: settings before 303o, read for one more version.
+    for old, new in getattr(storage, "old_names", ()) or ():
+        rows.append(SettingRow(OLD_SETTINGS, old, new, warning=OLD_SETTING_WARNING))
 
     files = "Files and runs"
     cap = configured_worker_cap() if worker_cap is None else worker_cap

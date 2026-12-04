@@ -41,9 +41,9 @@ def test_every_setting_named_is_real():
     sources = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "src").glob("*.py"))
     settings = set(re.findall(r"`((?:JBG|DEFAULT)_[A-Z_]+)`", README))
     assert {"DEFAULT_N_JOBS_DESIRED", "JBG_DATA_ROOT", "JBG_AUTHENTICATION",
-            "JBG_METADATA_DB_HOST", "JBG_LOG_SENSITIVE_DATA"} <= settings
+            "JBG_METADATA_CATALOG", "JBG_LOG_SENSITIVE_DATA"} <= settings   # 303o: new names
     for name in settings:
-        assert name in template or f'"{name}"' in sources, name
+        assert f"\n{name}=" in template or f'"{name}"' in sources, name
 
 
 def test_the_counts_match_the_code():

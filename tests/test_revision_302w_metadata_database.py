@@ -120,5 +120,7 @@ def test_server_start_ensures_the_database_before_any_table():
 
 def test_template_recommends_a_database_of_its_own():
     template = (ROOT / ".env_template").read_text(encoding="utf-8")
-    line = next(line for line in template.splitlines() if line.startswith("JBG_METADATA_DB_NAME="))
-    assert 'JBG_METADATA_DB_NAME="JBG"' in line and "created" in line
+    # 303o: JBG_METADATA_CATALOG, empty in the template (it selects SQL Server),
+    # recommends a database of its own such as JBG.
+    line = next(line for line in template.splitlines() if line.startswith("JBG_METADATA_CATALOG="))
+    assert 'JBG_METADATA_CATALOG=""' in line and '"JBG"' in line and "created" in line

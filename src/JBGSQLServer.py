@@ -1,11 +1,13 @@
 """The SQL Server that SQL projects use: server settings, never client input (288b).
 
-Read from the repository's .env (the environment wins), the same keys the Voilà
-GUI uses:
+Read from the repository's .env (the environment wins) through
+JBGStorageSettings (303o), as the Voilà GUI and the metadata store do:
 
-    DEFAULT_HOST, DEFAULT_ODBC_DRIVER        server and driver of SQL projects
-    DEFAULT_DATA_CATALOG                     catalog for the sign-in probe
-    DEFAULT_CLASSIFICATION_CATALOG / _TABLE  default prediction table
+    JBG_SQL_HOST, JBG_ODBC_DRIVER                server and driver of SQL projects
+    JBG_SOURCE_CATALOG, JBG_SOURCE_SCHEMA        suggested catalog and schema of
+                                                 source tables; the catalog also
+                                                 serves the sign-in probe
+    JBG_PREDICTIONS_CATALOG, _SCHEMA, _TABLE     default prediction destination
 
 Agreed 2026-11-04 (decision 2): one SQL sign-in per user and server, valid for
 all SQL projects on it; SQL Server itself decides which catalogs the login may
@@ -13,10 +15,11 @@ use.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from JBGMetadataStore import ROOT, _environment
+from JBGStorageSettings import StorageSettings, storage_settings
 
 
 @dataclass(frozen=True)
@@ -26,6 +29,9 @@ class SQLServerSettings:
     probe_catalog: str = ""
     class_catalog: str = ""
     class_table: str = ""
+    source_schema: str = ""                                            # 303o
+    predictions_schema: str = ""                                       # 303o
+    storage: StorageSettings | None = field(default=None, compare=False, repr=False)
 
     @property
     def configured(self) -> bool:
@@ -48,14 +54,20 @@ class SQLServerSettings:
         config.connection.odbc_driver = self.driver
         if not (config.connection.class_catalog or "").strip():
             config.connection.class_catalog = self.class_catalog
-        if not (config.connection.class_table or "").strip():
+        if self.storage is not None:                                    # 303o
+            config.connection.class_table = self.storage.predictions_table_for(
+                config.connection.class_table)
+        elif not (config.connection.class_table or "").strip():
             config.connection.class_table = self.class_table
 
 
 def sql_server_settings(root: Path = ROOT, environment: dict | None = None) -> SQLServerSettings:
     env = _environment(root) if environment is None else dict(environment)
-    get = lambda key: (env.get(key) or "").strip()
-    return SQLServerSettings(host=get("DEFAULT_HOST"), driver=get("DEFAULT_ODBC_DRIVER"),
-                             probe_catalog=get("DEFAULT_DATA_CATALOG"),
-                             class_catalog=get("DEFAULT_CLASSIFICATION_CATALOG"),
-                             class_table=get("DEFAULT_CLASSIFICATION_TABLE"))
+    storage = storage_settings(env)
+    return SQLServerSettings(host=storage.host, driver=storage.driver,
+                             probe_catalog=storage.source_catalog,
+                             class_catalog=storage.predictions_catalog,
+                             class_table=storage.default_predictions_table,
+                             source_schema=storage.source_schema,
+                             predictions_schema=storage.predictions_schema,
+                             storage=storage)

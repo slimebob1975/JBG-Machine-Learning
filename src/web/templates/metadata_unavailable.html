@@ -19,7 +19,11 @@
     <div class="card" id="metadata-problem">
       <h2>{{ _("The metadata database is not available") }}</h2>
       <p class="message warn">
-        {%- if problem.step == "create_database" -%}
+        {%- if problem.step == "settings" and problem.error_type == "two_hosts" -%}
+          {{ _("The settings name two SQL Servers: JBG_SQL_HOST (or DEFAULT_HOST) and the older JBG_METADATA_DB_HOST. JBG keeps source data, predictions and metadata on one SQL Server.") }}
+        {%- elif problem.step == "settings" -%}
+          {{ _("JBG_METADATA_CATALOG names a metadata database, but no SQL Server is set in JBG_SQL_HOST.") }}
+        {%- elif problem.step == "create_database" -%}
           {{ _("The metadata database {database} does not exist, and the server's SQL login may not create databases.").format(database=problem.database) }}
         {%- elif problem.step == "create_schema" -%}
           {{ _("The schema {schema} does not exist in the metadata database {database}, and the server's SQL login may not create it.").format(schema=problem.schema, database=problem.database) }}
@@ -30,21 +34,23 @@
         {%- else -%}
           {{ _("The server could not reach the metadata database {database}.").format(database=problem.database) }}
         {%- endif %}
-        ({{ problem.error_type }})
+        {%- if problem.step != "settings" %} ({{ problem.error_type }}){% endif %}
       </p>
       <p>{{ _("Projects, datasets, configurations, runs and models are kept there, so nothing else works until it is ready.") }}</p>
       <h3>{{ _("What to do") }}</h3>
       <ol>
-        {% if problem.step in ("create_database", "create_schema") %}
+        {% if problem.step == "settings" %}
+        <li>{{ _("Set JBG_SQL_HOST in .env to the SQL Server, and remove JBG_METADATA_DB_HOST. To keep the metadata in the local file instead, leave JBG_METADATA_CATALOG empty.") }}</li>
+        {% elif problem.step in ("create_database", "create_schema") %}
         <li>{{ _("Ask the database administrator to create it with the statements below, or to give the server's SQL login permission to create databases and schemas (CREATE DATABASE, CREATE SCHEMA).") }}</li>
         {% elif problem.step == "tables" and problem.sqlite %}
-        <li>{{ _("Check that the server may write to the file's folder and that the file is not open in another program. If JBG_METADATA_DB_SCHEMA is set in .env, it is ignored for the local file since 303a.") }}</li>
+        <li>{{ _("Check that the server may write to the file's folder and that the file is not open in another program. If JBG_METADATA_SCHEMA is set in .env, it is ignored for the local file.") }}</li>
         {% elif problem.step == "tables" %}
         <li>{{ _("Give the server's SQL login permission to create tables in the database and schema (for example the role db_ddladmin), or create the database again.") }}</li>
         {% else %}
-        <li>{{ _("Check that SQL Server is reachable, and that JBG_METADATA_DB_HOST and the ODBC driver in .env are right. If the database does not exist, it can be created with the statements below.") }}</li>
+        <li>{{ _("Check that SQL Server is reachable, and that JBG_SQL_HOST and JBG_ODBC_DRIVER in .env are right. If the database does not exist, it can be created with the statements below.") }}</li>
         {% endif %}
-        {% if not problem.sqlite %}<li>{{ _("Or set JBG_METADATA_DB_NAME in .env to an existing database of its own, never a data catalog whose tables are replaced.") }}</li>{% endif %}
+        {% if not problem.sqlite and problem.step != "settings" %}<li>{{ _("Or set JBG_METADATA_CATALOG in .env to an existing database of its own, never a data catalog whose tables are replaced.") }}</li>{% endif %}
         <li>{{ _("Then restart the server.") }}</li>
       </ol>
       {% if sql %}<pre class="sql">{{ sql }}</pre>{% endif %}

@@ -1,13 +1,14 @@
 """Where the durable run jobs live: SQL Server from .env, else a SQLite file (285d).
 
-Settings (in the repository's .env or the environment; the environment wins):
+Settings (in the repository's .env or the environment; the environment wins),
+read through JBGStorageSettings (303o; the JBG_METADATA_DB_* names before it
+are still read for one version):
 
-    JBG_METADATA_DB_HOST      SQL Server host; empty selects the local SQLite file
-    JBG_METADATA_DB_NAME      database (catalog)
-    JBG_METADATA_DB_SCHEMA    schema for the jbg_run_ tables (optional)
-    JBG_METADATA_DB_USERNAME  SQL login; empty selects Windows authentication
-    JBG_METADATA_DB_PASSWORD  SQL password
-    JBG_METADATA_DB_DRIVER    ODBC driver; defaults to DEFAULT_ODBC_DRIVER
+    JBG_SQL_HOST, JBG_ODBC_DRIVER   the SQL Server and driver JBG uses for all data
+    JBG_METADATA_CATALOG            database (catalog); empty selects the local SQLite file
+    JBG_METADATA_SCHEMA             schema for the jbg_ tables (optional)
+    JBG_METADATA_USERNAME           SQL login; empty selects Windows authentication
+    JBG_METADATA_PASSWORD           SQL password
 
 The web server and every worker read the same settings themselves, so the
 password never appears in a command line.
@@ -20,7 +21,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SQLITE = Path("output") / "run_jobs" / "jobs.sqlite"
-_KEYS = ("HOST", "NAME", "SCHEMA", "USERNAME", "PASSWORD", "DRIVER")
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,8 @@ class MetadataStoreSettings:
     password: str = field(default="", repr=False)
     driver: str = ""
     sqlite_path: Path = ROOT / DEFAULT_SQLITE
+    problem: str = ""          # 303o: JBGStorageSettings.TWO_HOSTS or NO_HOST
+    other_host: str = ""       # 303o: with TWO_HOSTS, the old metadata host
 
     @property
     def uses_sql_server(self) -> bool:
@@ -41,7 +43,8 @@ class MetadataStoreSettings:
     def table_schema(self) -> str | None:
         """303a: the schema applies to SQL Server only. SQLite reads a schema
         as an attached database and failed with "unknown database" when
-        JBG_METADATA_DB_SCHEMA stayed set after JBG_METADATA_DB_HOST was emptied."""
+        JBG_METADATA_DB_SCHEMA stayed set after JBG_METADATA_DB_HOST was emptied
+        (since 303o: JBG_METADATA_SCHEMA after JBG_METADATA_CATALOG)."""
         return (self.schema or None) if self.uses_sql_server else None
 
     def url(self):
@@ -50,7 +53,7 @@ class MetadataStoreSettings:
         if not self.uses_sql_server:
             return URL.create("sqlite", database=str(self.sqlite_path))
         if not self.database or not self.driver:
-            raise ValueError("JBG_METADATA_DB_NAME and an ODBC driver are required")
+            raise ValueError("JBG_METADATA_CATALOG and an ODBC driver are required")
         # Same transport options as JBG's own SQL connections (JBGSqlHelper).
         query = {"driver": self.driver, "Encrypt": "yes", "TrustServerCertificate": "yes"}
         if not self.username:
@@ -73,32 +76,37 @@ def _environment(root: Path) -> dict:
 
 def metadata_store_settings(root: Path = ROOT, environment: dict | None = None
                             ) -> MetadataStoreSettings:
+    from JBGStorageSettings import storage_settings
     env = _environment(root) if environment is None else dict(environment)
-    get = lambda key: (env.get(f"JBG_METADATA_DB_{key}") or "").strip()
-    values = {key: get(key) for key in _KEYS}
-    driver = values["DRIVER"] or (env.get("DEFAULT_ODBC_DRIVER") or "").strip()
+    storage = storage_settings(env)
+    on_sql = storage.metadata_on_sql_server and not storage.problem
     return MetadataStoreSettings(
-        host=values["HOST"], database=values["NAME"], schema=values["SCHEMA"],
-        username=values["USERNAME"], password=env.get("JBG_METADATA_DB_PASSWORD") or "",
-        driver=driver, sqlite_path=Path(root) / DEFAULT_SQLITE)
+        host=storage.host if on_sql else "", database=storage.metadata_catalog,
+        schema=storage.metadata_schema, username=storage.metadata_username,
+        password=storage.metadata_password, driver=storage.driver,
+        sqlite_path=Path(root) / DEFAULT_SQLITE, problem=storage.problem,
+        other_host=storage.other_host)
 
 
 def _bracketed(name: str, what: str) -> str:
     """A SQL Server identifier in brackets; refuse names that need no quoting tricks."""
     if not isinstance(name, str) or not name.strip() or len(name) > 128 or any(
             not ch.isprintable() for ch in name):
-        raise ValueError(f"invalid {what} name in JBG_METADATA_DB settings")
+        raise ValueError(f"invalid {what} name in the JBG_METADATA settings")
     return "[" + name.replace("]", "]]") + "]"
 
 
 class MetadataUnavailable(RuntimeError):
     """302y: the metadata store could not be prepared at server start.
 
-    ``step`` says what failed: check_database, create_database, check_schema,
+    ``step`` says what failed: settings (303o: the settings name two SQL Servers,
+    or a metadata catalog without one; ``error_type`` is then the
+    JBGStorageSettings problem), check_database, create_database, check_schema,
     create_schema or tables. Only the error type is kept: driver messages can
     echo connection details. The server still starts and shows what to do.
     """
-    _WHAT = {"check_database": "check the metadata database",
+    _WHAT = {"settings": "decide where to keep the metadata database",
+             "check_database": "check the metadata database",
              "create_database": "create the metadata database",
              "check_schema": "check the schema of the metadata database",
              "create_schema": "create the schema of the metadata database",
@@ -108,7 +116,10 @@ class MetadataUnavailable(RuntimeError):
                  *, sqlite: bool = False):
         self.step, self.database, self.schema, self.error_type = step, database, schema, error_type
         self.sqlite = sqlite                                            # 303a
-        if sqlite:
+        if step == "settings":
+            advice = ("JBG uses one SQL Server for source data, predictions and metadata: "
+                      "set JBG_SQL_HOST, remove JBG_METADATA_DB_HOST, then restart.")
+        elif sqlite:
             advice = ("Check that the folder can be written to and that the file is not open "
                       "in another program, then restart.")
         else:
@@ -119,7 +130,7 @@ class MetadataUnavailable(RuntimeError):
 
     def sql(self) -> str:
         """Statements a database administrator can run, for the missing parts."""
-        if self.sqlite:
+        if self.sqlite or self.step == "settings":
             return ""
         lines = []        # GO: CREATE SCHEMA must start a batch (SSMS, sqlcmd)
         if self.step in ("check_database", "create_database"):
@@ -150,7 +161,7 @@ def ensure_metadata_database(settings: MetadataStoreSettings, *, data_catalogs=(
     if settings.database.strip().lower() in {c.strip().lower() for c in data_catalogs if c}:
         notes.append(f"WARNING: the metadata database {settings.database} is also a data catalog. "
                      "Replacing its tables also removes projects, datasets, configurations and "
-                     "runs. Set JBG_METADATA_DB_NAME to a database of its own, for example JBG.")
+                     "runs. Set JBG_METADATA_CATALOG to a database of its own, for example JBG.")
     step = "check_database"
     try:
         master = engine_factory(settings.url().set(database="master"), isolation_level="AUTOCOMMIT")

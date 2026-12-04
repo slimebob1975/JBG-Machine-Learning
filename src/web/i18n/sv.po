@@ -3309,17 +3309,21 @@ msgstr "Inloggning"
 msgid "SQL login"
 msgstr "SQL-inloggning"
 
-msgid "SQL data"
-msgstr "SQL-data"
-
 msgid "not set"
 msgstr "inte angiven"
 
-msgid "Data catalog"
-msgstr "Datakatalog"
+# 303o: one SQL Server; source data, predictions and metadata each in a catalog and schema.
+msgid "ODBC driver"
+msgstr "ODBC-drivrutin"
 
-msgid "Results catalog"
-msgstr "Resultatkatalog"
+msgid "Source data"
+msgstr "Källdata"
+
+msgid "Settings to rename in .env"
+msgstr "Inställningar att byta namn på i .env"
+
+msgid "Still read in this version only. Rename it in .env to the name shown."
+msgstr "Läses bara i den här versionen. Byt namn i .env till namnet som visas."
 
 msgid "Files and runs"
 msgstr "Filer och körningar"
@@ -3377,11 +3381,11 @@ msgstr "Be databasadministratören skapa den med satserna nedan, eller ge server
 msgid "Give the server's SQL login permission to create tables in the database and schema (for example the role db_ddladmin), or create the database again."
 msgstr "Ge serverns SQL-inloggning behörighet att skapa tabeller i databasen och schemat (till exempel rollen db_ddladmin), eller skapa databasen på nytt."
 
-msgid "Check that SQL Server is reachable, and that JBG_METADATA_DB_HOST and the ODBC driver in .env are right. If the database does not exist, it can be created with the statements below."
-msgstr "Kontrollera att SQL Server går att nå och att JBG_METADATA_DB_HOST och ODBC-drivrutinen i .env stämmer. Om databasen inte finns kan den skapas med satserna nedan."
+msgid "Check that SQL Server is reachable, and that JBG_SQL_HOST and JBG_ODBC_DRIVER in .env are right. If the database does not exist, it can be created with the statements below."
+msgstr "Kontrollera att SQL Server går att nå och att JBG_SQL_HOST och JBG_ODBC_DRIVER i .env stämmer. Om databasen inte finns kan den skapas med satserna nedan."
 
-msgid "Or set JBG_METADATA_DB_NAME in .env to an existing database of its own, never a data catalog whose tables are replaced."
-msgstr "Eller ange i JBG_METADATA_DB_NAME i .env en befintlig databas som bara används för detta, aldrig en datakatalog vars tabeller ersätts."
+msgid "Or set JBG_METADATA_CATALOG in .env to an existing database of its own, never a data catalog whose tables are replaced."
+msgstr "Eller ange i JBG_METADATA_CATALOG i .env en befintlig databas som bara används för detta, aldrig en datakatalog vars tabeller ersätts."
 
 msgid "Then restart the server."
 msgstr "Starta sedan om servern."
@@ -3405,8 +3409,18 @@ msgstr "Lokal, en användare (utveckling)"
 msgid "The tables of the local metadata file {database} could not be created."
 msgstr "Tabellerna i den lokala metadatafilen {database} kunde inte skapas."
 
-msgid "Check that the server may write to the file's folder and that the file is not open in another program. If JBG_METADATA_DB_SCHEMA is set in .env, it is ignored for the local file since 303a."
-msgstr "Kontrollera att servern får skriva i filens mapp och att filen inte är öppen i ett annat program. Om JBG_METADATA_DB_SCHEMA är angiven i .env används den inte för den lokala filen sedan 303a."
+msgid "Check that the server may write to the file's folder and that the file is not open in another program. If JBG_METADATA_SCHEMA is set in .env, it is ignored for the local file."
+msgstr "Kontrollera att servern får skriva i filens mapp och att filen inte är öppen i ett annat program. Om JBG_METADATA_SCHEMA är angiven i .env används den inte för den lokala filen."
+
+# 303o: one SQL Server for source data, predictions and metadata.
+msgid "The settings name two SQL Servers: JBG_SQL_HOST (or DEFAULT_HOST) and the older JBG_METADATA_DB_HOST. JBG keeps source data, predictions and metadata on one SQL Server."
+msgstr "Inställningarna anger två SQL Server: JBG_SQL_HOST (eller DEFAULT_HOST) och den äldre JBG_METADATA_DB_HOST. JBG har källdata, prediktioner och metadata på en och samma SQL Server."
+
+msgid "JBG_METADATA_CATALOG names a metadata database, but no SQL Server is set in JBG_SQL_HOST."
+msgstr "JBG_METADATA_CATALOG anger en metadatadatabas, men ingen SQL Server är angiven i JBG_SQL_HOST."
+
+msgid "Set JBG_SQL_HOST in .env to the SQL Server, and remove JBG_METADATA_DB_HOST. To keep the metadata in the local file instead, leave JBG_METADATA_CATALOG empty."
+msgstr "Ange SQL Server i JBG_SQL_HOST i .env och ta bort JBG_METADATA_DB_HOST. Lämna JBG_METADATA_CATALOG tom för att i stället ha metadata i den lokala filen."
 
 # 303f: neural-network libraries that may be missing on a server
 

@@ -122,23 +122,29 @@ Copy the template and edit the copy:
 Copy-Item .\.env_template .\.env
 ```
 
-The main settings:
+JBG keeps three kinds of data: the **source data** it trains on and predicts from, the
+**predictions** it computes, and the **metadata** (projects, datasets, configurations, runs and
+models). All three use one SQL Server, each in a catalog and schema of its own:
 
 | Setting | Purpose |
 | --- | --- |
-| `DEFAULT_HOST`, `DEFAULT_ODBC_DRIVER` | The SQL Server data is read from, and the ODBC driver. |
-| `DEFAULT_DATA_CATALOG`, `DEFAULT_DATA_TABLE` | The suggested source database and table. |
-| `DEFAULT_CLASSIFICATION_CATALOG`, `DEFAULT_CLASSIFICATION_TABLE` | Where SQL predictions are written. |
+| `JBG_SQL_HOST`, `JBG_ODBC_DRIVER` | The SQL Server and its ODBC driver. Empty host: CSV projects and the local metadata file only. |
+| `JBG_SOURCE_CATALOG`, `JBG_SOURCE_SCHEMA` | Where source tables are suggested from. Users may register a table from any catalog their sign-in can read. |
+| `JBG_PREDICTIONS_CATALOG`, `JBG_PREDICTIONS_SCHEMA`, `JBG_PREDICTIONS_TABLE` | The default destination of predictions (the table is optional). A configuration may name another table. |
+| `JBG_METADATA_CATALOG`, `JBG_METADATA_SCHEMA` | The metadata database. Empty catalog: the local file `output/run_jobs/jobs.sqlite`. |
+| `JBG_METADATA_USERNAME`, `JBG_METADATA_PASSWORD` | The metadata's own SQL login (empty: Windows authentication). |
 | `DEFAULT_N_JOBS_DESIRED` | The most worker processes a run may use; `-1` allows all CPUs, within the memory guard. |
-| `JBG_METADATA_DB_HOST`, `JBG_METADATA_DB_NAME`, `JBG_METADATA_DB_SCHEMA` | The SQL Server metadata store. Empty host: the local file `output/run_jobs/jobs.sqlite`. |
-| `JBG_METADATA_DB_USERNAME`, `JBG_METADATA_DB_PASSWORD`, `JBG_METADATA_DB_DRIVER` | Its sign-in (empty: Windows authentication) and driver. |
 | `JBG_AUTHENTICATION`, `JBG_ENTRA_TENANT_ID` | `local` (one user, loopback only) or `entra` (Entra ID users, on App Service only). |
 | `JBG_LOG_SENSITIVE_DATA` | `0` by default. `1` writes SQL and row-level data to the logs; only for trusted local diagnostics. |
 | `DEFAULT_SMTP_SERVER`, `DEFAULT_NOTIFICATION_EMAIL` | Optional e-mail notification. |
 
-Users sign in to SQL Server in the GUI, with a SQL login or Windows authentication. The sign-in is
-kept only in the server's memory and is never written to `.env`, configurations or models. Do not
-commit `.env`.
+Users sign in to SQL Server in the GUI, with a SQL login or Windows authentication, and source data
+and predictions are read and written with that sign-in. It is kept only in the server's memory and
+is never written to `.env`, configurations or models. Do not commit `.env`.
+
+Settings from earlier versions, named `DEFAULT_…` (host, driver, catalogs and tables) and
+`JBG_METADATA_DB_…`, are still read in this version. **Settings → Server** lists any that are set,
+with the name to use instead.
 
 ## Starting the web GUI
 
@@ -173,7 +179,7 @@ and each user's projects are kept apart. The steps, the App Settings and a check
 ### The metadata store
 
 Projects, datasets, configurations, runs and the model catalog are kept in the metadata store: the
-local SQLite file by default, or a SQL Server database of its own when `JBG_METADATA_DB_HOST` is
+local SQLite file by default, or a SQL Server database of its own when `JBG_METADATA_CATALOG` is
 set. Give it its own database (for example `JBG`), never a data catalog whose tables are replaced
 by data loads. The server creates the database and schema at start when it may. If it cannot, it
 still starts, and every page says what failed and lists the SQL a database administrator can run.

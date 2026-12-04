@@ -149,8 +149,8 @@ def test_the_script_compares_and_copies(tmp_path, capsys):
     sys.path.insert(0, str(ROOT / "scripts"))
     import migrate_metadata_store as script
     source, _ = filled(tmp_path / "local.sqlite")
-    environment = {"JBG_METADATA_DB_HOST": "", "JBG_DATA_ROOT": ""}
-    with pytest.raises(SystemExit, match="JBG_METADATA_DB_HOST"):
+    environment = {"JBG_METADATA_CATALOG": "", "JBG_DATA_ROOT": ""}
+    with pytest.raises(SystemExit, match="JBG_METADATA_CATALOG"):           # 303o
         script.main(["--to-sql", "--sqlite", str(source.sqlite_path)], environment)
     # The SQL Server side is the one thing this container lacks: stand in a file for it.
     other = MetadataStoreSettings(sqlite_path=tmp_path / "server.sqlite")

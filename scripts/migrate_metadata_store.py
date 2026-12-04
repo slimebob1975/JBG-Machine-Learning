@@ -6,9 +6,10 @@ Stop the JBG server first. Then, from the repository root:
     python scripts/migrate_metadata_store.py --to-sql --copy     # copy
 
 --to-sql copies the local SQLite file to the SQL Server database that
-JBG_METADATA_DB_HOST, _NAME and _SCHEMA in .env name (set them first).
---to-sqlite copies that SQL Server database to the local file (empty
-JBG_METADATA_DB_HOST in .env afterwards to use it). --sqlite PATH names another
+JBG_SQL_HOST, JBG_METADATA_CATALOG and JBG_METADATA_SCHEMA in .env name (set
+them first). --to-sqlite copies that SQL Server database to the local file
+(empty JBG_METADATA_CATALOG in .env afterwards to use it). The JBG_METADATA_DB_*
+names before 303o are still read. --sqlite PATH names another
 file. The source is never changed. Without --copy nothing is written anywhere.
 Model files, CSV files and run outputs stay where they are.
 """
@@ -32,9 +33,12 @@ def stores(direction: str, sqlite: str | None, environment: dict | None = None):
     configured = metadata_store_settings(environment=environment)
     file = Path(sqlite) if sqlite else rebase(configured.sqlite_path, data_root(environment))
     local = MetadataStoreSettings(sqlite_path=file)
+    if configured.problem:                                              # 303o
+        raise SystemExit(str(MetadataUnavailable("settings", configured.database,
+                                                 configured.schema, configured.problem)))
     if not configured.uses_sql_server:
-        raise SystemExit("Set JBG_METADATA_DB_HOST, JBG_METADATA_DB_NAME (and _SCHEMA) in .env "
-                         "to the SQL Server database first.")
+        raise SystemExit("Set JBG_SQL_HOST and JBG_METADATA_CATALOG (and JBG_METADATA_SCHEMA) "
+                         "in .env to the SQL Server database first.")
     sql = dataclasses.replace(configured)
     return (local, sql) if direction == "to-sql" else (sql, local)
 

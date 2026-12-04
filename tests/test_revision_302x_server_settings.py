@@ -26,9 +26,12 @@ def test_sql_server_metadata_shows_no_secrets_and_warns_on_a_shared_catalog():
         data_root=None, max_runs=1, worker_cap=4, cpus=24, memory_bytes=8 * 2**30)
     found = values(rows)
     assert found[("Metadata store", "Kept in")].value == "SQL Server"
-    assert found[("Metadata store", "Database")].warning == SHARED_CATALOG_WARNING
+    # 303o: the metadata's database is its catalog; the source and prediction
+    # catalogs have groups of their own.
+    assert found[("Metadata store", "Catalog")].warning == SHARED_CATALOG_WARNING
     assert found[("Metadata store", "Sign-in")].value == "SQL login"
-    assert found[("SQL data", "Data catalog")].value == "aidata"
+    assert found[("Source data", "Catalog")].value == "aidata"
+    assert found[("Predictions", "Catalog")].value == "Out"
     assert found[("Files and runs", "Workers per step")].value == 4
     assert found[("Files and runs", "Memory (GiB)")].value == 8.0
     shown = " ".join(str(row.value) for row in rows)
@@ -40,10 +43,10 @@ def test_own_database_has_no_warning_and_defaults_are_named():
         MetadataStoreSettings(host="dbhost", database="JBG", driver="d"),
         SQLServerSettings(probe_catalog="AIdata"), data_root=None, max_runs=1,
         worker_cap=-1, cpus=6, memory_bytes=None))
-    assert rows[("Metadata store", "Database")].warning == ""
+    assert rows[("Metadata store", "Catalog")].warning == ""
     assert rows[("Metadata store", "Schema")].translate
     assert rows[("Metadata store", "Sign-in")].value == "Windows authentication"
-    assert rows[("SQL data", "Server")].value == "not set"
+    assert rows[("SQL Server", "Server")].value == "not set"
     assert rows[("Files and runs", "Workers per step")].value == 6
 
 
@@ -69,7 +72,8 @@ def test_every_new_text_is_translated():
     texts = {row.group for row in rows} | {row.label for row in rows} | {SHARED_CATALOG_WARNING}
     texts |= {row.value for row in rows if row.translate}
     texts |= {"SQLite file", "the repository's folders"}
-    assert not [text for text in texts if catalog(text) == text and text not in ("Server", "Schema")]
+    assert not [text for text in texts if catalog(text) == text
+                and text not in ("Server", "Schema", "SQL Server")]
 
 
 def test_no_model_message_no_longer_names_an_undefined_variable():

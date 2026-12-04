@@ -397,7 +397,12 @@ class DatasetInspectionService:
     def sql_tables(self, principal, catalog: str) -> dict:
         """Tables (schema.table) of ``catalog`` that the user's login can see."""
         layer = self._server_layer(principal, catalog)
-        return {"catalog": catalog, "tables": [name for name in layer.get_tables_as_options() if name]}
+        tables = [name for name in layer.get_tables_as_options() if name]
+        # 303o: tables in JBG_SOURCE_SCHEMA first, so the first is suggested.
+        schema = (getattr(self._sql_server, "source_schema", "") or "").strip().lower()
+        if schema:
+            tables.sort(key=lambda name: not name.lower().startswith(schema + "."))
+        return {"catalog": catalog, "tables": tables}
 
     def table_choices(self, principal, project_id: str, catalog: str, role: str) -> dict:
         """293b: the catalog's tables for the Dataset tab. For a prediction dataset

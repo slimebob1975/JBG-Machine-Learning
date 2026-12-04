@@ -667,9 +667,14 @@ Fliken längst till höger har inställningar för den här webbläsaren:
 Välj **Spara**. Fler inställningar kommer att samlas här.
 
 Under **Server** visas serverns egna inställningar, bara för läsning: hur
-användare loggar in till JBG, var projekt, dataset, konfigurationer och körningar lagras (metadatalagret),
-vilken SQL Server och vilka kataloger data läses från och skrivs till,
-datamappen, hur många körningar som går samtidigt, processorer och minne. De
+användare loggar in till JBG, SQL Server och dess drivrutin, och för var och en
+av de tre sorters data som JBG har dess katalog och schema: källdata som
+dataset läses från, prediktionerna som skrivs (med standardtabellen) och
+metadatalagret, där projekt, dataset, konfigurationer, körningar och modeller
+lagras. Sedan datamappen, hur många körningar som går samtidigt, processorer
+och minne. Alla tre sorters data använder samma SQL Server. Inställningar med
+namn från tidigare versioner listas med namnet som ska användas i stället. De
+läses fortfarande i den här versionen. De
 anges på servern i `.env` (i Azure i App Service-tjänstens
 programinställningar) och läses när servern startar. Lösenord och
 användarnamn visas aldrig. Om metadatalagret ligger i samma databas som data
@@ -699,7 +704,7 @@ då också tar bort projekten och allt i dem.
   modeller lagras i den lokala filen `output/run_jobs/jobs.sqlite` eller i en
   egen databas i SQL Server (se **Inställningar** → **Server**). För att flytta
   dem när SQL Server blir tillgänglig stänger du av servern, anger databasen i
-  `JBG_METADATA_DB_HOST`, `JBG_METADATA_DB_NAME` och `JBG_METADATA_DB_SCHEMA` i
+  `JBG_SQL_HOST`, `JBG_METADATA_CATALOG` och `JBG_METADATA_SCHEMA` i
   `.env` och kör `python scripts/migrate_metadata_store.py --to-sql` i
   repositoriets rotmapp. Skriptet visar först antalet rader i båda lagren
   utan att ändra något. Lägg till `--copy` för att kopiera. Allas data

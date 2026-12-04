@@ -32,6 +32,13 @@ from JBGModelCompatibility import review_current_source_compatibility
 from JBGModelPersistence import load_model_compatibility
 from JBGVersion import application_version_line
 
+
+def _storage():
+    """303o: the SQL settings, new names first (JBGStorageSettings)."""
+    from JBGStorageSettings import storage_settings
+    return storage_settings(os.environ)
+
+
 class WidgetConstant(Enum):
     DATA_NUMERICAL = 1
     DATA_TEXT = 2
@@ -943,8 +950,8 @@ class Widgets:
 
         review = review_current_source_compatibility(
             compatibility,
-            driver=os.environ.get("DEFAULT_ODBC_DRIVER", ""),
-            host=os.environ.get("DEFAULT_HOST", ""),
+            driver=_storage().driver,
+            host=_storage().host,
             catalog=self.data_catalogs_dropdown.value,
             table=self.data_tables_dropdown.value,
             source_schema=self.datatype_dict,
@@ -1832,12 +1839,12 @@ class Widgets:
         data_settings = self.data_settings
         params = {
             "connection": Config.Connection(
-                odbc_driver = os.environ.get("DEFAULT_ODBC_DRIVER"),
-                host = os.environ.get("DEFAULT_HOST"),
+                odbc_driver = _storage().driver,
+                host = _storage().host,
                 sql_username = data_settings["connection"]["sql_username"],
                 sql_password = data_settings["connection"]["sql_password"],
-                class_catalog = os.environ.get("DEFAULT_CLASSIFICATION_CATALOG"),
-                class_table = os.environ.get("DEFAULT_CLASSIFICATION_TABLE"),
+                class_catalog = _storage().predictions_catalog,
+                class_table = _storage().default_predictions_table,
                 data_catalog = data_settings["data"]["catalog"],
                 data_table = data_settings["data"]["table"],
                 class_column = data_settings["columns"]["class"], 

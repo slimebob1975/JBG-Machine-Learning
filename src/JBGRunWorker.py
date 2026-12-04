@@ -643,7 +643,7 @@ def main(argv=None) -> int:
     store_source = parser.add_mutually_exclusive_group(required=True)
     store_source.add_argument("--store-url", help="SQLAlchemy URL without secrets (e.g. SQLite)")
     store_source.add_argument("--store-from-env", action="store_true",
-                              help="Read JBG_METADATA_DB_* settings from .env (285d)")
+                              help="Read the metadata settings from .env (285d, 303o)")
     parser.add_argument("--store-schema", default=None)
     parser.add_argument("--run", required=True)
     parser.add_argument("--worker-id", required=True)

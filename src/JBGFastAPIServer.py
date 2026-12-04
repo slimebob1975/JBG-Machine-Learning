@@ -141,7 +141,11 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
     def prepare_metadata():
         """302w: the metadata database and schema first, on SQL Server, then the
         tables. 302y: a failure is kept, not raised: the server starts and every
-        page says what to do (see metadata_guard)."""
+        page says what to do (see metadata_guard). 303o: so are settings that
+        name two SQL Servers, or a metadata catalog without one."""
+        if getattr(settings, "problem", ""):
+            return MetadataUnavailable("settings", settings.database, settings.schema,
+                                       settings.problem)
         try:
             for note in ensure_metadata_database(
                     settings, data_catalogs=(getattr(sql_server, "probe_catalog", ""),

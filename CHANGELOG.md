@@ -5,6 +5,18 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303o - One SQL Server, three kinds of data, consistent settings (2026-12-04)
+
+- The settings for where JBG keeps its data were inconsistent: two hosts, a schema setting for the metadata only, and schemas hidden in `schema.table` values (raised 2026-12-04). Agreed then: one SQL Server for all three kinds of data (a necessary limitation), each in a catalog and schema of its own, with consistent names:
+  - `JBG_SQL_HOST`, `JBG_ODBC_DRIVER`: the SQL Server and its driver.
+  - `JBG_SOURCE_CATALOG`, `JBG_SOURCE_SCHEMA`: source data (training and prediction tables), suggested starting values as before. Tables in the source schema are listed first on the Dataset tab, so the first is suggested.
+  - `JBG_PREDICTIONS_CATALOG`, `JBG_PREDICTIONS_SCHEMA`, `JBG_PREDICTIONS_TABLE` (optional): the default destination of predictions. The schema also places a configuration's prediction table named without one.
+  - `JBG_METADATA_CATALOG`, `JBG_METADATA_SCHEMA`, `JBG_METADATA_USERNAME`, `JBG_METADATA_PASSWORD`: the metadata. The catalog now selects SQL Server; empty keeps the local SQLite file. The template therefore leaves it empty (it suggested `JBG` before).
+- One resolver, `src/JBGStorageSettings.py`, serves the web server, the run workers, the migration script and the Voilà interface.
+- The names before 303o are still read in this version, each only when its new name is empty: `DEFAULT_HOST`, `DEFAULT_ODBC_DRIVER`, `DEFAULT_DATA_CATALOG`, `DEFAULT_DATA_TABLE`, `DEFAULT_CLASSIFICATION_CATALOG`, `DEFAULT_CLASSIFICATION_TABLE` (split into schema and table) and `JBG_METADATA_DB_*` (the old database name only together with the old metadata host, as before). Settings → Server lists every old name that is set, with the name to use instead. An old metadata host other than the SQL host, or a metadata catalog without a SQL host, is not guessed at: every page says what to change, and the migration script refuses.
+- Settings → Server shows the SQL Server and driver once, then catalog and schema for source data, predictions (with the table) and the metadata store.
+- `.env_template`, the README, `docs/deployment/azure.md`, both user guides and the metadata page's advice use the new names.
+
 ## Revision 303n - The README rewritten for the web GUI (2026-12-04)
 
 - The README describes the application as it is now, without development history (asked 2026-12-04): what it does, the work order tab by tab, how a training run works, requirements and installation with the tested versions, the `.env` settings, starting locally and as a service, Azure App Service, the metadata store and its migration, resource use, command-line tools, saved models and privacy, the repository layout, testing, troubleshooting, a short section on the Voilà interface (still working, being retired) and the acknowledgements: Machine Learning Mastery and the open-source libraries JBG builds on. Details stay in the user guides, which it links.
