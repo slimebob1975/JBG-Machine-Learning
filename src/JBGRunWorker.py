@@ -212,35 +212,49 @@ class StoreProgressLogger:
     FINAL_FIT_INTERVAL = 5.0        # seconds between recorded steps of the timed bar
     FINAL_FIT_CAP = 0.95            # the timed bar waits here until the search is done
 
-    def begin_final_fit(self, estimated_seconds=None) -> None:
+    def begin_final_fit(self, estimated_seconds=None, *, search=False, restarted=False) -> None:
         """The spot check's bar is followed by one for the final training (asked
-        2026-11-23: it showed nothing). Without an estimate (an ordinary fit, or a
-        grid search the engine could not estimate) it is 0 of 1 until done. With
-        one it moves with the time against the estimate (agreed 2026-11-23),
-        since GridSearchCV's fits cannot be counted from here. Past the
-        estimate, the estimate grows so the bar stays below full."""
+        2026-11-23: it showed nothing). With an estimate it moves with the time
+        against the estimate (agreed 2026-11-23), since GridSearchCV's fits
+        cannot be counted from here. Past the estimate, the estimate grows so
+        the bar stays below full.
+
+        303m: without an estimate it shows the time so far, and names what runs:
+        an ordinary fit, a grid search, or a grid search restarted with fewer
+        workers after a memory shortage. It said "0 of 1" for all three, which
+        hid a long parallel grid search (asked 2026-12-04)."""
         self._stop_final_fit_timer()
         try:
             seconds = float(estimated_seconds) if estimated_seconds is not None else 0.0
         except (TypeError, ValueError, OverflowError):
             seconds = 0.0
-        if not (seconds == seconds and 1.0 <= seconds < 1e7):
-            self._final_fit = ("final_fit", 1)
-            self._record_inner("final_fit", 0, 1)
-            self._inner_checkpoint()
-            return
-        estimate = max(1, int(round(seconds)))
-        self._final_fit = ("grid_search", estimate)
-        self._record_inner("grid_search", 0, estimate)
         stop, started = threading.Event(), time.monotonic()
+        if not restarted and seconds == seconds and 1.0 <= seconds < 1e7:
+            estimate = max(1, int(round(seconds)))
+            self._final_fit = ("grid_search", estimate)
+            self._record_inner("grid_search", 0, estimate)
 
-        def tick():
-            while not stop.wait(self.FINAL_FIT_INTERVAL):
+            def step():
                 elapsed = int(time.monotonic() - started)
                 total = max(estimate, int(elapsed / self.FINAL_FIT_CAP) + 1)
                 self._final_fit = ("grid_search", total)
                 self._record_inner("grid_search", min(elapsed, int(total * self.FINAL_FIT_CAP)),
                                    total)
+        else:
+            kind = ("search_restarted" if restarted else
+                    "search_elapsed" if search else "fit_elapsed")
+            self._final_fit = (kind, 1)
+            self._record_inner(kind, 0, 1)
+
+            def step():
+                # The time so far as done of done: the panel shows no bar for it.
+                elapsed = max(1, int(time.monotonic() - started))
+                self._final_fit = (kind, elapsed)
+                self._record_inner(kind, elapsed, elapsed)
+
+        def tick():
+            while not stop.wait(self.FINAL_FIT_INTERVAL):
+                step()
         thread = threading.Thread(target=tick, name="jbg-final-fit-progress", daemon=True)
         self._final_fit_timer = (stop, thread)
         thread.start()

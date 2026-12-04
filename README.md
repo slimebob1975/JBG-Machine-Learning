@@ -1,110 +1,144 @@
 # JBG Machine Learning
 
-JBG Machine Learning (formerly JBG AutoClassification) is a Windows-oriented machine-learning
-application for rapid classifier spot-checking, pipeline comparison, training, evaluation and
-prediction from SQL Server data and CSV files. The primary interface is a web GUI (FastAPI) backed
-by the Python modules in `src/`. The earlier Jupyter/Voilà GUI still works and is being retired;
-much of this README still describes it.
+JBG Machine Learning trains classification models on tabular data and uses them to classify new
+rows. It learns from rows that already have a class, compares many combinations of preprocessing
+and algorithms, evaluates the best one on data it has not seen, and saves it as a model. The model
+then suggests a class for rows that lack one. Data come from Microsoft SQL Server tables or CSV
+files (also Excel sheets), and may mix numbers, categories, dates and free text.
 
-JBG is designed for mixed tabular datasets containing numerical, categorical and text features. It
-combines preprocessing, resampling, dimensionality reduction, model selection, cross-validation,
-final search, saved-model reuse and diagnostic tooling in one workflow.
+The application is a web GUI served by FastAPI, with the machine-learning engine in Python
+(`src/`). It runs on a Windows workstation for one user, or on Azure App Service for several users
+signed in with Microsoft Entra ID. The interface is in Swedish or English.
 
 ## Main capabilities
 
-- Read training and prediction data from Microsoft SQL Server through ODBC.
-- Work with numerical, categorical and free-text input columns.
-- Compare a broad classifier set from scikit-learn and imbalanced-learn, plus native CatBoost,
-  PyTorch/skorch, Keras and Flax model families.
-- Configure scaling, over/undersampling, dimensionality reduction, scoring and final model search.
-- Train and evaluate on a deterministic train/holdout split with cross-validation inside the
-  training partition.
-- Save trained models and reuse them for later prediction or retraining.
-- Use a separate prediction table with every target value set to `NULL`; when a saved model is
-  selected, JBG can restore the model's expected target column.
-- Run Feature selection modelling to investigate original-column subsets with Linear, Non-linear,
-  Tree, Combination or CatBoost investigative model families.
-- Run permutation-based feature importance on the final holdout for a freshly trained model.
-- Inspect mispredictions and use the reclassification workflow for supported database-backed runs.
-- Optionally run Dark Number diagnostics and validation utilities.
-- Persist generated settings and use Repeat Last for supported workflows.
-- Show the controlled application version and Git repository provenance below the GUI title and at the start of each application log; non-Git deployments fall back safely when repository metadata is unavailable.
-- Record application and server diagnostics while keeping the persistent application log privacy-safe by
-  default; SQL, row-level data and other identifying runtime details require explicit local opt-in.
+- **Projects** that hold everything for one task: datasets, configurations, runs and models, each
+  user's own.
+- **Datasets** from SQL Server tables, CSV files or Excel workbooks, with column roles (ID, class,
+  numeric, categorical, text, date and group columns), suggested automatically and validated
+  before use. Profiles, class distributions, a two-dimensional visualisation (PCA, t-SNE or MDS
+  with K-means clusters and outliers) and an anonymous data specification for generating fake data.
+- **Configurations**, versioned, with the full pipeline in the order it runs: text processing,
+  data split, scaling, over- and undersampling, dimensionality reduction, about fifty algorithms,
+  decision rules, evaluation and Dark Numbers. Configurations can be exported and imported as JSON
+  and copied between projects.
+- **Training runs** that try every chosen combination with cross-validation on the training part,
+  pick the best by the chosen metric (MCC by default), tune it with a grid search, evaluate it on a
+  holdout part and save it. Runs are queued on the server and continue when the browser is closed.
+- **Results**: evaluation on the holdout data, confusion matrices, model comparison,
+  mispredictions (which can be corrected in the source data), permutation feature importance and
+  Dark Number estimates.
+- **Feature investigations** that search for a smaller set of columns that predicts as well as all
+  of them, with nested cross-validation.
+- **Prediction** of rows without a class, written back to SQL Server or downloaded as a file.
+- **Run history** with every run's settings, comparison of two runs and re-running a run.
+- **Export** of every view to Excel or CSV, with the project, dataset and pipeline recorded.
+- A metadata store in a local SQLite file or a SQL Server database of its own.
+- Logs that keep data values out by default.
 
-`CHANGELOG.md` contains development history. `BACKLOG.md` contains planned and deferred work.
+## The work order
+
+The tabs follow the work, from left to right:
+
+1. **Projects**: create or open a project. Its source, SQL or CSV, is fixed when it is created.
+2. **Dataset**: add data, set the column roles and validate the dataset.
+3. **Configuration**: choose the machine-learning settings, and choose the configuration for runs.
+4. **Training**: start a training run or a feature investigation, and follow it.
+5. **Results**: see how good the model is, and correct mislabelled rows.
+6. **Models**: choose the model to use for prediction.
+7. **Prediction**: classify rows without a class.
+
+**Overview** summarises all your projects and the open one, **Run History** lists every run,
+**Settings** holds the language, the export format and the server's settings (read-only), and
+**About** holds the user guide. The line below the title always shows the open project, the
+active training dataset, the chosen configuration and the chosen model.
+
+The user guide, in [English](docs/user_guide.en.md) and [Swedish](docs/user_guide.sv.md),
+describes every tab in detail.
+
+## How a training run works
+
+1. The labelled rows are split into a training part and a holdout part (20 % by default). With a
+   group column, for example a person's identity, groups can be kept on one side of the split.
+2. Text columns are processed (categorisation, word n-grams, stop words and similar), and dates
+   become year, month and weekday.
+3. Every chosen combination of scaling, oversampling, undersampling, dimensionality reduction and
+   algorithm is cross-validated on the training part. Sampling and reduction are fitted inside each
+   fold, so the validation folds never see synthetic or transformed data from themselves.
+4. The best combination by the chosen metric is trained on the whole training part, with a grid
+   search over the algorithm's parameters if the configuration has any.
+5. The model is evaluated on the holdout part, which nothing before has touched. It can then be
+   retrained on all labelled rows for use.
+6. Optional steps follow: permutation feature importance on the holdout part, Dark Number
+   estimates and prediction of the rows without a class.
+
+The scoring metric defaults to the Matthews correlation coefficient (MCC), which stays informative
+when the classes are imbalanced. Accuracy, balanced accuracy, F1, precision, recall, ROC AUC and
+average precision are available too.
+
+The pipeline offers six scalers, nine oversampling and sixteen undersampling methods (from
+imbalanced-learn), ten dimensionality reductions and about fifty classifiers from scikit-learn and
+imbalanced-learn, CatBoost, and neural networks in PyTorch (skorch), Keras and Flax. Algorithms
+whose framework is not installed are shown as not installed on the server.
+
+**Dark Numbers** estimate, for a target class, the share of rows registered as another class that
+really belong to the target class. The estimate combines the model's false positives and false
+negatives, weighted by its probabilities, with a correction factor for overfitting measured by
+deliberately relabelling rows. It is an estimate resting on assumptions that cannot be tested on
+the data, best used for orders of magnitude and change over time. The user guide explains the
+method and its settings.
 
 ## Requirements
 
-JBG is primarily developed and verified in a Windows environment. A typical installation needs:
+- Windows 10 or 11 for local use, or Azure App Service (Linux) for several users.
+- Python 3.13 (the tested version). An Anaconda interpreter works too.
+- Microsoft ODBC Driver 18 for SQL Server, for SQL projects or a SQL Server metadata store.
+- A modern browser.
+- No GPU is needed.
 
-- Python with `venv` support; an Anaconda-based interpreter can also be used.
-- Access to Microsoft SQL Server.
-- A compatible Microsoft SQL Server ODBC driver.
-- A browser for the Voilà interface.
-- Git if you maintain the checkout from source control.
-
-Install the Python dependencies from the repository root:
+Install from the repository root, preferably in a virtual environment:
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r .\requirements.txt
-python -m pip install --upgrade ipykernel jupyterlab voila
+python -m pip install -r requirements.txt -r requirements-fastapi.txt -c constraints-tested.txt
 ```
 
-The main requirements include the scientific Python stack, scikit-learn, imbalanced-learn,
-TensorFlow/Keras, PyTorch/skorch, JAX/Flax, CatBoost, pyodbc and the Jupyter/Voilà UI dependencies.
-A GPU is not required for ordinary use.
+`constraints-tested.txt` pins the versions the tests passed with. `requirements-azure.txt` is the
+same set without PyTorch, TensorFlow/Keras and JAX/Flax, for installations without neural
+networks.
 
-### Optional serializer fallback
-
-`dill` is not required for a normal installation. Current JBG model artifacts prefer Python's
-standard-library `pickle`. If a newly generated model contains state that pickle cannot serialize,
-install the optional serializer fallback:
-
-```powershell
-python -m pip install -r .\requirements-optional-dill.txt
-```
-
-Pre-revision-176 model artifacts are intentionally unsupported and should be retrained. Only load
-`.sav` model files from trusted sources: both pickle and dill can execute code while loading a
-serialized object.
+Saved models use Python's standard-library `pickle`. If a model holds state that pickle cannot
+serialise, install the optional fallback with `python -m pip install -r
+requirements-optional-dill.txt`. Load model files only from trusted sources: both pickle and dill
+can run code while loading.
 
 ## Configuration
 
-Copy the environment template and edit the local copy:
+Copy the template and edit the copy:
 
 ```powershell
 Copy-Item .\.env_template .\.env
 ```
 
-The main settings are:
+The main settings:
 
 | Setting | Purpose |
 | --- | --- |
-| `DEFAULT_HOST` | SQL Server host name or address. |
-| `DEFAULT_ODBC_DRIVER` | ODBC driver used for SQL Server connections. |
-| `DEFAULT_DATA_CATALOG` | Default source database/catalog. |
-| `DEFAULT_DATA_TABLE` | Default source schema/table. |
-| `DEFAULT_CLASSIFICATION_CATALOG` | Default destination database/catalog. |
-| `DEFAULT_CLASSIFICATION_TABLE` | Default classification-result schema/table. |
-| `DEFAULT_SMTP_SERVER` | Optional notification SMTP server. |
-| `DEFAULT_NOTIFICATION_EMAIL` | Optional notification recipient. |
-| `DEFAULT_N_JOBS_DESIRED` | Shared parallelism cap; `-1` allows JBG to use the available logical CPUs subject to workload and memory limits. |
-| `JBG_LOG_SENSITIVE_DATA` | `0` by default. Set to `1` only for trusted local diagnostics when full SQL and row-level previews are required in persistent logs. |
-| `JBG_GUI_PREFILL_SQL_CREDENTIALS` | `0` by default. Set to `1` only on a trusted local development machine to prefill the GUI from `JBG_SQL_USERNAME` and `JBG_SQL_PASSWORD`. |
-| `JBG_SQL_USERNAME` | Optional runtime SQL username. Used for GUI prefill only when `JBG_GUI_PREFILL_SQL_CREDENTIALS=1`; also available to CLI helpers that support it. |
-| `JBG_SQL_PASSWORD` | Optional runtime-only SQL password. Used for GUI prefill only when the opt-in flag is enabled and never written back by JBG. |
+| `DEFAULT_HOST`, `DEFAULT_ODBC_DRIVER` | The SQL Server data is read from, and the ODBC driver. |
+| `DEFAULT_DATA_CATALOG`, `DEFAULT_DATA_TABLE` | The suggested source database and table. |
+| `DEFAULT_CLASSIFICATION_CATALOG`, `DEFAULT_CLASSIFICATION_TABLE` | Where SQL predictions are written. |
+| `DEFAULT_N_JOBS_DESIRED` | The most worker processes a run may use; `-1` allows all CPUs, within the memory guard. |
+| `JBG_METADATA_DB_HOST`, `JBG_METADATA_DB_NAME`, `JBG_METADATA_DB_SCHEMA` | The SQL Server metadata store. Empty host: the local file `output/run_jobs/jobs.sqlite`. |
+| `JBG_METADATA_DB_USERNAME`, `JBG_METADATA_DB_PASSWORD`, `JBG_METADATA_DB_DRIVER` | Its sign-in (empty: Windows authentication) and driver. |
+| `JBG_AUTHENTICATION`, `JBG_ENTRA_TENANT_ID` | `local` (one user, loopback only) or `entra` (Entra ID users, on App Service only). |
+| `JBG_LOG_SENSITIVE_DATA` | `0` by default. `1` writes SQL and row-level data to the logs; only for trusted local diagnostics. |
+| `DEFAULT_SMTP_SERVER`, `DEFAULT_NOTIFICATION_EMAIL` | Optional e-mail notification. |
 
-SQL credentials are runtime credentials. Production/default behavior leaves the GUI credential fields
-empty on every start. On a trusted local development machine, set
-`JBG_GUI_PREFILL_SQL_CREDENTIALS=1` together with local `JBG_SQL_USERNAME` and
-`JBG_SQL_PASSWORD` values in the untracked `.env` file to avoid retyping them on each Voilà restart.
-JBG only reads those values; it never writes credentials back to `.env`, generated configuration or
-model metadata. Schema-versioned JSON configuration files remain password-free.
-
-Do not commit a local `.env` file or credentials to source control. Keep GUI credential prefill disabled
-in production.
+Users sign in to SQL Server in the GUI, with a SQL login or Windows authentication. The sign-in is
+kept only in the server's memory and is never written to `.env`, configurations or models. Do not
+commit `.env`.
 
 ## Starting the web GUI
 
@@ -114,286 +148,141 @@ From the repository root, in the environment where JBG is installed:
 & .\scripts\start_fastapi_local.ps1 -Port 8000
 ```
 
-Then open `http://127.0.0.1:8000/ui/overview`. The user guide is under the Om (About) tab, and
-`constraints-tested.txt` holds the tested package versions.
+Then open `http://127.0.0.1:8000/ui/overview`. Local mode listens on the loopback address only.
 
-Without PowerShell (for example as a service or in Azure App Service), start it with
-`python src/JBGServe.py`. It reads its settings from the environment:
+Without PowerShell, for example as a service, start it with `python src/JBGServe.py`. It reads:
 
-- `JBG_HOST`: the address to listen on (default `127.0.0.1`, or `0.0.0.0` on App Service).
-- `JBG_PORT`, else `PORT` or `WEBSITES_PORT`: the port (default 8000).
-- `JBG_DATA_ROOT`: where logs, CSV files, models, results and the SQLite metadata store are
-  kept (default: the repository's folders).
+- `JBG_HOST` and `JBG_PORT` (else `PORT` or `WEBSITES_PORT`): the address and port (default
+  `127.0.0.1:8000`, or `0.0.0.0` on App Service).
+- `JBG_DATA_ROOT`: where logs, CSV files, models, results and the SQLite metadata store are kept
+  (default: the repository's folders; `~` is allowed).
 - `JBG_LOG_FILE`: a log file besides standard output.
-- `JBG_AUTHENTICATION`: `local` (default: one user, development only, loopback) or `entra`.
-  With `entra`, App Service authentication (Microsoft Entra ID) signs every user in, and JBG
-  keeps each user's projects, datasets, configurations, runs and models apart, keyed by
-  tenant and object ID. Set `JBG_ENTRA_TENANT_ID` too. The server refuses `entra` outside App
-  Service, where anyone could send the sign-in headers, and `local` on App Service.
 
-Projects, datasets, configurations, runs and the model catalog live in the metadata
-database: SQL Server when `JBG_METADATA_DB_HOST` is set in `.env`, else the local file
-`output/run_jobs/jobs.sqlite`. On SQL Server, give it a database of its own
-(`JBG_METADATA_DB_NAME`, for example `JBG`), never a data catalog whose tables are replaced
-by data loads. The server creates the database and the schema (`JBG_METADATA_DB_SCHEMA`) at
-start when they are missing, which needs the CREATE DATABASE permission. Otherwise create
-them on the server first. If the server cannot prepare the database, it still starts: every
-page then says what failed and lists the SQL statements a database administrator can run.
-Restart the server once the database is ready.
+By default the server runs one run at a time and queues the others, oldest first, whatever their
+project or user. Each run is a worker process of its own, which may start further processes for
+cross-validation and grid search.
 
-To run JBG on Azure App Service (Linux, Python 3.13), deploy the code with the GitHub
-workflow in `.github/workflows/` and start it with `startup.sh`, as described in
-`docs/deployment/azure.md`. App Service installs `requirements-azure.txt`, without the
-neural-network frameworks.
+### On Azure App Service
 
-To move the metadata between the local file and SQL Server, stop the server and run
-`python scripts/migrate_metadata_store.py --to-sql` (or `--to-sqlite`). It compares only;
-add `--copy` to copy. See Good to know in the user guide.
+JBG deploys as code to App Service's Python 3.13 image: a GitHub workflow in `.github/workflows/`
+builds and deploys the package, `startup.sh` starts one server process, and App Service installs
+`requirements-azure.txt`. Users sign in through App Service authentication (Microsoft Entra ID),
+and each user's projects are kept apart. The steps, the App Settings and a checklist are in
+`docs/deployment/azure.md`.
 
-## Starting the Voilà GUI
+### The metadata store
 
-The repository contains `start_application_template.ps1`. Make a local copy and edit the paths in
-the configuration block at the top of the script:
+Projects, datasets, configurations, runs and the model catalog are kept in the metadata store: the
+local SQLite file by default, or a SQL Server database of its own when `JBG_METADATA_DB_HOST` is
+set. Give it its own database (for example `JBG`), never a data catalog whose tables are replaced
+by data loads. The server creates the database and schema at start when it may. If it cannot, it
+still starts, and every page says what failed and lists the SQL a database administrator can run.
+
+To move the store between the local file and SQL Server, stop the server and run:
 
 ```powershell
-Copy-Item .\start_application_template.ps1 .\start_application.ps1
+python scripts/migrate_metadata_store.py --to-sql          # compare only
+python scripts/migrate_metadata_store.py --to-sql --copy   # copy in one transaction
 ```
 
-At minimum, set the project root, base Python interpreter, virtual-environment name and any desired
-Voilà port. Then run the local launcher:
+`--to-sqlite` goes the other way. The source is never changed.
 
-```powershell
-.\start_application.ps1
-```
+## Resource use
 
-The template can create/update the virtual environment, install requirements, register the Jupyter
-kernel, run the source-layout migration helper when needed, start Voilà and write a separate server
-log. Its default Voilà port is `8866`.
+Cross-validation, grid search, feature investigations and Dark Number experiments run in parallel
+worker processes. The number of workers is bounded by the CPUs, `DEFAULT_N_JOBS_DESIRED` and the
+work available. Memory is guarded too: a parallel step starts with one worker when free memory is
+below 15 % (or 1 GiB), the final grid search starts no more workers than free memory holds at what
+one cross-validation worker used, and a grid search that runs out of memory starts over with half
+the workers. Results never depend on the number of workers.
 
-If the environment is already prepared, Voilà can also be started directly from the repository
-root:
+The Training tab draws the run's processes and memory as the Windows Task Manager counts them.
+`docs/resource_management.md` describes the mechanisms.
 
-```powershell
-voila .\JBG_SML_GUI.ipynb --port 8866
-```
+## Command-line tools
 
-## Core workflow
+| Command | Purpose |
+| --- | --- |
+| `python src/JBGServe.py` | Start the web server. |
+| `python scripts/migrate_metadata_store.py` | Compare or copy the metadata store. |
+| `python scripts/feature_search.py --help` | Run a feature investigation outside the GUI. |
+| `python AutomaticClassifier.py -f config\<file>.json` | From `src`: run a JSON configuration saved by the Voilà interface. |
+| `python scripts/check_documentation_privacy.py` | Check the documentation for private details. |
 
-### 1. Connect to the data source
+## Saved models and privacy
 
-Enter the SQL username and password, select the source catalog/table, then select the target/class
-column and unique ID column. JBG uses the unique ID when it needs stable row identity for splits,
-diagnostics and database-backed follow-up actions.
+Each training run saves its model in a versioned format with the fitted pipeline, the column
+roles and a fingerprint of the source. Before predicting, JBG checks that the data has the columns
+and types the model needs, and warns when the source differs. Saved models are meant to be loaded
+by the same JBG version with compatible library versions.
 
-Training rows need a known target value. Rows with a missing target can be treated as prediction
-rows in workflows that support mixed labelled/unlabelled data.
+Logs are written for every run. By default they leave out SQL text, row values, class names in
+matrices, column names in feature importance and local paths, and they are shown only to the user
+who started the run. Models, results and predictions are derived from the data: treat them with
+the same care as the data itself.
 
-### 2. Configure the machine-learning pipeline
-
-Choose the preprocessing and model options in the GUI. Depending on the selected workflow, JBG can
-apply scaling, over/undersampling, dimensionality reduction and classifier search inside the
-training/CV lifecycle.
-
-JBG defaults model comparison to Matthews Correlation Coefficient (MCC), which is more robust than
-plain accuracy when class frequencies are imbalanced. Accuracy remains available as an explicit choice;
-inspect class-specific metrics as well because no single score captures every operational trade-off.
-The selected scoring metric controls model comparison and several downstream diagnostics.
-
-### 3. Train and evaluate
-
-Start the classifier run. JBG separates the fetched labelled data into training and holdout
-partitions, performs model/CV work on the training side, evaluates the chosen fitted pipeline on the
-holdout and can then retrain as configured for final use.
-
-The output area reports the selected pipeline, metrics, diagnostics and generated artifacts. Long
-searches may also expose progress and runtime estimates.
-
-### 4. Save and reuse models
-
-Saved `.sav` files use a versioned JBG artifact envelope. New artifacts use pickle when possible and
-fall back to optional dill only when necessary. Keras and other framework-specific state may use
-additional sidecar/state handling managed by JBG.
-
-The supported persistence contract is save -> restart/fresh process -> load -> predict/retrain in a
-compatible JBG/Python/ML dependency environment. It is not a promise of portability across arbitrary
-Python or third-party-library versions.
-
-When reusing a newly saved model, JBG compares a privacy-safe fingerprint of the physical SQL source
-as provenance and verifies the required SQL column/type families, the saved feature-role definition and
-the fitted converter representation before prediction. Training and prediction may use different physical
-tables: a source change is reported as a warning, while missing required model columns or incompatible SQL
-type families block reuse. Extra source columns that the fitted model does not require are ignored. A
-same-family SQL type change or ODBC-driver change is also reported as an explicit warning because semantic
-equivalence cannot be proven automatically. The fitted converter checks predictor dtype families before
-transforming prediction rows.
-
-Pre-revision-176 model artifacts are intentionally rejected. Retrain and save a new model with the current JBG version instead of relying on legacy deserialization paths.
-
-
-## Feature selection modelling
-
-The **Feature selection modelling** panel investigates subsets of original source columns without
-silently applying them to the main classifier configuration. Search rows are sampled from training
-data, and candidate evaluation remains isolated from the ordinary holdout.
-
-The available investigative families are:
-
-- Linear
-- Non-linear
-- Tree
-- Combination
-- CatBoost
-
-Pipeline controls are shown in execution order: **Scaler -> Oversampling -> Reduction -> Model type**. Candidate-process parallelism is automatic. JBG bounds it by the logical CPU count, the
-shared `DEFAULT_N_JOBS_DESIRED` cap, the candidate/search budget and the memory guard; candidate
-estimators remain internally single-threaded to avoid nested oversubscription.
-
-The persistent log records the resolved worker decision in a line beginning with
-`Feature search parallelism:`. Pause/resume and checkpoint support are available for the supported
-investigation flow.
-
-Saved Feature modelling recommendations remain **candidate** evidence. Before a saved candidate can be
-explicitly applied, JBG checks the recorded source identity, predictor SQL schema and text/converter
-representation against the current selection. Applying a compatible saved candidate restores both its
-selected columns and the configurable text representation used by the investigation; it does not turn
-the recommendation into independently validated settings.
-
-The command-line diagnostic entry point is also available:
-
-```powershell
-python .\scripts\feature_search.py --help
-```
-
-## Feature importance
-
-Enable **Feature importance** before a fresh training run to compute holdout permutation importance
-for the fitted pipeline. JBG shuffles each original input column while keeping the fitted conversion
-and model pipeline fixed, then reports the score decrease across repeats.
-
-Use this as model inspection, not as proof of causality. Correlated inputs can hide each other's
-importance, and a weak fitted model can assign low importance to useful variables.
-
-## Dark Number diagnostics
-
-Dark Number functionality is optional diagnostic/research tooling for estimating unseen or
-misclassified cases under JBG's configured methodology. It has dedicated validation and sensitivity
-utilities in `src/` and should be treated separately from ordinary classifier accuracy.
-
-Use it only when its assumptions fit the problem being studied. The active backlog deliberately
-keeps broader Dark Number methodology research separate from routine release work.
-
-## Command-line classifier runs
-
-Generated JSON classifier configurations can be executed from `src` with `AutomaticClassifier.py`:
-
-```powershell
-Set-Location .\src
-python .\AutomaticClassifier.py -f .\config\<generated-config-file>.json
-```
-
-Only schema-current JSON configuration files are accepted. Runtime SQL credentials still need to be
-supplied separately when required; configuration files never contain the SQL password.
-
-## Files and runtime output
-
-The main repository locations are:
+## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `JBG_SML_GUI.ipynb` | Root notebook used by the Voilà GUI. |
-| `src/` | Application and ML modules. |
-| `src/config/` | Locally generated schema-versioned JSON configs. |
-| `src/model/` | Saved models and framework sidecars. |
-| `src/output/` | CSV exports, checkpoints, timing history and other generated output. |
-| `logs/` | Application and server logs. |
-| `scripts/` | Maintenance, privacy, diagnostics and feature-search utilities. |
-| `tests/` | Automated regression tests. |
-
-Generated models, configs, logs and output can contain operational or data-derived information.
-Treat them according to the sensitivity of the source dataset and do not publish them by default.
-
-### Persistent log privacy
-
-Normal **application** logs keep the active GUI informative while omitting or summarizing fields that can
-identify the local environment or source data. By default this includes full SQL, row-level dataset previews,
-configuration values, schema/statistics matrices, class-labelled evaluation matrices, prediction and
-reclassification payloads, split labels/signatures, feature-importance column names, embedded download
-payloads and absolute local filesystem paths. Aggregate operational diagnostics such as row counts, timings,
-worker decisions and generic error types remain available where they can be logged without the omitted values.
-
-Only for trusted local diagnostics, enable sensitive persistent application logging before starting JBG:
-
-```powershell
-$env:JBG_LOG_SENSITIVE_DATA = "1"
-```
-
-The separate Voilà/server log has a different safety constraint: the guarded kernel-cleanup workflow currently
-uses its exact connection-directory path as evidence. That server log can therefore still contain local paths
-and should be treated as sensitive local diagnostic material rather than as publication-safe output.
-
-Unset it, or return it to `0`, after troubleshooting. Generated artifacts, the separate server log and
-unexpected third-party exception text are not made publication-safe by this switch; continue treating runtime
-diagnostics as potentially sensitive and do not publish them by default.
+| `src/` | The engine, the web server (`JBGFastAPIServer.py`, `JBGWebUI.py`) and the run workers. |
+| `src/web/` | Templates, the script, styles and the Swedish texts of the web GUI. |
+| `docs/` | User guides, resource management, Azure deployment, the GUI design and the Dark Numbers method. |
+| `scripts/` | Start, migration, feature-search, privacy and test-gate scripts. |
+| `tests/` | The automated tests. |
+| `output/`, `logs/` | Runtime data: the SQLite store, run results, CSV files, models and logs (`JBG_DATA_ROOT` moves them). |
 
 ## Testing
 
-Run the test suite from the repository root in the same environment used by JBG:
+The test gate runs the tests in groups and writes a summary:
 
 ```powershell
-python -m pytest -q
+& .\scripts\run_backend_refactor_tests.ps1           # the full gate
+& .\scripts\run_backend_refactor_tests.ps1 -Quick    # without the end-to-end training runs
 ```
 
-For the documentation privacy check:
-
-```powershell
-python .\scripts\check_documentation_privacy.py
-```
-
-A local organization-specific `.jbg_doc_privacy_blocklist` can be used by the privacy tooling. Keep
-that file private and out of source control. See `tests/README.md` for additional test and validation
-commands.
+The full regression is `python -m pytest -q -p no:cacheprovider`. `tests/README.md` has more.
 
 ## Troubleshooting
 
-### SQL connection fails
+- **Every page shows a metadata store message.** The server could not create or reach the
+  metadata database. The page names the problem and the SQL to run. Fix it and restart the server.
+- **SQL sign-in fails.** Check the host, the ODBC driver and the login's rights on the catalog.
+  After a server restart, sign in again on the Dataset tab.
+- **A run waits.** Runs are queued one at a time across all projects; **All my runs** on the
+  Training tab shows the queue. A SQL run also waits for a sign-in.
+- **A run uses fewer workers than expected.** The log says why: the CPU count, the
+  `DEFAULT_N_JOBS_DESIRED` cap or the memory guard. Feature investigations log a line beginning
+  with `Feature search parallelism:`.
+- **A saved model asks for dill.** Install `requirements-optional-dill.txt`.
 
-Check the host, ODBC driver, database/catalog permissions and runtime SQL credentials. The `.env`
-file supplies defaults, not a persisted SQL password.
+## The Voilà interface
 
-### Voilà starts but the GUI does not behave correctly
+The earlier interface, a Jupyter notebook (`JBG_SML_GUI.ipynb`) served by Voilà, still works but
+is being retired. It needs `ipykernel`, `jupyterlab` and `voila`, and starts with
+`voila .\JBG_SML_GUI.ipynb --port 8866`, or through a local copy of
+`start_application_template.ps1`. New features go to the web GUI only.
 
-Check the server log under `logs/` and the current application log. Ensure the notebook is using the
-same Python environment where `requirements.txt`, Jupyter and Voilà were installed. If a stale
-kernel/session is suspected, use the supplied diagnostic/cleanup scripts rather than terminating
-unknown Python processes blindly.
+## Acknowledgements
 
-### A current saved model requires dill
+The project was partly inspired by Jason Brownlee's
+[Machine Learning Mastery](https://machinelearningmastery.com/) material, in particular its
+approach of spot-checking many algorithms and preprocessing combinations before choosing one.
 
-Install `requirements-optional-dill.txt` and retry. If the model still cannot load, verify that it
-was produced by the current JBG artifact format in a compatible Python/library environment. Old
-pre-revision-176 artifacts are not supported.
+JBG builds on open-source work: [scikit-learn](https://scikit-learn.org/),
+[imbalanced-learn](https://imbalanced-learn.org/), [CatBoost](https://catboost.ai/),
+[pandas](https://pandas.pydata.org/), [NumPy](https://numpy.org/) and
+[SciPy](https://scipy.org/) for the machine learning; [PyTorch](https://pytorch.org/) with
+[skorch](https://skorch.readthedocs.io/), [TensorFlow/Keras](https://www.tensorflow.org/) with
+[SciKeras](https://adriangb.com/scikeras/), and [JAX](https://jax.readthedocs.io/) with
+[Flax](https://flax.readthedocs.io/) for the neural networks; [FastAPI](https://fastapi.tiangolo.com/),
+[Uvicorn](https://www.uvicorn.org/), [Jinja](https://jinja.palletsprojects.com/),
+[Babel](https://babel.pocoo.org/) and [SQLAlchemy](https://www.sqlalchemy.org/) for the server;
+[pyodbc](https://github.com/mkleehammer/pyodbc) for SQL Server; [openpyxl](https://openpyxl.readthedocs.io/)
+for Excel; and [psutil](https://github.com/giampaolo/psutil) and [joblib](https://joblib.readthedocs.io/)
+for processes and parallelism. The web GUI's charts are drawn on the server as SVG, and the
+interface uses plain JavaScript without frameworks.
 
-### Feature modelling uses fewer workers than expected
+## License
 
-Find the `Feature search parallelism:` line in the application log. It reports the selected worker
-count and the CPU, global-cap, candidate-budget and memory-guard constraints that produced it.
-
-### Third-party warnings clutter a command-line run
-
-Python warning filters can be used when you have confirmed a warning is irrelevant. For example:
-
-```powershell
-python -Wi .\AutomaticClassifier.py -f .\config\<generated-config-file>.json
-```
-
-Do not suppress warnings merely to hide a failing model or incompatible dependency.
-
-## Development records
-
-- `CHANGELOG.md` records completed numbered revisions and their verification status.
-- `BACKLOG.md` tracks active priorities, deferred integrations and validation work.
-- `tests/README.md` documents test-specific workflows.
-
-## Acknowledgments
-
-The project was partly inspired by Jason Brownlee's Machine Learning Mastery material.
+GNU General Public License v3.0; see `LICENSE`.

@@ -12,24 +12,30 @@ def readme_text() -> str:
 
 
 def test_readme_is_current_product_guide_not_numbered_revision_history():
+    # 303n: the README rewritten for the web GUI. It links the user guides and
+    # the deployment guide under docs/, which the earlier check forbade (it had
+    # failed since the Azure deployment guide was linked).
     text = readme_text()
     required_headings = (
         "## Main capabilities",
+        "## The work order",
+        "## How a training run works",
         "## Requirements",
         "## Configuration",
-        "## Starting the web GUI",          # 300x: the web GUI first
-        "## Starting the Voilà GUI",
-        "## Core workflow",
-        "## Feature selection modelling",
-        "## Files and runtime output",
+        "## Starting the web GUI",
+        "## Resource use",
+        "## Saved models and privacy",
+        "## Testing",
         "## Troubleshooting",
+        "## The Voilà interface",
+        "## Acknowledgements",
     )
-    for heading in required_headings:
-        assert heading in text
+    positions = [text.index(heading) for heading in required_headings]
+    assert positions == sorted(positions)
 
     assert not re.search(r"\bRevision\s+\d+\b", text, flags=re.IGNORECASE)
     assert not re.search(r"\(\d{2,3}(?:[–-]\d{2,3})?\)", text)
-    assert "docs/" not in text
+    assert "CHANGELOG" not in text
 
 
 def test_readme_documents_current_persistence_and_log_privacy_contracts():
@@ -38,7 +44,6 @@ def test_readme_documents_current_persistence_and_log_privacy_contracts():
     assert "standard-library `pickle`" in text
     assert "JBG_LOG_SENSITIVE_DATA" in text
     assert "Feature search parallelism:" in text
-    assert "every target value set to `NULL`" in text
 
 
 def test_environment_template_keeps_parallelism_and_privacy_settings_separate():

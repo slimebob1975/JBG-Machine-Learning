@@ -2517,6 +2517,16 @@ msgstr "Slutträning av vald pipeline"
 msgid "Parameter search for the chosen pipeline, estimated time"
 msgstr "Parametersökning för vald pipeline, uppskattad tid"
 
+# 303m: the final training without an estimate shows the time so far.
+msgid "Parameter search for the chosen pipeline, time unknown"
+msgstr "Parametersökning för vald pipeline, okänd tid"
+
+msgid "Parameter search for the chosen pipeline, restarted with fewer workers (memory)"
+msgstr "Parametersökning för vald pipeline, omstartad med färre processer (minne)"
+
+msgid "so far"
+msgstr "hittills"
+
 msgid "about"
 msgstr "cirka"
 

@@ -368,7 +368,11 @@ en tunnare stapel hur många algoritmkombinationer som är klara, till exempel
 ”12 av 40”. Sedan visar den slutträningen av den vinnande pipelinen. Med
 parametersökning rör sig stapeln med tiden mot en uppskattning, till exempel
 ”2 min av cirka 4 min”, och väntar strax före slutet tills sökningen är klar.
-Uppskattningen ökar om sökningen tar längre tid. Körningen fortsätter även om
+Uppskattningen ökar om sökningen tar längre tid. Utan uppskattning visar den
+tiden hittills, till exempel ”12 min hittills”, och säger om det är en vanlig
+träning eller en parametersökning. En parametersökning körs i flera processer
+samtidigt, som korsvalideringen. Om minnet tar slut börjar den om med färre
+processer och säger det. Körningen fortsätter även om
 du stänger webbläsaren och kan avbrytas med **Avbryt körningen**. **Visa
 logg** visar körningens logg.
 

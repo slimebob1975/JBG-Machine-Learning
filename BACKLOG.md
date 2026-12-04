@@ -19,8 +19,6 @@ decision.
 ### Now: stabilisation
 
 - [ ] Bugs reported in use: added here as they are found.
-- [ ] The README still describes the Voilà GUI in most sections (found with
-  300x). Rewrite it for the web GUI when Voilà's retirement is planned.
 - [ ] The interim configuration catalog (285d, design gap 10): project runs
   use the configuration repository since 288a, but the API still serves
   Voilà's saved configurations (`GET /api/configurations`,
@@ -42,7 +40,7 @@ decision.
 - [ ] The resource management items below: lazy neural-network imports and
   one check on Azure.
 - [ ] Decide whether to retire the legacy Voilà interface before Azure.
-- [ ] Modernize README and establish a tested, tagged pre-Azure release.
+- [ ] Modernize README (done in 303n) and establish a tested, tagged pre-Azure release.
 - [ ] Verify portable configurations against the actual Azure installation
   when available; local computational settings remain destination-owned.
 

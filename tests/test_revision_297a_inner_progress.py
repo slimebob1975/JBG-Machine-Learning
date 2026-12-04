@@ -331,7 +331,9 @@ class InnerProgressNative297a(revision_281c.CSVApplicationEndToEnd281c):
             inner = [e.message for e in events if (e.message or "").startswith("jbg_inner:")]
             self.assertEqual(len(inner), 1, inner)
             kind, done, total = inner[0][len("jbg_inner:"):].split(":")
-            self.assertIn(kind, {"final_fit", "grid_search"})
+            # 303m: without an estimate the bar names an ordinary fit or a grid search.
+            from JBGRunOverview import FINAL_FIT_KINDS
+            self.assertIn(kind, FINAL_FIT_KINDS - {"final_fit"})
             self.assertEqual(done, total)
             overview = client.get(f"/api/runs/{run_id}/overview").json()
             self.assertNotIn("inner", overview["stage"])

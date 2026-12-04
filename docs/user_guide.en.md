@@ -363,7 +363,11 @@ thinner bar shows how many algorithm combinations are done, for example
 "12 of 40". Then it shows the final training of the winning pipeline. With
 a parameter search the bar moves with the time against an estimate, for example
 "2 min of about 4 min", and waits just before the end until the search is done.
-The estimate grows if the search takes longer. The run continues even if you
+The estimate grows if the search takes longer. Without an estimate it shows
+the time so far, for example "12 min so far", and says whether it is an
+ordinary training or a parameter search. A parameter search runs on several
+processes at once, like the cross-validation. If memory runs short it starts
+over with fewer processes and says so. The run continues even if you
 close the browser, and it can be stopped with **Cancel the run**. **Show log** shows
 the run's log.
 

@@ -67,10 +67,16 @@
     var percent = Math.round(Math.min(Math.max(inner.done / inner.total, 0), 1) * 100);
     box.querySelector("[data-inner-label]").textContent = labels[inner.kind];
     var of = box.getAttribute("data-inner-of") || "/";
-    if (inner.kind === box.getAttribute("data-inner-timed")) {
+    var under = box.getAttribute("data-inner-under-minute") || "< 1 min";
+    var minutes = function (s) { return s < 60 ? under : Math.round(s / 60) + " min"; };
+    /* 303m: without an estimate, the time so far and no bar. */
+    var elapsed = JSON.parse(box.getAttribute("data-inner-elapsed") || "[]").indexOf(inner.kind) >= 0;
+    box.querySelector("[data-inner-meter]").hidden = elapsed;
+    if (elapsed) {
+      box.querySelector("[data-inner-count]").textContent = minutes(inner.done) + " " +
+        (box.getAttribute("data-inner-so-far") || "");
+    } else if (inner.kind === box.getAttribute("data-inner-timed")) {
       /* 300s: seconds elapsed of the estimated seconds, as minutes. */
-      var under = box.getAttribute("data-inner-under-minute") || "< 1 min";
-      var minutes = function (s) { return s < 60 ? under : Math.round(s / 60) + " min"; };
       box.querySelector("[data-inner-count]").textContent = minutes(inner.done) + " " + of +
         " " + (box.getAttribute("data-inner-about") || "") + " " + minutes(inner.total);
     } else {

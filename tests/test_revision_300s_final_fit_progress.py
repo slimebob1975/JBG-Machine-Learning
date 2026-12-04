@@ -34,16 +34,18 @@ def _inner(store, run):
 # --- The worker's bar -------------------------------------------------------------------
 
 def test_the_new_kinds_are_reviewed_kinds():
-    assert FINAL_FIT_KINDS == {"final_fit", "grid_search"} and FINAL_FIT_KINDS <= INNER_KINDS
+    # 303m added the kinds without an estimate; "final_fit" stays for older workers.
+    assert {"final_fit", "grid_search"} <= FINAL_FIT_KINDS <= INNER_KINDS
 
 
 @pytest.mark.parametrize("estimate", [None, 0, 0.5, float("nan"), float("inf"), "x", -3])
-def test_without_a_usable_estimate_the_bar_is_one_step(tmp_path, estimate):
+def test_without_a_usable_estimate_the_bar_shows_the_time_so_far(tmp_path, estimate):
+    # 303m: was one step ("0 of 1"); now the time so far of an ordinary fit.
     proxy, store, run = _proxy(tmp_path)
     proxy.begin_final_fit(estimate)
-    assert _inner(store, run) == ["jbg_inner:final_fit:0:1"]
+    assert _inner(store, run) == ["jbg_inner:fit_elapsed:0:1"]
     proxy.end_final_fit()
-    assert _inner(store, run) == ["jbg_inner:final_fit:1:1"]
+    assert _inner(store, run) == ["jbg_inner:fit_elapsed:1:1"]
 
 
 def test_a_grid_search_moves_with_the_time_and_waits_before_the_end(tmp_path, monkeypatch):
@@ -76,8 +78,8 @@ def test_a_grid_search_moves_with_the_time_and_waits_before_the_end(tmp_path, mo
 
 def test_a_new_beginning_replaces_the_one_step_bar(tmp_path):
     proxy, store, run = _proxy(tmp_path)
-    proxy.begin_final_fit(None)                     # fit_selected_model
-    proxy.begin_final_fit(240)                      # then the grid search's estimate
+    proxy.begin_final_fit(None, search=True)        # fit_selected_model
+    proxy.begin_final_fit(240, search=True)         # then the grid search's estimate
     assert _inner(store, run) == ["jbg_inner:grid_search:0:240"]
     proxy.end_final_fit()
     assert _inner(store, run) == ["jbg_inner:grid_search:240:240"]
@@ -109,7 +111,7 @@ def test_the_final_fit_begins_and_ends_the_bar():
     fit_selected_model(context, model, dh, 3, "out.csv")
     names = [c[0] for c in logger.method_calls if c[0] in ("begin_final_fit", "end_final_fit")]
     assert names == ["begin_final_fit", "end_final_fit"]
-    logger.begin_final_fit.assert_called_once_with(None)
+    logger.begin_final_fit.assert_called_once_with(None, search=False)     # 303m
 
 
 def test_the_bar_ends_also_when_the_fit_fails():
@@ -141,7 +143,7 @@ def test_the_grid_search_passes_its_estimate():
         mh.model_parameter_grid_search(pipe(n_estimators=5), {"ETC__max_depth": [None, 3]}, 3, X, y)
     except Exception:
         pass             # the estimate stand-in may not satisfy the time comparison
-    mh.handler.logger.begin_final_fit.assert_called_once_with(42.0)
+    mh.handler.logger.begin_final_fit.assert_called_once_with(42.0, search=True)  # 303m
 
 
 # --- The panel --------------------------------------------------------------------------

@@ -142,6 +142,70 @@ def safe_grid_workers(requested, *, available=None, total=None, min_fraction=0.1
     return requested, None
 
 
+def memory_sized_workers(requested, per_worker_bytes, *, available=None, headroom=0.8,
+                         operation="GridSearchCV"):
+    """303m: no more workers than free memory holds, at what one cross-validation
+    worker of the chosen pipeline used. The 15 % guard above looks only at free
+    memory, so a run with 11 GB per worker started 26 workers, ran out and
+    restarted with 13 (2026-12-04). Without a measurement, or on a metrics
+    failure, the request stands."""
+    requested = max(1, int(requested))
+    try:
+        per_worker = int(per_worker_bytes or 0)
+        if requested <= 1 or per_worker <= 0:
+            return requested, None
+        if available is None:
+            available = memory_capacity()["effective_available"]
+        if available < 0:
+            return requested, None
+        fits = max(1, int(available * headroom // per_worker))
+    except (OSError, RuntimeError, ValueError, TypeError, AttributeError, KeyError, psutil.Error):
+        return requested, None
+    if fits >= requested:
+        return requested, None
+    return fits, (f"{operation} memory sizing: one cross-validation worker of the chosen "
+                  f"pipeline used up to {per_worker / 2**20:.0f} MiB and effective free RAM is "
+                  f"{available / 2**20:.0f} MiB; reducing workers {requested} -> {fits} "
+                  "before search starts")
+
+
+@contextmanager
+def worker_memory_peak(interval=5.0):
+    """303m: the largest memory of one child process (as the run's chart counts
+    it) while the block runs, in ``peak["bytes"]``; None if no child was seen,
+    as in a serial cross-validation. Sampled every ``interval`` seconds, so a
+    block shorter than that measures nothing. Never affects the block."""
+    from JBGRunResources import process_memory
+    peak = {"bytes": None}
+    done = threading.Event()
+
+    def watch():
+        try:
+            root = psutil.Process(os.getpid())
+        except psutil.Error:
+            return
+        while not done.wait(interval):
+            try:
+                children = root.children(recursive=True)
+            except psutil.Error:
+                continue
+            for child in children:
+                try:
+                    value = process_memory(child)
+                except (psutil.Error, OSError):
+                    continue
+                if peak["bytes"] is None or value > peak["bytes"]:
+                    peak["bytes"] = value
+
+    thread = threading.Thread(target=watch, name="jbg-cv-worker-memory", daemon=True)
+    thread.start()
+    try:
+        yield peak
+    finally:
+        done.set()
+        thread.join(timeout=max(1.0, interval))
+
+
 def _memory_snapshot():
     """Best-effort process-tree memory (303e: private or proportional, as the run's chart)."""
     from JBGRunResources import process_memory

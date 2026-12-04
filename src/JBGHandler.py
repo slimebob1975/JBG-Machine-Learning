@@ -77,7 +77,8 @@ from JBGTrainingTiming import (
 from JBGNystroemRuntime import prepare_runtime_cv, build_runtime_rows, format_runtime_summary
 from JBGFinalSearch import include_extra_trees_baseline, final_search_summary
 from JBGLogPrivacy import sensitive_log_data_enabled
-from JBGResourceMonitor157 import (safe_grid_workers, training_heartbeat,
+from JBGResourceMonitor157 import (safe_grid_workers, memory_sized_workers, worker_memory_peak,
+                                   training_heartbeat,
                                    effective_cpu_count, resolve_parallel_workers,
                                    configured_worker_cap)
 from JBGSampling import categorical_feature_indices, validate_categorical_oversampling
@@ -917,6 +918,7 @@ class _SpotCheckState:
     best_preprocessor: Preprocess = None
     best_reduction: Reduction = None
     best_cv_timing: CVTiming = None
+    best_cv_worker_bytes: int = None    # 303m: one CV worker's peak memory
     best_oversampler: Oversampling = None
     best_undersampler: Undersampling = None
 
@@ -1143,6 +1145,12 @@ class ModelHandler:
             if resource_note:
                 self.handler.logger.log_file.write_message(resource_note, level="WARNING")
                 self.handler.logger.print_warning(resource_note)
+            # 303m: and no more workers than free memory holds at the measured size.
+            n_jobs_desired, sizing_note = memory_sized_workers(
+                n_jobs_desired, getattr(self, "_selected_cv_worker_bytes", None))
+            if sizing_note:
+                self.handler.logger.log_file.write_message(sizing_note, level="WARNING")
+                self.handler.logger.print_warning(sizing_note)
 
             # Keep sklearn/joblib worker output quiet. With process-based parallelism,
             # GridSearchCV verbose output bypasses the application's stdout capture and
@@ -1192,7 +1200,8 @@ class ModelHandler:
             # 300s: the web worker's final-training bar moves against the estimate.
             if getattr(self.handler.logger, "reports_final_fit", False) is True:
                 self.handler.logger.begin_final_fit(
-                    getattr(estimate, "seconds", None) if estimate is not None else None)
+                    getattr(estimate, "seconds", None) if estimate is not None else None,
+                    search=True)
             estimator_X = prepare_model_input(X, model)
             started = time.perf_counter()
             try:
@@ -1220,7 +1229,8 @@ class ModelHandler:
                         self.handler.logger.log_file.write_message(message, level="WARNING")
                         self.handler.logger.print_warning(message)
                         if getattr(self.handler.logger, "reports_final_fit", False) is True:
-                            self.handler.logger.begin_final_fit(None)
+                            # 303m: the panel says the search restarted with fewer workers.
+                            self.handler.logger.begin_final_fit(None, search=True, restarted=True)
 
                     self._last_execution_n_jobs = None
                     search, retry_count = fit_grid_with_memory_retry(search, fit_attempt, report_retry)
@@ -1753,6 +1763,9 @@ class ModelHandler:
         state.best_num_components = num_components
         last_timing = getattr(self, "_last_cv_timing", None)
         state.best_cv_timing = last_timing[1] if last_timing is not None and last_timing[0] is pipeline else None
+        last_peak = getattr(self, "_last_cv_worker_bytes", None)
+        state.best_cv_worker_bytes = (last_peak[1] if last_peak is not None and last_peak[0] is pipeline
+                                      else None)
 
     def _consider_spot_check_candidate(self, state: _SpotCheckState, pipeline: Pipeline,
                                        preprocessor: Preprocess, reduction: Reduction, algorithm: Algorithm,
@@ -1827,6 +1840,7 @@ class ModelHandler:
         best_model.pipeline = state.trained_pipeline
         best_model.n_features_out = state.best_num_components
         self._selected_cv_timing = state.best_cv_timing
+        self._selected_cv_worker_bytes = state.best_cv_worker_bytes
         self._selected_cv_score = (state.trained_pipeline, state.best_cv_score)
         return best_model
 
@@ -1836,6 +1850,8 @@ class ModelHandler:
     def spot_check_machine_learning_models(self, dh: DatasetHandler, cross_validation_filepath: str, k: int = 10) -> Model:
         self._last_cv_timing = None
         self._selected_cv_timing = None
+        self._last_cv_worker_bytes = None
+        self._selected_cv_worker_bytes = None
         self._selected_cv_score = None
         self._last_spot_check_summary = None
         self._last_grid_search_summary = None
@@ -2196,6 +2212,7 @@ class ModelHandler:
 
     def get_cross_val_score(self, pipeline: Pipeline, dh: DatasetHandler, kfold: StratifiedKFold, algorithm: Algorithm) -> np.ndarray:
         self._last_cv_timing = None
+        self._last_cv_worker_bytes = None
         self._last_cv_diagnostics = None
         # Now make kfolded cross evaluation. Notice that fit_params are not used right now (just placeholder for future revisions)
         scorer_mechanism = self._resolve_scoring_mechanism_for_target(dh.Y_train)
@@ -2208,9 +2225,12 @@ class ModelHandler:
             if hasattr(self, function_name) and callable(func := getattr(self, function_name)):
                 fit_params[key] = func(dh.X_train, dh.Y_train)
 
-        cv_results, profiled, wall_seconds = execute_cross_validation(
-            self, pipeline, dh, kfold, algorithm, diagnostic_scorer, fit_params,
-        )
+        # 303m: one worker's peak memory sizes the final grid search's workers.
+        with worker_memory_peak() as worker_peak:
+            cv_results, profiled, wall_seconds = execute_cross_validation(
+                self, pipeline, dh, kfold, algorithm, diagnostic_scorer, fit_params,
+            )
+        self._last_cv_worker_bytes = (pipeline, worker_peak["bytes"])
         timing = CVTiming.from_results(
             cv_results, len(kfold) if isinstance(kfold, list) else kfold.get_n_splits(), self._last_execution_n_jobs,
             wall_seconds,

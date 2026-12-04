@@ -5,6 +5,20 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303n - The README rewritten for the web GUI (2026-12-04)
+
+- The README describes the application as it is now, without development history (asked 2026-12-04): what it does, the work order tab by tab, how a training run works, requirements and installation with the tested versions, the `.env` settings, starting locally and as a service, Azure App Service, the metadata store and its migration, resource use, command-line tools, saved models and privacy, the repository layout, testing, troubleshooting, a short section on the Voilà interface (still working, being retired) and the acknowledgements: Machine Learning Mastery and the open-source libraries JBG builds on. Details stay in the user guides, which it links.
+- `tests/test_readme_current_product_171.py` follows the new structure. It forbade any `docs/` path and had failed in the full regression since the Azure deployment guide was linked in the README. `tests/test_revision_303n_readme.py` runs it in the gate and checks that every file, setting and count the README names is real.
+- `docs/resource_management.md` lists 303m's grid-search sizing.
+- The BACKLOG item on rewriting the README (found with 300x) is done and leaves the BACKLOG.
+
+## Revision 303m - The final training's bar names what runs; grid-search workers sized by memory (2026-12-04)
+
+- The final training of the chosen pipeline showed "0 of 1" for an ordinary fit, for a grid search without a time estimate and for a grid search restarted with fewer workers after a memory shortage. A long parallel grid search therefore looked like a single fit (asked 2026-12-04). Without an estimate the bar now shows the time so far ("12 min so far", no bar) and names what runs: **Final training of the chosen pipeline**, **Parameter search for the chosen pipeline, time unknown** or **…, restarted with fewer workers (memory)**. A grid search with an estimate is unchanged. Workers from before 303m still record "0 of 1", which the panel still shows.
+- The final grid search starts no more workers than free memory holds, at the peak memory of one cross-validation worker of the chosen pipeline (sampled every five seconds during its cross-validation, as the run's chart counts memory), with 20 % headroom. The 15 % guard looked only at free memory, so a run with about 11 GB per worker started 26 workers, ran out of memory and restarted with 13 (2026-12-04). Without a measurement (a serial or very short cross-validation) the worker count is as before. The log says when the count is reduced. Idle workers left from an earlier cross-validation are counted too, which can only lower the count.
+- The user guides describe the time so far.
+- Fix in the same revision: the native test of 297a still expected the bar's kinds before 303m and failed on Windows, where the final grid search had no time estimate (`search_elapsed`). It now expects the kinds a 303m worker records.
+
 ## Revision 303l - The Training tab's checklist names new runs (2026-12-03)
 
 - The checklist heading "Före körningen" ("Before the run") becomes "Att göra innan ny körning läggs till" ("To do before you add a new run"), so that it is clear it concerns the next run, not one already in progress. Asked 2026-12-03.

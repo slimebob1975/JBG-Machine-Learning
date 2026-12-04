@@ -28,9 +28,12 @@ INNER_PROGRESS = {
     "Correction-factor folds": "correction_folds",  # 300g: the Dark Number flip test
 }
 # 300s: the final training of the chosen pipeline, recorded by the worker itself
-# (not through an engine bar): an ordinary fit as 0 or 1 of 1, a grid search as
-# seconds elapsed of the estimated seconds.
-FINAL_FIT_KINDS = frozenset({"final_fit", "grid_search"})
+# (not through an engine bar): a grid search as seconds elapsed of the estimated
+# seconds. 303m: without an estimate, the seconds so far (done of done) of an
+# ordinary fit, a grid search or a grid search restarted after a memory
+# shortage. "final_fit" (0 or 1 of 1) is what workers before 303m record.
+ELAPSED_KINDS = frozenset({"fit_elapsed", "search_elapsed", "search_restarted"})
+FINAL_FIT_KINDS = frozenset({"final_fit", "grid_search"}) | ELAPSED_KINDS
 INNER_KINDS = frozenset(INNER_PROGRESS.values()) | FINAL_FIT_KINDS
 
 

@@ -126,6 +126,9 @@ def test_production_grid_retry_integration(monkeypatch, tmp_path):
     assert handler._last_execution_n_jobs == 1
     assert handler.handler.logger.begin_final_fit.call_count == 3
     assert handler.handler.logger.begin_final_fit.call_args.args == (None,)
+    # 303m: the panel says the search restarted with fewer workers.
+    assert handler.handler.logger.begin_final_fit.call_args.kwargs == {
+        "search": True, "restarted": True}
     record.assert_not_called()
     monkeypatch.setattr(module.GridSearchCV, 'fit', original_fit)
     handler.handler.STANDARD_DESIRED_N_JOBS = 1

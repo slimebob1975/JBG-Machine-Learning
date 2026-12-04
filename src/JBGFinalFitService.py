@@ -22,7 +22,8 @@ def fit_selected_model(context: Any, model: Any, dh: Any, k: int, cross_validati
     logger = context.handler.logger
     tracked = getattr(logger, "reports_final_fit", False) is True
     if tracked:
-        logger.begin_final_fit(None)
+        # 303m: say whether a grid search follows, until it has an estimate.
+        logger.begin_final_fit(None, search=bool(model.algorithm.search_params.parameters))
     try:
         _fit(context, model, dh, k, cross_validation_filepath, model_name, alg_name)
     finally:
