@@ -43,6 +43,17 @@ CHECKS = (
      "A numeric feature column contains values that are not numbers."),
 )
 ROLE_CHECKS = ("id_column", "class_column", "feature_columns", "feature_types")
+# 303q (asked 2026-12-07): what exactly is wrong, under a failed check.
+CHECK_ERROR = ("This check could not be completed: SQL Server or the file returned an error. "
+               "The server log has the details.")
+CLASS_NONE = "No class column is chosen."
+CLASS_NOT_FOUND = "The column {column} is not in the dataset."
+CLASS_IS_ID = "The class column {column} is also the ID column."
+CLASS_COUNT = "The class column {column} has {count} classes."
+FEATURES_NOT_FOUND = "Not in the dataset: {columns}."
+FEATURES_OVERLAP = "Also the ID or class column: {columns}."
+FEATURES_REPEATED = "Given more than once: {columns}."
+FEATURES_NONE = "No feature columns are chosen."
 # 298h: listed only when the dataset has date features.
 DATE_CHECK = ("date_types", "Date feature columns contain dates (YYYY-MM-DD).",
               "A date feature column contains values that are not dates (YYYY-MM-DD).")
@@ -123,6 +134,12 @@ class _CSVFacts:
     def class_ok(self, column):
         return column in self._schema.class_candidates
 
+    def class_count(self, column):
+        """303q: distinct non-empty values, for the message of a failed check."""
+        index = self.columns.index(column)
+        return len({row[index].strip() for row in self._all_rows()
+                    if index < len(row) and row[index].strip()})
+
     def numeric_ok(self, column):
         return column not in self._schema.text_feature_candidates
 
@@ -186,10 +203,23 @@ class _CSVFacts:
         return draw_sample(pd.DataFrame(rows, columns=columns), size, sampling, class_column)
 
 
+def _log_check_error(code, error):
+    """303q: a validation check that could not be completed, in the server log.
+    The error text may hold SQL and column names: only with sensitive logging."""
+    import logging
+    from JBGLogPrivacy import sensitive_log_data_enabled
+    text = f": {error}" if sensitive_log_data_enabled() else (
+        " (set JBG_LOG_SENSITIVE_DATA=1 for the error text)")
+    logging.getLogger("jbg.validation").warning(
+        "Dataset validation check %s could not be completed: %s%s",
+        code, type(error).__name__, text)
+
+
 class _SQLFacts:
     def __init__(self, layer, catalog: str, table: str):
         self._layer, self._catalog, self._table = layer, catalog, table
         self._types = layer.get_table_columns(catalog, table)
+        self._class_counts = {}                                           # 303q
         self.columns = list(self._types)
         self.rows = layer.count_data_rows(catalog, table) if self.columns else 0
 
@@ -197,9 +227,14 @@ class _SQLFacts:
         stats = self._layer.get_column_uniqueness_stats(self._catalog, self._table, column)
         return stats["total"] > 0 and stats["nonnull"] == stats["total"] == stats["distinct"]
 
+    def class_count(self, column):
+        if column not in self._class_counts:
+            self._class_counts[column] = self._layer.get_column_cardinalities(
+                self._catalog, self._table, [column])[column]
+        return self._class_counts[column]
+
     def class_ok(self, column):
-        count = self._layer.get_column_cardinalities(self._catalog, self._table, [column])[column]
-        return 2 <= count <= CLASS_LIMIT
+        return 2 <= self.class_count(column) <= CLASS_LIMIT
 
     def numeric_ok(self, column):
         return str(self._types.get(column, "")).lower() in NUMERIC_SQL_TYPES
@@ -507,6 +542,7 @@ class DatasetInspectionService:
                          "date": stored.by_role("date")}
 
         outcome = {code: None for code, _, _ in CHECKS + (COMPATIBILITY_CHECK, DATE_CHECK)}
+        details = {}                    # 303q: code -> (message, parameters) under the check
 
         def run_checks(facts):
             outcome["source_reachable"] = True              # the source answered
@@ -531,9 +567,25 @@ class DatasetInspectionService:
             known_class = roles["class"] in columns and roles["class"] != roles["id"]
             outcome["class_column"] = known_class and (
                 dataset.role is DatasetRole.PREDICTION or facts.class_ok(roles["class"]))
+            if not outcome["class_column"]:                                  # 303q
+                column = roles["class"] or ""
+                details["class_column"] = (
+                    (CLASS_NONE, {}) if not column else
+                    (CLASS_NOT_FOUND, {"column": column}) if column not in columns else
+                    (CLASS_IS_ID, {"column": column}) if column == roles["id"] else
+                    (CLASS_COUNT, {"column": column, "count": facts.class_count(column)}))
             features = roles["numeric"] + roles["text"] + roles["date"]
             outcome["feature_columns"] = bool(features) and len(set(features)) == len(features) \
                 and all(c in columns and c not in (roles["id"], roles["class"]) for c in features)
+            if not outcome["feature_columns"]:                               # 303q
+                missing = [c for c in features if c not in columns]
+                overlap = [c for c in features if c in (roles["id"], roles["class"])]
+                repeated = sorted({c for c in features if features.count(c) > 1})
+                details["feature_columns"] = (
+                    (FEATURES_NONE, {}) if not features else
+                    (FEATURES_NOT_FOUND, {"columns": ", ".join(missing)}) if missing else
+                    (FEATURES_OVERLAP, {"columns": ", ".join(overlap)}) if overlap else
+                    (FEATURES_REPEATED, {"columns": ", ".join(repeated)}))
             if outcome["feature_columns"]:
                 outcome["feature_types"] = all(facts.numeric_ok(c) for c in roles["numeric"])
                 if roles["date"]:
@@ -549,12 +601,16 @@ class DatasetInspectionService:
             from JBGProjectRuns import RunRequestRefused
             if isinstance(error, RunRequestRefused):
                 raise
-            # The first check not yet answered failed; details stay server-side.
+            # The first check not yet answered failed. 303q: it says it could not
+            # be completed (it said the column was wrong), and the server log
+            # gets the error type, and its text when sensitive logging is on.
             outcome["source_reachable"] = state["reached"]
             if state["reached"]:
                 for code, _, _ in CHECKS[1:]:
                     if outcome[code] is None:
                         outcome[code] = False
+                        details[code] = (CHECK_ERROR, {})
+                        _log_check_error(code, error)
                         break
 
         checks, valid = [], True
@@ -567,8 +623,10 @@ class DatasetInspectionService:
                 checks.append({"code": code, "status": "skipped", "message": None})
                 valid = False
             else:
+                detail, parameters = details.get(code, (None, {})) if not result else (None, {})
                 checks.append({"code": code, "status": "passed" if result else "failed",
-                               "message": passed_text if result else failed_text})
+                               "message": passed_text if result else failed_text,
+                               "detail": detail, "detail_parameters": parameters})
                 valid = valid and result
         state = DatasetValidationState.VALID if valid else DatasetValidationState.INVALID
         self._datasets.set_validation(owner, project_id, dataset_id, state)

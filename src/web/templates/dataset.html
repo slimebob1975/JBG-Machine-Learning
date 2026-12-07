@@ -219,6 +219,8 @@
             <li class="check-{{ check.status }}">
               <span class="mark">{{ {"passed": "✓", "failed": "✗", "skipped": "–"}[check.status] }}</span>
               {{ _(check.message) if check.message else _("Skipped") }}
+              {# 303q: what exactly is wrong. #}
+              {% if check.detail %}<br><span class="check-detail">{{ _(check.detail).format(**check.detail_parameters) }}</span>{% endif %}
             </li>
           {% endfor %}
           </ul>

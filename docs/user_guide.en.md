@@ -212,7 +212,10 @@ free text. Categorical features are always categorised. The column "Treated
 as" shows the outcome.
 
 Save with **Save column roles**, then validate the dataset again with
-**Validate dataset** at the bottom.
+**Validate dataset** at the bottom. Under a failed check, a line says exactly
+what is wrong, for example which column is missing or how many classes the
+class column has. If a check could not be completed because SQL Server or
+the file returned an error, it says so, and the server's log has the details.
 
 If the project already has a dataset with the same columns, choose it under
 **Copy column roles from** and **Fill in**. The roles are filled in but not

@@ -216,7 +216,10 @@ fritext. Kategoriska variabler kategoriseras alltid. Kolumnen ”Behandlas
 som” visar resultatet.
 
 Spara med **Spara kolumnroller** och validera sedan datasetet igen med
-**Validera dataset** längst ned.
+**Validera dataset** längst ned. Under en kontroll som inte godkänns står
+exakt vad som är fel, till exempel vilken kolumn som saknas eller hur många
+klasser klasskolumnen har. Om en kontroll inte kunde slutföras för att SQL
+Server eller filen gav ett fel står det, och serverns logg har detaljerna.
 
 Har projektet redan ett dataset med samma kolumner, välj det under
 **Kopiera kolumnroller från** och **Fyll i**. Rollerna fylls i men sparas

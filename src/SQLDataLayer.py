@@ -278,7 +278,13 @@ class DataLayer(DataLayerBase):
         """
         if not columns:
             return {}
-        known = self.get_id_columns(database=data_catalog, table=data_table)
+        # 303q: the table's own catalog. get_id_columns reads the connection's
+        # catalog (the predictions catalog; kept so for the Voila GUI, 162c), so a
+        # table in another catalog had no columns: its validation failed the class
+        # check with "Unknown column" (2026-12-07). Should that lookup find
+        # nothing, as 162b saw in the Voila GUI, the old one is used as before.
+        known = (self.get_table_columns(data_catalog, data_table)
+                 or self.get_id_columns(database=data_catalog, table=data_table))
         if any(column not in known for column in columns):
             raise ValueError('Unknown column in cardinality request')
         table = f"[{period_to_brackets(data_catalog)}].[{period_to_brackets(data_table)}]"

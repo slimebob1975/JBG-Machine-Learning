@@ -5,6 +5,14 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303q - Validation of a table in another catalog; checks say what is wrong (2026-12-07)
+
+- A SQL table in another catalog than the predictions catalog failed validation with "The class column is missing, is the ID column or does not have between 2 and 30 classes" although its column roles were right, and the remaining checks were skipped (reported 2026-12-07). The class check's column lookup (`get_id_columns`) read `INFORMATION_SCHEMA` in the connection's catalog, which is the predictions catalog, found no columns and raised "Unknown column"; the validator blamed the error on the column. The class check's query now reads the table's own catalog (`get_table_columns`, as the other checks do), with the old lookup kept if the new one finds nothing. `get_id_columns` itself is unchanged: revision 162b's attempt to qualify it emptied the Voilà GUI's column lists (162c).
+- A check that could not be completed now says so ("SQL Server or the file returned an error. The server log has the details.") instead of failing the column. The server log gets the check and the error type, and the error text when `JBG_LOG_SENSITIVE_DATA=1`.
+- A failed class or feature check says exactly what is wrong under it: no class column chosen, the column is not in the dataset, it is also the ID column or it has N classes; feature columns not in the dataset, also the ID or class column, or given more than once (useful when roles are copied from another dataset).
+- The BACKLOG has run recovery (asked 2026-12-07): a training run continuing from its last completed part, in stages.
+- The user guides describe the messages.
+
 ## Revision 303p - Local files at the repository root are ignored (2026-12-04)
 
 - A `git add -A` after 303n committed and pushed local files and folders from the repository root (notebook previews, a Dark Numbers study, feature-search checkpoints, SQL notes, a local start script). The commit was rebuilt with only its own files and force-pushed; `.env` was ignored throughout. `.gitignore` now ignores `/.virtual_documents/`, `/dark_number_study/`, `/mnt/`, `/output/`, `/sql/`, `/aisql.txt`, `/ideas.txt`, `/Propagate-GitChanges.ps1` and `/start_application.ps1`, at the root only, so that `src/sql/` and `start_application_template.ps1` stay tracked. Commits are also staged file by file from now on.

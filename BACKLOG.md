@@ -78,6 +78,19 @@ a real run shows a problem (decided 2026-12-02).
 
 **Runs and results**
 
+- [ ] Recovering an interrupted or failed training run from its last completed
+  part (asked 2026-12-07). Results repeat exactly (fixed seeds for holdout,
+  folds and pipelines), so a recovered run can match an uninterrupted one.
+  Proposed in stages: (1) save each spot-check combination's cross-validation
+  result in the run's folder and reuse them, refusing when the data,
+  configuration or library versions differ; (2) save the fitted model after
+  the final training, so evaluation, feature importance, Dark Numbers and
+  prediction restart from it; (3) later, checkpoints inside the final grid
+  search (JBG's own loop instead of GridSearchCV, as the feature investigation
+  does). To decide: a new run linked to the interrupted one ("recovered from
+  …") or the same run; a Recover button in Run History and the Training tab's
+  run panel for interrupted and failed runs. Shares the queue design with
+  pausing a feature investigation.
 - [ ] Pausing and resuming a feature investigation (299i; the engine keeps a
   snapshot), if Standard and Extended searches prove long.
 - [ ] The group-disjoint holdout for more than two classes (noted with 298g):

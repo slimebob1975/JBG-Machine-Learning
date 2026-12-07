@@ -3452,3 +3452,32 @@ msgstr "plats {n} i kön"
 
 msgid "{n} of other users ahead"
 msgstr "{n} från andra användare före"
+
+# 303q (2026-12-07): what exactly is wrong, under a failed validation check.
+msgid "This check could not be completed: SQL Server or the file returned an error. The server log has the details."
+msgstr "Kontrollen kunde inte slutföras: SQL Server eller filen gav ett fel. Serverns logg har detaljerna."
+
+msgid "The column {column} is not in the dataset."
+msgstr "Kolumnen {column} finns inte i datasetet."
+
+msgid "The class column {column} is also the ID column."
+msgstr "Klasskolumnen {column} är också ID-kolumnen."
+
+msgid "The class column {column} has {count} classes."
+msgstr "Klasskolumnen {column} har {count} klasser."
+
+msgid "Not in the dataset: {columns}."
+msgstr "Finns inte i datasetet: {columns}."
+
+msgid "Also the ID or class column: {columns}."
+msgstr "Är också ID- eller klasskolumnen: {columns}."
+
+msgid "Given more than once: {columns}."
+msgstr "Angivna mer än en gång: {columns}."
+
+msgid "No feature columns are chosen."
+msgstr "Inga variabelkolumner är valda."
+
+msgid "No class column is chosen."
+msgstr "Ingen klasskolumn är vald."
+

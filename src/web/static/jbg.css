@@ -456,3 +456,6 @@ label.check.unavailable { color: var(--ink3, #6b7785); }
 /* 303k: a run in another project opens through a small form in its table cell */
 form.cell-link { display: inline; margin: 0; }
 form.cell-link .link-button { font-size: inherit; white-space: nowrap; }
+
+/* 303q: what exactly is wrong, under a failed validation check. */
+.check-detail { color: var(--ink2); margin-left: 1.4em; display: inline-block; }
