@@ -49,3 +49,16 @@ output/runs/
 
 # 303i: written by the deploy workflow, read when there is no .git (JBGVersion).
 build_info.json
+
+# 303p: local files and folders at the repository root, never committed (a
+# "git add -A" after 303n picked them up, 2026-12-04). Root only: the leading
+# slash keeps src/sql/ and the like tracked.
+/.virtual_documents/
+/dark_number_study/
+/mnt/
+/output/
+/sql/
+/aisql.txt
+/ideas.txt
+/Propagate-GitChanges.ps1
+/start_application.ps1

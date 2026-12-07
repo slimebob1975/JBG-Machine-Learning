@@ -5,6 +5,10 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303p - Local files at the repository root are ignored (2026-12-04)
+
+- A `git add -A` after 303n committed and pushed local files and folders from the repository root (notebook previews, a Dark Numbers study, feature-search checkpoints, SQL notes, a local start script). The commit was rebuilt with only its own files and force-pushed; `.env` was ignored throughout. `.gitignore` now ignores `/.virtual_documents/`, `/dark_number_study/`, `/mnt/`, `/output/`, `/sql/`, `/aisql.txt`, `/ideas.txt`, `/Propagate-GitChanges.ps1` and `/start_application.ps1`, at the root only, so that `src/sql/` and `start_application_template.ps1` stay tracked. Commits are also staged file by file from now on.
+
 ## Revision 303o - One SQL Server, three kinds of data, consistent settings (2026-12-04)
 
 - The settings for where JBG keeps its data were inconsistent: two hosts, a schema setting for the metadata only, and schemas hidden in `schema.table` values (raised 2026-12-04). Agreed then: one SQL Server for all three kinds of data (a necessary limitation), each in a catalog and schema of its own, with consistent names:
