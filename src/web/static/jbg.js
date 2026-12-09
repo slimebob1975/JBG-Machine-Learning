@@ -79,6 +79,22 @@
       /* 300s: seconds elapsed of the estimated seconds, as minutes. */
       box.querySelector("[data-inner-count]").textContent = minutes(inner.done) + " " + of +
         " " + (box.getAttribute("data-inner-about") || "") + " " + minutes(inner.total);
+    } else if (inner.context && box.getAttribute("data-inner-context-label")) {
+      /* 303r: a correction-factor estimate: its class, model and number, and
+         its folds and repetitions. */
+      var ctx = inner.context;
+      var models = JSON.parse(box.getAttribute("data-inner-context-models") || "{}");
+      var fill = function (text, values) {
+        return text.replace(/\{(\w+)\}/g, function (whole, name) {
+          return Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole;
+        });
+      };
+      box.querySelector("[data-inner-label]").textContent = fill(
+        box.getAttribute("data-inner-context-label"),
+        {cls: ctx["class"], model: models[ctx.model] || "", n: ctx.estimate, total: ctx.estimates});
+      box.querySelector("[data-inner-count]").textContent = fill(
+        box.getAttribute("data-inner-context-count"),
+        {done: inner.done, total: inner.total, folds: ctx.folds, repeats: ctx.repeats});
     } else {
       box.querySelector("[data-inner-count]").textContent = inner.done + " " + of + " " + inner.total;
     }
@@ -1155,6 +1171,13 @@
     document.querySelectorAll("[data-dark-formula]").forEach(wireDarkFormula);
     document.querySelectorAll("select[data-class-choice]").forEach(wireClassChoice);
     document.querySelectorAll("[data-share-slider]").forEach(wireShareSlider);     /* 301a */
+    /* 303t: a percent slider shows its value beside it. */
+    document.querySelectorAll("[data-percent-slider]").forEach(function (slider) {
+      var output = slider.parentNode.querySelector("[data-percent-output]");
+      slider.addEventListener("input", function () {
+        if (output) { output.textContent = slider.value + " %"; }
+      });
+    });
     document.querySelectorAll("form[data-viz-form]").forEach(wireVisualisation);   /* 301d */
     document.querySelectorAll("table[data-pager]").forEach(wirePager);             /* 301e */
     document.querySelectorAll("[data-resources]").forEach(wireResources);         /* 301w */

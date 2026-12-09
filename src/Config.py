@@ -133,6 +133,7 @@ class Config:
                            "dark_number_value_selection": "uniform",
                            "dark_number_value_sample_rows": None,
                            "dark_number_value_iterations": 1000,
+                           "dark_number_value_counted": 100.0,                # 303t
                            "oversampling_share": None,                        # 301a
                            "undersampling_share": None}}                      # 301a
     JSON_CONFIG_SCHEMA_VERSION = 2
@@ -442,6 +443,7 @@ class Config:
         dark_number_value_selection: str = "uniform"
         dark_number_value_sample_rows: int = None
         dark_number_value_iterations: int = 1000
+        dark_number_value_counted: float = 100.0     # 303t: share of the value counted, %
         # 301a (specified 2026-11-24): the share sliders, in percent. The
         # smallest class's share after oversampling (above 0, at most 50) and
         # the largest class's share after undersampling (at least 50, below
@@ -667,6 +669,8 @@ class Config:
                 raise ValueError("Argument dark_number_value_sample_rows must be at least 10")
             if not 10 <= int(self.dark_number_value_iterations) <= 100000:
                 raise ValueError("Argument dark_number_value_iterations must lie between 10 and 100000")
+            if not 0.0 <= float(self.dark_number_value_counted) <= 100.0:
+                raise ValueError("Argument dark_number_value_counted must lie between 0 and 100")
             if self.oversampling_share is not None and not 0.0 < float(self.oversampling_share) <= 50.0:
                 raise ValueError("Argument oversampling_share must be above 0 and at most 50")
             if self.undersampling_share is not None and not 50.0 <= float(self.undersampling_share) < 100.0:
@@ -1322,6 +1326,7 @@ class Config:
                                   ("dark_number_value_selection", "uniform"),
                                   ("dark_number_value_sample_rows", None),
                                   ("dark_number_value_iterations", 1000),
+                                  ("dark_number_value_counted", 100.0),               # 303t
                                   ("oversampling_share", None),                       # 301a
                                   ("undersampling_share", None)):                     # 301a
                 setattr(saved_config.mode, name, getattr(config.mode, name, default))
@@ -1436,6 +1441,8 @@ class Config:
                 dark_number_value_sample_rows=(None if module.mode.get("dark_number_value_sample_rows") in (None, "")
                                                else int(module.mode.get("dark_number_value_sample_rows"))),
                 dark_number_value_iterations=int(module.mode.get("dark_number_value_iterations") or 1000),
+                dark_number_value_counted=float(100.0 if module.mode.get("dark_number_value_counted")
+                                                in (None, "") else module.mode.get("dark_number_value_counted")),
                 oversampling_share=_share(module.mode.get("oversampling_share")),          # 301a
                 undersampling_share=_share(module.mode.get("undersampling_share")),        # 301a
                 preprocessor=(PreprocessTuple.from_string(module.mode["preprocessor"])

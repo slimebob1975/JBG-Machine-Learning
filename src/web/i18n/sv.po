@@ -3481,3 +3481,23 @@ msgstr "Inga variabelkolumner är valda."
 msgid "No class column is chosen."
 msgstr "Ingen klasskolumn är vald."
 
+# 303r (asked 2026-12-07): which correction-factor estimate the bar belongs to.
+msgid "Correction factor, class {cls}, {model} (estimate {n} of {total})"
+msgstr "Korrektionsfaktor, klass {cls}, {model} (skattning {n} av {total})"
+
+msgid "folds done {done} of {total} ({folds} folds × {repeats} repetitions)"
+msgstr "klara delar {done} av {total} ({folds} delar × {repeats} upprepningar)"
+
+msgid "model"
+msgstr "modell"
+
+# 303t (agreed 2026-12-09): an assumed share of each hidden case's value.
+msgid "Share of the value counted"
+msgstr "Andel av värdet som räknas"
+
+msgid "For instance the share of an amount found to be paid in error. A hidden case's share cannot be seen, so this is an assumption: best the known cases' amount-weighted share (their total share amount divided by their total amount). 100 %: the whole value."
+msgstr "Till exempel den andel av ett belopp som visat sig vara felaktigt utbetald. Andelen för ett dolt fall går inte att se, så detta är ett antagande: bäst är de kända fallens beloppsvägda andel (deras sammanlagda andelsbelopp delat med deras sammanlagda belopp). 100 %: hela värdet."
+
+msgid "{share} % counted"
+msgstr "{share} % räknas"
+

@@ -309,7 +309,11 @@ active training dataset's class column, or **All classes**. The classes are
 read when the section is opened (SQL projects need a sign-in). Below the
 fields is the formula of the chosen method and alpha, with the target class
 and the fallback; it follows your choices at once, and alpha "Separated" can
-only be chosen with the method "Linear".
+only be chosen with the method "Linear". Last in the section, under **The value of
+the Dark Numbers**, are the **Value column**, how the value is found (sum or
+average, uniformly or weighted, rows to sample, sampling iterations) and the
+slider **Share of the value counted** (100 % by default). Their meaning is
+described under Results, in "The value of a Dark Number".
 
 - The **All** box in a list ticks every choice. It is also ticked when the
   last choice is ticked, and it is unticked when a choice is unticked.
@@ -560,6 +564,26 @@ numeric column of the training dataset. With **Pass on metadata** (under Type
 of run) it may also be a column the model does not use, marked as ignored: it
 is then read for the value alone and matched to the rows by their ID. Numbers
 written the Swedish way, such as 1 234,50, are read correctly.
+
+**Share of the value counted.** If only part of a case's value counts, for
+instance the share of an amount found to be paid in error, set it with the
+slider **Share of the value counted** (100 % by default: the whole value). The
+share of a hidden case can never be seen, so this is an assumption, one figure
+for all hidden cases. Take the known cases' amount-weighted share: their total
+share amount divided by their total amount, not the average of the cases'
+shares. Where large cases have smaller shares, the average would overstate the
+value; the amount-weighted share gives the right total for an amount mix like
+the known cases', whatever the shares' distribution. The value, its standard
+deviation and both bounds are multiplied by it, and "Value found as" then
+says, for example, "60 % counted". The ± bounds do not include how much the
+share varies between cases: over many hidden cases that variation largely
+evens out, and its shape and link to the amount are not known for hidden
+cases. Nor do they include whether hidden cases differ from those found, for
+instance by amount or type. To see how much the share matters, run with
+different figures, for instance the national share and that of an amount
+band. A column filled in only for known cases, such as the share paid in
+error, must not be a feature: it would tell the model which rows are known
+cases and hide the others. Give it the role Ignored.
 
 **Other forms.** Without alpha, D uses `(2 − TP_r)` without weights. The
 single-alpha and non-linear forms are kept as they were, with the same cap and

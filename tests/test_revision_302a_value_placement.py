@@ -35,7 +35,8 @@ def test_the_schema_marks_them():
     marked = [f["key"] for f in fields if f.get("after_formula")]
     assert marked == ["mode.dark_number_value_column", "mode.dark_number_value_method",
                       "mode.dark_number_value_selection", "mode.dark_number_value_sample_rows",
-                      "mode.dark_number_value_iterations"]
+                      "mode.dark_number_value_iterations",
+                      "mode.dark_number_value_counted"]                          # 303t
 
 
 def test_the_presentation_table_shows_the_value():

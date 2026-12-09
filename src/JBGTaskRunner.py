@@ -345,7 +345,8 @@ class TaskRunner:
                 selection=getattr(mode, "dark_number_value_selection", "uniform"),
                 sample_rows=getattr(mode, "dark_number_value_sample_rows", None),
                 iterations=int(getattr(mode, "dark_number_value_iterations", 1000)),
-                random_state=int(getattr(mode, "random_state", None) or 42))
+                random_state=int(getattr(mode, "random_state", None) or 42),
+                counted=float(getattr(mode, "dark_number_value_counted", 100.0)))     # 303t
             self.logger.print_info(f"Dark Number value estimated from {column}.")
         except Exception as error:
             self.logger.print_warning(f"Dark Number value could not be estimated: "

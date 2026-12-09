@@ -314,7 +314,11 @@ träningsdatasetets klasskolumn, eller **Alla klasser**. Klasserna läses när
 avsnittet öppnas (i SQL-projekt behövs inloggning). Under fälten visas
 formeln för vald metod och alpha, med målklass och reservmetod. Den följer
 dina val direkt, och alpha ”Separated” går bara att välja med metoden
-”Linear”.
+”Linear”. Sist i avsnittet, under **Mörkertalets värde**, finns
+**Värdekolumn**, hur värdet tas fram (summa eller medelvärde, likformigt eller
+viktat, rader att sampla, samplingsiterationer) och reglaget **Andel av värdet
+som räknas** (100 % som standard). Vad de betyder beskrivs under Resultat, i
+”Mörkertalets värde”.
 
 - Rutan **Alla** i en lista markerar alla val. Den markeras också när sista
   valet markeras, och den avmarkeras när ett val avmarkeras.
@@ -571,6 +575,26 @@ Kolumnen är en numerisk kolumn i träningsdatasetet. Med **Skicka vidare metada
 (under Typ av körning) kan den också vara en kolumn som modellen inte använder,
 markerad som ignorerad: den läses då bara för värdet och kopplas till raderna
 genom deras ID. Tal skrivna på svenskt sätt, som 1 234,50, läses rätt.
+
+**Andel av värdet som räknas.** Om bara en del av ett falls värde räknas, till
+exempel den andel av ett belopp som visat sig vara felaktigt utbetald, anger du
+den med reglaget **Andel av värdet som räknas** (100 % som standard: hela
+värdet). Andelen för ett dolt fall går aldrig att se, så detta är ett
+antagande, en siffra för alla dolda fall. Ta de kända fallens beloppsvägda
+andel: deras sammanlagda andelsbelopp delat med deras sammanlagda belopp, inte
+medelvärdet av fallens andelar. Där stora fall har mindre andelar skulle
+medelvärdet överskatta värdet. Den beloppsvägda andelen ger rätt summa för en
+beloppsmix som de kända fallens, oavsett hur andelarna är fördelade. Värdet,
+dess standardavvikelse och båda gränserna multipliceras med den, och ”Värdet
+framtaget som” säger då till exempel ”60 % räknas”. Gränserna ± tar inte med
+hur mycket andelen varierar mellan fall: över många dolda fall jämnas den
+variationen till stor del ut, och dess form och samband med beloppet är inte
+kända för dolda fall. De tar inte heller med om dolda fall skiljer sig från dem
+som hittats, till exempel i belopp eller typ. Kör med olika siffror för att se
+hur mycket andelen betyder, till exempel den nationella andelen och den för ett
+beloppsintervall. En kolumn som bara är ifylld för kända fall, som andelen
+felaktigt utbetalt, får inte vara en variabel: den skulle tala om för modellen
+vilka rader som är kända fall och dölja de andra. Ge den rollen Ignoreras.
 
 **Andra former.** Utan alfa använder D `(2 − TP_r)` utan vikter. Formerna med
 en alfa och de icke-linjära formerna är oförändrade, med samma begränsning

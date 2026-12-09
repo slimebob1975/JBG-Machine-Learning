@@ -108,7 +108,7 @@ def convert_form(schema: dict, form) -> tuple[dict, dict]:
                 if raw not in allowed:
                     raise LookupError("choice")
                 value = raw
-            elif kind in ("integer", "number", "share"):        # 301a: a share in percent
+            elif kind in ("integer", "number", "share", "percent"):   # 301a, 303t: in percent
                 text = (raw or "").strip()
                 if not text:
                     if not field["nullable"]:

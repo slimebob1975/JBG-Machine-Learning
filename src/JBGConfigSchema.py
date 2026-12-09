@@ -290,6 +290,12 @@ _f("mode.dark_number_value_sample_rows", "dark_numbers", "integer", "Rows to sam
 _f("mode.dark_number_value_iterations", "dark_numbers", "integer", "Sampling iterations",
    "Where no exact formula serves: an average, or fewer rows than all.", minimum=10, maximum=100000,
    after_formula=True)
+# 303t (agreed 2026-12-09): an assumed share of each hidden case's value.
+_f("mode.dark_number_value_counted", "dark_numbers", "percent", "Share of the value counted",
+   "For instance the share of an amount found to be paid in error. A hidden case's share cannot be "
+   "seen, so this is an assumption: best the known cases' amount-weighted share (their total share "
+   "amount divided by their total amount). 100 %: the whole value.",
+   minimum=0.0, maximum=100.0, after_formula=True)
 _f("mode.dark_number_sampling_policy", "dark_numbers", "choice", "Sampling in the correction test",
    options=_inline("mode.dark_number_sampling_policy"))
 _f("mode.experimental_perturbed_dark_number_fallback", "dark_numbers", "boolean",

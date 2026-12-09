@@ -76,6 +76,17 @@ def value_with_sd(value, sd, language: str) -> str:
     return f"{text}\u00a0±\u00a0{_value_text(sd, language)}"
 
 
+def _how_text(part: str, translate, language: str) -> str:
+    """301z: a part of "Value found as". 303t: "counted:60" is the share of the
+    value counted, below 100 %."""
+    from JBGDarkNumberValue import COUNTED_PREFIX
+    if part.startswith(COUNTED_PREFIX):
+        number = part[len(COUNTED_PREFIX):]
+        number = number.replace(".", ",") if language == "sv" else number
+        return translate("{share} % counted").format(share=number)
+    return translate(VALUE_HOW.get(part, part))
+
+
 def _value_text(value, language: str) -> str:
     """301z: a value with thousands separators: a no-break space in Swedish
     (302c), so a number is never divided over two lines, as with ``count``."""
@@ -420,7 +431,7 @@ def readable_dark_table(detail: dict, translate, language: str = "sv") -> dict:
             elif column in ("value_sd", "value_low", "value_high"):           # 301z
                 row[index] = _value_text(value, language)
             elif column == "value_how":
-                row[index] = ", ".join(translate(VALUE_HOW.get(part.strip(), part.strip()))
+                row[index] = ", ".join(_how_text(part.strip(), translate, language)
                                        for part in str(value or "").split(",") if part.strip()) or "–"
     return detail
 

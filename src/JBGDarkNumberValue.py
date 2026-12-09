@@ -21,6 +21,18 @@ Agreed 2026-11-27, from the user's PoC (sim_refund_money_pandas.py):
   population are sampled ``iterations`` times; a sample of ``sample_rows`` rows
   is drawn without replacement and scaled up to the whole population.
 - Missing values count as 0 in a SUM and are left out of an AVERAGE.
+- 303t (agreed 2026-12-09): a share of the value counted, 0-100 % (default
+  100 %), such as the share of an amount found to be paid in error. A hidden
+  case's share can never be seen, so it is one assumed constant, typed into the
+  configuration: best the amount-weighted share of the known cases (their
+  total share amount divided by their total amount), which keeps the link
+  between amount and share for an amount mix like theirs, whatever the shares'
+  distribution. A constant scales every sample alike, so the mean, the
+  standard deviation and both bounds are multiplied by it afterwards, with the
+  same result as scaling each value first. No spread of the share is modelled:
+  the shares' shape is unknown and their link to the amount would be lost
+  (agreed 2026-12-09; empirical sampling is in the BACKLOG). Below 100 %
+  "Value found as" says so.
 """
 from __future__ import annotations
 
@@ -33,6 +45,7 @@ METHODS = ("sum", "average")
 SELECTIONS = ("uniform", "weighted")
 ITERATIONS_DEFAULT = 1000
 COLUMNS = ("value", "value_sd", "value_low", "value_high", "value_how")
+COUNTED_PREFIX = "counted:"         # 303t: in "Value found as", below 100 %
 
 
 def numbers_from(values: pd.Series) -> pd.Series:
@@ -160,7 +173,7 @@ def _weights(frame, fallback, target, rows):
 def add_values(dark_numbers: pd.DataFrame, *, probabilities: dict, labels: pd.Series,
                values: pd.Series, method: str = "sum", selection: str = "uniform",
                sample_rows: int | None = None, iterations: int = ITERATIONS_DEFAULT,
-               random_state: int = 42) -> pd.DataFrame:
+               random_state: int = 42, counted: float = 100.0) -> pd.DataFrame:
     """The Dark Number table with the value columns added on the right: the
     mean, its standard deviation, the bounds mean -/+ one standard deviation, and
     how it was found. A row without a usable D, or whose estimate has no rows,
@@ -169,6 +182,10 @@ def add_values(dark_numbers: pd.DataFrame, *, probabilities: dict, labels: pd.Se
         return dark_numbers
     if method not in METHODS or selection not in SELECTIONS:
         raise ValueError("unknown Dark Number value method or selection")
+    counted = float(100.0 if counted is None else counted)
+    if not 0.0 <= counted <= 100.0:
+        raise ValueError("the share of the value counted must lie between 0 and 100 %")
+    factor = counted / 100.0
     table = dark_numbers.copy()
     numbers = pd.to_numeric(values, errors="coerce")
     names = table["Model type"].replace("", np.nan).ffill() if "Model type" in table \
@@ -202,6 +219,9 @@ def add_values(dark_numbers: pd.DataFrame, *, probabilities: dict, labels: pd.Se
             mean, sd, how = estimate(x, p, method=method, sample_rows=sample_rows,
                                      iterations=iterations, rng=rng)
             how = f"{method}, {how_selection}, {how}" if how else ""
+            if mean is not None and factor != 1.0:                           # 303t
+                mean, sd = mean * factor, (None if sd is None else sd * factor)
+                how += f", {COUNTED_PREFIX}{counted:g}"
         found["value"].append(mean)
         found["value_sd"].append(sd)
         found["value_low"].append(None if mean is None or sd is None else mean - sd)

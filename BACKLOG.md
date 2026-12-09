@@ -78,6 +78,21 @@ a real run shows a problem (decided 2026-12-02).
 
 **Runs and results**
 
+- [ ] Empirical sampling of the Dark Number value's share (asked 2026-12-09,
+  from the user's study of ALF97 and ALF24 shares). 303t counts one assumed
+  share for all hidden cases (best the amount-weighted share). The study shows
+  shares far from any simple distribution (59 % of ALF97 exactly at 100 %, a
+  hump at 20-30 %) and falling with the amount (ALF24: 71 % in the lowest
+  amount decile, about 35 % above the median). The next step, if one factor
+  proves too coarse: in each sampling iteration, draw each hidden case's share
+  from the known cases' observed shares in the same amount band (and kassa
+  where there are enough cases, else the national band), which keeps both the
+  shape and the link to the amount. Needs the known cases' share as a
+  metadata column (never a feature), fixed non-overlapping amount bands,
+  a fallback or shrinkage for small cells, and a run log of the bands used.
+  Clustered draws per person or decision if one person has many periods.
+  Not normal or beta draws: the study rules out the first and a plain beta
+  misses the mass at 100 %.
 - [ ] Recovering an interrupted or failed training run from its last completed
   part (asked 2026-12-07). Results repeat exactly (fixed seeds for holdout,
   folds and pipelines), so a recovered run can match an uninterrupted one.

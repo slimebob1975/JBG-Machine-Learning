@@ -39,6 +39,15 @@
         <label class="check"><input type="checkbox" name="f:{{ f.key }}" value="{{ column }}" {{ 'checked' if value and column in value }}> {{ column }}</label>
       {% endfor %}
     </fieldset>
+  {% elif f.kind == "percent" %}
+    {# 303t: a plain percent slider; the number beside it follows it. #}
+    {% set shown = value if value is not none else 100 %}
+    <label for="{{ id }}">{{ f.label }}</label>
+    <div class="percent-slider">
+      <input type="range" id="{{ id }}" name="f:{{ f.key }}" min="{{ f.minimum | int }}" max="{{ f.maximum | int }}" step="1"
+             value="{{ shown | int }}" data-percent-slider>
+      <output for="{{ id }}" data-percent-output>{{ shown | int }} %</output>
+    </div>
   {% elif f.kind == "share" %}
     {# 301a (specified 2026-11-24): the range is set by jbg.js from the active
        training dataset's classes when the section opens. The hidden field is

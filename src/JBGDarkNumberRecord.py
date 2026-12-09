@@ -75,6 +75,7 @@ def parameters(config, used: dict) -> dict:
         "value_selection": getattr(mode, "dark_number_value_selection", "uniform"),
         "value_sample_rows": getattr(mode, "dark_number_value_sample_rows", None),
         "value_iterations": getattr(mode, "dark_number_value_iterations", 1000),
+        "value_counted": getattr(mode, "dark_number_value_counted", 100.0),   # 303t
     }
 
 

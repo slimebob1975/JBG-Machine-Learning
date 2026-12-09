@@ -24,7 +24,8 @@ PORTABLE_FIELDS = {
         dark_number_alpha dark_number_c_max dark_number_c_warning
         dark_number_flip_fraction dark_number_flip_repeats dark_number_method
         dark_number_sampling_policy dark_number_standard_estimator
-        dark_number_target dark_number_value_column dark_number_value_iterations
+        dark_number_target dark_number_value_column dark_number_value_counted
+        dark_number_value_iterations
         dark_number_value_method dark_number_value_sample_rows
         dark_number_value_selection decision_policy
         experimental_perturbed_dark_number_fallback feature_importance_repeats
@@ -159,7 +160,7 @@ def decode_configuration(document: dict, *, source: str) -> dict:
                 valid = type(value) is bool
             elif kind == "integer":
                 valid = type(value) is int
-            elif kind in ("number", "share"):
+            elif kind in ("number", "share", "percent"):                  # 303t
                 valid = type(value) in (int, float)
             elif kind in ("text", "column", "choice"):
                 valid = isinstance(value, str)
@@ -186,7 +187,7 @@ def decode_configuration(document: dict, *, source: str) -> dict:
                     options.add("ALL")
                 if any(v not in options for v in ([value] if kind == "choice" else value)):
                     _invalid(error)
-            if kind in ("integer", "number", "share"):
+            if kind in ("integer", "number", "share", "percent"):          # 303t
                 if (("minimum" in spec and value < spec["minimum"])
                         or ("maximum" in spec and value > spec["maximum"])):
                     _invalid(error)
