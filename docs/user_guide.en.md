@@ -3,7 +3,7 @@
 The program trains machine learning models that sort the rows of a table
 into classes. It learns from rows that already have a class and can then
 suggest a class for rows that lack one. Data come either from a table in SQL
-Server or from a CSV file.
+Server, or from a CSV file or an Excel workbook (.xlsx).
 
 When training, the program compares several algorithms and combinations of
 preprocessing, evaluates them on data kept out of the training and saves the
@@ -39,8 +39,8 @@ A view with data, configuration settings or results has an **Export**
 button below its tables, on the right. The lists of the left panel are not
 exported. Every export starts with an Information table: the project, the
 dataset used and, for results, the run, the configuration with its version,
-the winning pipeline and the final pipeline with all its parameters (from runs
-with 301v and later). The dataset's name is in the file name too. The button
+the winning pipeline and the final pipeline with all its parameters (older runs
+may lack them). The dataset's name is in the file name too. The button
 gives the view's tables with all rows, also those shown a page at a time, in the format chosen
 under Settings: Excel with a sheet per table, or CSV with the tables one after
 another under their titles (semicolons and decimal commas, as Swedish Excel
@@ -53,7 +53,7 @@ At the top, all your projects: training runs, rows processed, models
 compared and models in use, each with how many are in the open project; runs
 per week (succeeded and failed) and rows processed per project, with the open
 project highlighted. Rows processed and models compared are recorded when a
-run finishes, so runs from before this version count as zero.
+run finishes; older runs that lack them count as zero.
 
 Below, the open project: the active training dataset, the chosen
 configuration, the latest runs and the project's models, each linking to the
@@ -65,9 +65,11 @@ project only the top part is shown.
 
 ## Projects
 
-All work belongs to a project. Enter a name and a source (SQL or CSV) and
-choose **Create project**. The source cannot be changed afterwards. Select
-the project in the list and choose **Open project** to work with it. The
+All work belongs to a project. Enter a name, optionally a description, and a
+source (SQL or CSV) and choose **Create project**. The source cannot be
+changed afterwards. Select the project in the list and choose **Open
+project** to work with it. Under **Project details** the selected project's
+name and description can be changed with **Save**. The
 cross by the project name in the line below the title closes the project.
 
 **Delete the project…** deletes the project with everything in it:
@@ -227,11 +229,11 @@ out. A configuration can be used with every dataset in the project.
 A configuration holds the machine learning settings. **Create
 configuration** starts with the default settings.
 
-For portability, the configuration API can download a saved version as JSON
-(302h). It contains ML settings, not dataset bindings, prediction destinations
-or notification addresses. The API can also validate a JSON snapshot without
-saving it, then import it as a new named configuration in a project of the
-same source type (302i). Import never replaces a configuration or starts a run.
+A saved configuration can be downloaded as JSON, for moving it to another
+project or installation. It contains the machine learning settings, not the
+dataset, the prediction destination or notification addresses. A JSON file
+can be checked without being saved, and then imported as a new configuration
+with a name of its own in a project of the same source type. Import never replaces a configuration or starts a run.
 The destination retains its own dataset roles and server defaults; the preview
 reports possible incompatibilities and does not validate the data itself.
 On the Configuration tab, **Export** offers the saved configuration as JSON
@@ -249,7 +251,7 @@ Review names before sharing. Ordinary JSON remains schema 1. During import,
 The mapping checks registered roles and remaps the Dark Numbers value column;
 it never changes the destination dataset. Register destination roles first.
 Role or categorical-limit differences are warnings; actual data compatibility
-must still be checked. Schema 2 requires revision 302k or later.
+must still be checked.
 
 The sections come in the order the steps run: Run type, Text processing,
 Feature selection, Data split, Scaling, Oversampling, Undersampling,
@@ -264,7 +266,10 @@ in each section.
 **Algorithms**: the algorithms are listed in groups (linear, non-linear,
 neighbours, naive Bayes, trees, ensembles, imbalanced data, robust to
 mislabelling, neural networks, special), sorted by name within each group.
-**select all** and **clear** act on one group.
+**select all** and **clear** act on one group. An algorithm whose framework
+is not installed on the server (for example the neural networks, on a server
+installed without them) is marked "not installed on this server". It cannot
+be run there, and **All** takes only the installed ones.
 
 **Feature selection**: the variables a model uses are chosen with the column
 roles on the Dataset tab. A column with the role Ignored is not used. The
@@ -295,9 +300,9 @@ the largest class is lowered to the next smaller class's share, never past
 50 %. With two classes that is balanced. The same share applies to every ticked
 method that can use it. The cleaning undersampling methods (for example Tomek
 Links) follow their own rules, and the run log says so, as it does when a class
-has already reached its share. The earlier undersampling presets (at most 2, 5,
-10 or 20 times the smallest class) are replaced by the slider. A saved
-configuration with them gets random undersampling with the matching share.
+has already reached its share. An older saved configuration with an
+undersampling preset (at most 2, 5, 10 or 20 times the smallest class) gets
+random undersampling with the matching share.
 
 In **Dark Numbers**, the **Target class** is chosen among the classes of the
 active training dataset's class column, or **All classes**. The classes are
@@ -330,9 +335,13 @@ only be chosen with the method "Linear".
 
 The list **To do before you add a new run** shows whether everything the
 next run needs is there (it does not concern a run already in progress): an
-active training dataset with column roles, a chosen configuration and, for
-SQL, a sign-in. For a point that is not met, **Put right** leads to where it
-is fixed. **Start training** starts the run with the active dataset
+active training dataset with column roles, a chosen configuration that trains
+a model and, for SQL, a sign-in. Some points are shown only when they apply:
+in CSV projects that the configuration only trains, a group column when the
+configuration keeps groups apart, and that every chosen algorithm is
+installed on the server. The last point, that the dataset is validated, only
+warns: a run can start without it. For a point that is not met, **Put
+right** leads to where it is fixed. **Start training** starts the run with the active dataset
 and the chosen configuration.
 
 While a run of the project is queued or running, **Start training** and
@@ -361,9 +370,15 @@ offered for a dataset with a group column. When it has finished, the run
 shows the recommendation: how many variables, and the MCC with them and with
 every variable.
 
-The progress updates itself. While the models are trained and compared, a
-thinner bar shows how many algorithm combinations are done, for example
-"12 of 40". Then it shows the final training of the winning pipeline. With
+The progress updates itself. Below the main bar, a thinner bar shows the step
+under way: how many algorithm combinations are done while the models are
+trained and compared, for example "12 of 40", and later the steps of feature
+importance, Dark Numbers and a feature investigation. For Dark Numbers' correction
+factor it says which estimate the bar belongs to and what its count is made of,
+for example "Correction factor, class Yes, Final model (estimate 2 of 6): folds
+done 5 of 16 (4 folds × 4 repetitions)". The bar starts again for each model
+and target class, and the repetitions run at the same time as the folds.
+After the comparison the bar shows the final training of the winning pipeline. With
 a parameter search the bar moves with the time against an estimate, for example
 "2 min of about 4 min", and waits just before the end until the search is done.
 The estimate grows if the search takes longer. Without an estimate it shows
@@ -396,8 +411,7 @@ way framed, without reloading the page. **Processes and memory** draws how many 
 the processes it starts) and how much memory they take, sampled every five
 seconds. Memory is the sum of the processes' private memory, as the Windows
 Task Manager shows it in its Memory column, so memory the processes share is
-not counted more than once. Runs before 3 December 2026 show resident memory,
-about 10 % more.
+not counted more than once.
 
 ## Results
 
@@ -476,9 +490,7 @@ each target class, the target class against all the others.
   recognises far fewer of the rows it was trained on, so `c` is large; a model
   that does not overtrain recognises both kinds about equally, so `c` is about
   1. The model's ordinary misses affect both shares alike and cancel in the
-  ratio; they are counted once, by the second factor. Since 1.3 (2026-11-19):
-  `c` was `1 / r_in`, which also contained the ordinary misses and so counted
-  them twice. The calculation table shows `c` with a 90 % interval and a
+  ratio; they are counted once, by the second factor. The calculation table shows `c` with a 90 % interval and a
   quality, and the two factors it is made of.
 - The result is capped at 100 %. A value above it means that the estimate
   has broken down for that target class, and the view says so.
@@ -555,8 +567,7 @@ the same use of `c`.
 
 **Sampling in the correction test.** The configuration's Dark Numbers
 section chooses how the test behind c samples the data. "As the pipeline"
-(the default) uses the winning pipeline's own over- and undersampling, as
-before. When the target class is the majority class and the pipeline uses
+(the default) uses the winning pipeline's own over- and undersampling. When the target class is the majority class and the pipeline uses
 SMOTE, the deliberately relabelled rows become the class SMOTE grows, which
 can make c too high; the Dark Numbers view then warns. "None", "SMOTE",
 "SMOTE from unflipped rows" (synthetic rows only from rows that were not
@@ -564,22 +575,19 @@ relabelled) and "Undersampling (1 : 1)" replace the pipeline's sampling in
 the test only. Ordinary training is not affected.
 
 **c's parts.** The calculation table shows, beside c, the two factors it is
-made of: "c in the training rows" (`1 / r_in`, the correction factor before
-1.3) and "c in the unseen part" (`1 / r_unseen`), and c's 90 % interval and
-quality (reliable, uncertain, not estimable). An uncertain c is used, but the
-view says so. The validation study (in `docs/dark_numbers/`) showed that this
-c brings the estimates on all data as close to the truth as the test-part
-estimate, where the earlier c roughly doubled the error.
+made of: "c in the training rows" (`1 / r_in`) and "c in the unseen part"
+(`1 / r_unseen`), and c's 90 % interval and quality (reliable, uncertain, not
+estimable). An uncertain c is used, but the view says so. The validation study
+(in `docs/dark_numbers/`) showed that this c brings the estimates on all data
+as close to the truth as the test-part estimate.
 
 **Version and settings.** The equation section names the method version and
 the settings used (flip fraction, folds and repeats, the bounds on c, the
-memorisation rule, the random seed). Runs made before version 1.2 have no
-such record: their values are shown as they were saved, with a note.
+memorisation rule, the random seed). Older runs without such a record show
+their values as they were saved, with a note.
 
-**What comes next.** The measurement on rows the model has not been trained
-on and the interval for `c`, planned earlier for version 2, are in place since
-1.3 (see c's parts above). Still in the plan are methods that estimate the
-hidden share directly, with intervals. The plan is in `docs/dark_numbers/` in
+**What comes next.** Planned are methods that estimate the hidden share
+directly, with intervals. The plan is in `docs/dark_numbers/` in
 the repository.
 
 In **Mispredictions** of an SQL run you can correct classes that are wrong
@@ -658,7 +666,7 @@ The tab at the far right holds the settings of this browser:
 - **Language**: Swedish or English.
 - **Export format**: Excel or CSV, for the **Export** button of each view.
 
-Choose **Save**. More settings will be gathered here.
+Choose **Save**.
 
 Under **Server**, the server's own settings are shown, read-only: how users
 sign in to JBG, the SQL Server and its driver, and for each of the three kinds

@@ -3,7 +3,7 @@
 Programmet tränar maskininlärningsmodeller som sorterar rader i en tabell i
 klasser. Det lär sig av rader som redan har en klass och kan sedan föreslå
 klass för rader som saknar en. Data kommer antingen från en tabell i SQL
-Server eller från en CSV-fil.
+Server, eller från en CSV-fil eller en Excel-arbetsbok (.xlsx).
 
 Vid träningen jämför programmet flera algoritmer och kombinationer av
 förbehandling, utvärderar dem på data som hållits utanför träningen och
@@ -40,8 +40,8 @@ En vy med data, konfigurationsinställningar eller resultat har knappen
 **Exportera** under tabellerna, till höger. Listorna i vänsterpanelen
 exporteras inte. Varje export börjar med tabellen Information: projektet,
 datasetet som användes och, för resultat, körningen, konfigurationen med version,
-den vinnande pipelinen och den slutliga pipelinen med alla parametrar (från
-körningar med 301v och senare). Datasetets namn står också i filnamnet. Knappen ger
+den vinnande pipelinen och den slutliga pipelinen med alla parametrar (äldre
+körningar kan sakna dem). Datasetets namn står också i filnamnet. Knappen ger
 vyns tabeller med alla rader, även de som visas en sida i taget, i formatet som
 väljs under Inställningar: Excel med en flik per tabell, eller CSV med
 tabellerna efter varandra under sina rubriker (semikolon och decimalkomma, som
@@ -54,8 +54,8 @@ skattningar, tillväxt, beräkningstabellen och förväxlingsmatriserna.
 modeller och modeller i bruk, var och en med hur många som finns i det öppna
 projektet. Dessutom körningar per vecka (lyckade och misslyckade) och
 bearbetade rader per projekt, med det öppna projektet markerat. Bearbetade
-rader och jämförda modeller registreras när en körning blir klar, så
-körningar från före den här versionen räknas som noll.
+rader och jämförda modeller registreras när en körning blir klar. Äldre
+körningar som saknar dem räknas som noll.
 
 Nedanför det öppna projektet: aktivt träningsdataset, vald konfiguration,
 senaste körningar och projektets modeller, med länkar till flikarna där de
@@ -67,9 +67,11 @@ visas bara den övre delen.
 
 ## Projekt
 
-Allt arbete hör till ett projekt. Ange namn och källa (SQL eller CSV) och
-välj **Skapa projekt**. Källan kan inte ändras efteråt. Markera projektet i
-listan och välj **Öppna projekt** för att arbeta med det. Krysset vid
+Allt arbete hör till ett projekt. Ange namn, om du vill en beskrivning, och
+källa (SQL eller CSV) och välj **Skapa projekt**. Källan kan inte ändras
+efteråt. Markera projektet i listan och välj **Öppna projekt** för att arbeta
+med det. Under **Projektdetaljer** kan det markerade projektets namn och
+beskrivning ändras med **Spara**. Krysset vid
 projektnamnet i raden under rubriken stänger projektet.
 
 **Ta bort projektet…** tar bort projektet med allt i det: dataset,
@@ -231,11 +233,11 @@ En konfiguration kan användas med alla dataset i projektet.
 En konfiguration innehåller inställningarna för maskininlärningen. **Skapa
 konfiguration** börjar med standardinställningarna.
 
-För överföring mellan installationer kan konfigurations-API:t hämta en sparad
-version som JSON (302h). Den innehåller ML-inställningar, inte datasetkopplingar,
-prediktionsdestinationer eller aviseringsadresser. API:t kan även validera en
-JSON-konfiguration utan att spara den, och sedan importera den som en ny namngiven
-konfiguration i ett projekt av samma källtyp (302i). Import ersätter aldrig en
+En sparad konfiguration kan hämtas som JSON, för att flytta den till ett annat
+projekt eller en annan installation. Den innehåller maskininlärningsinställningarna,
+inte datasetet, prediktionsdestinationen eller aviseringsadresser. En JSON-fil
+kan kontrolleras utan att sparas, och sedan importeras som en ny konfiguration
+med eget namn i ett projekt av samma källtyp. Import ersätter aldrig en
 konfiguration och startar ingen körning. Målprojektet behåller sina kolumnroller
 och serverns standardvärden. Förhandsgranskningen visar möjliga problem med
 kompatibiliteten men validerar inte själva datamängden. På fliken Konfiguration
@@ -254,7 +256,6 @@ delning. Vanlig JSON använder fortfarande schema 1. Vid import kan
 registrerade roller och mappar om mörkertalets värdekolumn, men ändrar aldrig
 måldatasetet. Registrera målroller först. Skillnader i roller eller
 kategoriseringsgräns ger varningar. Data måste fortfarande valideras.
-Schema 2 kräver revision 302k eller senare.
 
 Avsnitten kommer i den ordning som stegen körs: Körningstyp, Textbehandling,
 Variabelurval, Uppdelning, Skalning, Översampling, Undersampling,
@@ -269,7 +270,10 @@ inställningar** i respektive avsnitt.
 **Algoritmer**: algoritmerna visas i grupper (linjära, icke-linjära, grannar,
 naive Bayes, träd, ensembler, obalanserade data, robusta mot felmärkning,
 neurala nätverk, särskilda), sorterade efter namn inom varje grupp. **välj
-alla** och **rensa** gäller en grupp.
+alla** och **rensa** gäller en grupp. En algoritm vars ramverk inte är
+installerat på servern (till exempel de neurala nätverken, på en server
+installerad utan dem) är markerad ”inte installerad på den här servern”. Den
+kan inte köras där, och **Alla** tar bara de installerade.
 
 **Variabelurval**: variablerna som en modell använder väljs med kolumnrollerna
 på fliken Dataset. En kolumn med rollen Ignoreras används inte. Inställningarna
@@ -300,10 +304,10 @@ till andelen för nästa större klass, och största klassen sänks till andelen
 för nästa mindre klass, aldrig förbi 50 %. Med två klasser blir det balanserat.
 Samma andel gäller alla ikryssade metoder som kan använda den. De rensande
 undersamplingsmetoderna (till exempel Tomek Links) följer sina egna regler, och
-körningens logg säger det, liksom när en klass redan har nått sin andel. De
-tidigare förvalen för undersampling (högst 2, 5, 10 eller 20 gånger minsta
-klassen) har ersatts av reglaget. En sparad konfiguration med dem får slumpvis
-undersampling med motsvarande andel.
+körningens logg säger det, liksom när en klass redan har nått sin andel. En
+äldre sparad konfiguration med ett förval för undersampling (högst 2, 5, 10
+eller 20 gånger minsta klassen) får slumpvis undersampling med motsvarande
+andel.
 
 I **Mörkertal** väljs **Målklass** bland klasserna i det aktiva
 träningsdatasetets klasskolumn, eller **Alla klasser**. Klasserna läses när
@@ -336,8 +340,13 @@ dina val direkt, och alpha ”Separated” går bara att välja med metoden
 
 Listan **Att göra innan ny körning läggs till** visar om allt som behövs för
 nästa körning finns (den gäller inte en körning som redan pågår): aktivt
-träningsdataset med kolumnroller, vald konfiguration och, för SQL, inloggning.
-Vid en punkt som inte är uppfylld leder **Åtgärda** dit den rättas till.
+träningsdataset med kolumnroller, en vald konfiguration som tränar en modell
+och, för SQL, inloggning. Vissa punkter visas bara när de gäller: i
+CSV-projekt att konfigurationen bara tränar, en gruppkolumn när
+konfigurationen håller grupper isär, och att alla valda algoritmer finns
+installerade på servern. Den sista punkten, att datasetet är validerat, är
+bara en varning: en körning kan startas utan den. Vid en punkt som inte är
+uppfylld leder **Åtgärda** dit den rättas till.
 **Starta träning** startar körningen med det aktiva datasetet och den valda
 konfigurationen.
 
@@ -366,9 +375,16 @@ inte hålla isär grupper och erbjuds därför inte för ett dataset med
 gruppkolumn. När den är klar visar körningen rekommendationen: hur många
 variabler, och MCC med dem och med alla variabler.
 
-Förloppet uppdateras av sig självt. När modellerna tränas och jämförs visar
-en tunnare stapel hur många algoritmkombinationer som är klara, till exempel
-”12 av 40”. Sedan visar den slutträningen av den vinnande pipelinen. Med
+Förloppet uppdateras av sig självt. Under huvudstapeln visar en tunnare stapel
+steget som pågår: hur många algoritmkombinationer som är klara när modellerna
+tränas och jämförs, till exempel ”12 av 40”, och senare stegen för
+variabelbetydelse, mörkertal och en variabelundersökning. För mörkertalens
+korrektionsfaktor säger den vilken skattning stapeln hör till och vad räkningen
+består av, till exempel ”Korrektionsfaktor, klass Ja, Slutlig modell
+(skattning 2 av 6): klara delar 5 av 16 (4 delar × 4 upprepningar)”. Stapeln
+börjar om för varje modell och målklass, och upprepningarna körs samtidigt som
+delarna. Efter jämförelsen visar stapeln slutträningen av den vinnande
+pipelinen. Med
 parametersökning rör sig stapeln med tiden mot en uppskattning, till exempel
 ”2 min av cirka 4 min”, och väntar strax före slutet tills sökningen är klar.
 Uppskattningen ökar om sökningen tar längre tid. Utan uppskattning visar den
@@ -402,8 +418,7 @@ diagram över hur många processer körningen använder (arbetsprocessen och de
 processer den startar) och hur mycket minne de tar, mätt var femte sekund.
 Minnet är summan av processernas privata minne, samma som Aktivitetshanteraren
 visar i kolumnen Minne, så minne som processerna delar räknas inte flera
-gånger. Körningar från före 3 december 2026 visar residentminnet, ungefär 10 %
-mer.
+gånger.
 
 ## Resultat
 
@@ -483,8 +498,7 @@ målklass för sig, målklassen mot alla de övriga.
   `c` blir stort. En modell som inte övertränar känner igen båda sorterna
   ungefär lika ofta, så `c` blir ungefär 1. Modellens vanliga missar påverkar
   båda andelarna lika och tar ut varandra i kvoten. De räknas en gång, av den
-  andra faktorn. Från 1.3 (2026-11-19): `c` var `1 / r_i`, som också innehöll
-  de vanliga missarna och därför räknade dem två gånger. Beräkningstabellen
+  andra faktorn. Beräkningstabellen
   visar `c` med ett 90 %-intervall och en kvalitet, och de två faktorerna den
   består av.
 - Resultatet begränsas till 100 %. Ett värde över det betyder att
@@ -564,7 +578,7 @@ och samma användning av `c`.
 
 **Sampling i korrektionstestet.** Konfigurationens avsnitt Mörkertal väljer
 hur testet bakom c samplar data. "Som pipelinen" (standard) använder den
-vinnande pipelinens egen över- och undersampling, som tidigare. När
+vinnande pipelinens egen över- och undersampling. När
 målklassen är majoritetsklassen och pipelinen använder SMOTE blir de
 avsiktligt ommärkta raderna den klass som SMOTE förstärker, vilket kan göra c
 för stor. Vyn Mörkertal varnar då. "Ingen", "SMOTE", "SMOTE från ej
@@ -573,23 +587,19 @@ ommärkta rader" (syntetiska rader bara från rader som inte märktes om) och
 vanliga träningen påverkas inte.
 
 **c:s delar.** Beräkningstabellen visar bredvid c de två faktorer den består
-av: "c i träningsraderna" (`1 / r_i`, korrektionsfaktorn före 1.3) och "c på
-osedd del" (`1 / r_osedd`), och c:s 90 %-intervall och kvalitet
-(tillförlitlig, osäker, ej skattbar). Ett osäkert c används, men vyn säger
-det. Valideringsstudien (i `docs/dark_numbers/`) visade att detta c gör
-skattningarna på alla data lika nära sanningen som skattningen på testdelen,
-där det tidigare c ungefär fördubblade felet.
+av: "c i träningsraderna" (`1 / r_i`) och "c på osedd del" (`1 / r_osedd`),
+och c:s 90 %-intervall och kvalitet (tillförlitlig, osäker, ej skattbar). Ett
+osäkert c används, men vyn säger det. Valideringsstudien (i
+`docs/dark_numbers/`) visade att detta c gör skattningarna på alla data lika
+nära sanningen som skattningen på testdelen.
 
 **Version och inställningar.** Ekvationsavsnittet anger metodens version och
 inställningarna som användes (ommärkningsandel, delar och upprepningar,
-gränserna för c, regeln för memorering och slumpfrö). Körningar gjorda före
-version 1.2 saknar sådana uppgifter. Deras värden visas som de sparades, med
-en anmärkning.
+gränserna för c, regeln för memorering och slumpfrö). Äldre körningar som
+saknar sådana uppgifter visar sina värden som de sparades, med en anmärkning.
 
-**Vad som kommer.** Mätningen på rader som modellen inte tränats på och
-intervallet för `c`, som tidigare planerades till version 2, finns sedan 1.3
-(se c:s delar ovan). Kvar i planen är metoder som skattar den dolda andelen
-direkt, med intervall. Planen finns i `docs/dark_numbers/` i repositoriet.
+**Vad som kommer.** Planerade är metoder som skattar den dolda andelen direkt,
+med intervall. Planen finns i `docs/dark_numbers/` i repositoriet.
 
 I **Felklassificeringar** för en SQL-körning kan du rätta klasser som är
 fel i källdata. Välj **Rätt klass** för raderna och sedan **Granska
@@ -667,7 +677,7 @@ Fliken längst till höger har inställningar för den här webbläsaren:
 - **Språk**: svenska eller engelska.
 - **Exportformat**: Excel eller CSV, för knappen **Exportera** i varje vy.
 
-Välj **Spara**. Fler inställningar kommer att samlas här.
+Välj **Spara**.
 
 Under **Server** visas serverns egna inställningar, bara för läsning: hur
 användare loggar in till JBG, SQL Server och dess drivrutin, och för var och en
