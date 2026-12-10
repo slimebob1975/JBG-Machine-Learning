@@ -5,6 +5,13 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303u - Notes on the value share and on cases not yet discovered (2026-12-10)
+
+- Documentation only, after the user's second study of claim shares (asked 2026-12-10). It confirmed 303t's concept: an amount-weighted share among the cases with a claim, one per benefit regime, and the expected value as the chance of a hidden case times its amount times that share.
+- Both user guides: **Mind the denominator**, with a worked example (three payments: 65 % average of the cases' shares, 50 % amount-weighted among the cases, 35.7 % of all payments). Only the amount-weighted share among the cases belongs on the slider; a share of all payments counts the payments without error twice, and a share on another basis (such as days) does not belong there either. Take it from cases old enough to have been fully handled, one figure and one configuration per set of rules.
+- Both user guides: **Not yet discovered is also hidden.** Discovery takes time, so recent payments that will be found wrong later count as hidden, mixed with cases that will never be found. Use data old enough for discovery, or read the result with this in mind.
+- The BACKLOG entry on empirical sampling of the share names other segments besides the amount: benefit regime, and part-time against full-time benefit.
+
 ## Revision 303t - A share of the Dark Number value counted (2026-12-09)
 
 - **Share of the value counted** (`mode.dark_number_value_counted`), a slider from 0 to 100 % in the Dark Numbers section's value settings, default 100 % (agreed 2026-12-09). For instance the share of an amount found to be paid in error. A hidden case's share can never be observed, so it is one assumed constant typed into the configuration. The help text and the guides recommend the known cases' amount-weighted share (their total share amount divided by their total amount): it gives the right expected total for an amount mix like theirs whatever the shares' distribution, where the plain average overstates it when large cases have smaller shares. The value, its standard deviation and both bounds are multiplied by it once, after the estimate; a constant scales every sample alike, so this equals scaling each value first, also for sampled averages (a test compares both orders). Below 100 % "Value found as" adds, for example, "60 % counted". At 100 % every result is as before.

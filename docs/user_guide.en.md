@@ -446,6 +446,17 @@ the model's errors and on assumptions that cannot be tested with the data at
 hand. Use it to compare orders of magnitude and to follow changes over time,
 not as an exact count. The view says so too.
 
+**Not yet discovered is also hidden.** A case is a known case only once it has
+been discovered, and discovery takes time. A recent payment that will be found
+to be wrong later is still a row of another class in the data, so the Dark
+Number counts it as hidden together with the cases that will never be found.
+If the training data include recent periods, the estimate therefore mixes
+truly hidden cases with cases still on their way. Neither is wrong, but they
+mean different things. Use data old enough for discovery (for instance
+periods ending some months before the data were taken out, with the delay
+measured from payment to claim), or read the result with this in mind, and
+say which periods the data cover when comparing over time.
+
 An estimate can be **Undefined**. That happens when the part of the data it
 is made on lacks rows of the target class or of the other classes, or when
 the correction factor c could not be estimated or lies outside 1 to the upper
@@ -573,7 +584,17 @@ for all hidden cases. Take the known cases' amount-weighted share: their total
 share amount divided by their total amount, not the average of the cases'
 shares. Where large cases have smaller shares, the average would overstate the
 value; the amount-weighted share gives the right total for an amount mix like
-the known cases', whatever the shares' distribution. The value, its standard
+the known cases', whatever the shares' distribution. Mind the denominator. Say
+three payments of 1,000, 4,000 and 2,000 kr, where 900 and 1,600 kr were found
+to be paid in error in the first two and nothing in the third. The average of
+the two cases' shares is 65 %, their amount-weighted share is 50 % (2,500 /
+5,000), and the share of all payments found in error is 35.7 % (2,500 /
+7,000). Only the 50 % belongs on the slider. The 35.7 % already includes the
+payments without error, and choosing which rows are hidden cases is the Dark
+Number's own job, so it would count that twice. A figure on another basis, such
+as a share of days rather than of money, does not belong there either. Take the
+share from cases old enough to have been fully handled, one figure per set of
+rules (such as a benefit regime), and use a configuration per set. The value, its standard
 deviation and both bounds are multiplied by it, and "Value found as" then
 says, for example, "60 % counted". The ± bounds do not include how much the
 share varies between cases: over many hidden cases that variation largely

@@ -87,7 +87,10 @@ a real run shows a problem (decided 2026-12-02).
   proves too coarse: in each sampling iteration, draw each hidden case's share
   from the known cases' observed shares in the same amount band (and kassa
   where there are enough cases, else the national band), which keeps both the
-  shape and the link to the amount. Needs the known cases' share as a
+  shape and the link to the amount. Other segments may matter as much as the
+  amount: the benefit regime (today one configuration per regime) and
+  part-time against full-time benefit, which have shown different shares
+  (user's second study, 2026-12-10). Needs the known cases' share as a
   metadata column (never a feature), fixed non-overlapping amount bands,
   a fallback or shrinkage for small cells, and a run log of the bands used.
   Clustered draws per person or decision if one person has many periods.

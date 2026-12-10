@@ -453,6 +453,17 @@ bygger på modellens fel och på antaganden som inte kan prövas med de egna
 data. Använd den för att jämföra storleksordningar och följa förändringar över
 tid, inte som ett exakt antal. Vyn säger det också.
 
+**Ännu inte upptäckt räknas också som dolt.** Ett fall blir ett känt fall först
+när det har upptäckts, och upptäckten tar tid. En nyligen gjord utbetalning som
+senare visar sig vara felaktig är fortfarande en rad i en annan klass i data,
+så mörkertalet räknar den som dold tillsammans med de fall som aldrig upptäcks.
+Om träningsdata omfattar nyliga perioder blandar skattningen därför verkligt
+dolda fall med fall som ännu inte hunnit upptäckas. Inget av det är fel, men
+det betyder olika saker. Använd data som är gamla nog för att hinna upptäckas
+(till exempel perioder som slutar några månader före uttaget, med fördröjningen
+mätt från utbetalning till krav), eller läs resultatet med detta i åtanke, och
+ange vilka perioder data omfattar när du jämför över tid.
+
 En skattning kan vara **Odefinierad**. Det händer när den del av data som den
 görs på saknar rader av målklassen eller av de övriga klasserna, eller när
 korrektionsfaktorn c inte kunde skattas eller ligger utanför intervallet från
@@ -584,7 +595,18 @@ antagande, en siffra för alla dolda fall. Ta de kända fallens beloppsvägda
 andel: deras sammanlagda andelsbelopp delat med deras sammanlagda belopp, inte
 medelvärdet av fallens andelar. Där stora fall har mindre andelar skulle
 medelvärdet överskatta värdet. Den beloppsvägda andelen ger rätt summa för en
-beloppsmix som de kända fallens, oavsett hur andelarna är fördelade. Värdet,
+beloppsmix som de kända fallens, oavsett hur andelarna är fördelade. Var noga
+med nämnaren. Säg att tre utbetalningar på 1 000, 4 000 och 2 000 kr har gett
+900 och 1 600 kr felaktigt utbetalt i de två första och inget i den tredje.
+Medelvärdet av de två fallens andelar är 65 %, deras beloppsvägda andel är 50 %
+(2 500 / 5 000) och andelen felaktigt utbetalt av alla utbetalningar är 35,7 %
+(2 500 / 7 000). Bara 50 % hör hemma i reglaget. De 35,7 % innehåller redan
+utbetalningarna utan fel, och att välja vilka rader som är dolda fall är
+mörkertalets egen uppgift, så de skulle räknas två gånger. En siffra på en
+annan grund, till exempel en andel av dagar i stället för av pengar, hör inte
+heller hemma där. Ta andelen från fall som hunnit hanteras färdigt, en siffra
+per regelverk (till exempel en ersättningsform), och använd en konfiguration
+per regelverk. Värdet,
 dess standardavvikelse och båda gränserna multipliceras med den, och ”Värdet
 framtaget som” säger då till exempel ”60 % räknas”. Gränserna ± tar inte med
 hur mycket andelen varierar mellan fall: över många dolda fall jämnas den
