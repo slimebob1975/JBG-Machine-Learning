@@ -2989,6 +2989,30 @@ class PredictionsHandler:
             return known[model_name]
         return next(iter(known.values()), None)
 
+    # 303r: the run panel names the model by a reviewed code, not engine text.
+    CORRECTION_MODEL_CODES = {"Cross-trained model": "cross_trained",
+                              "Retrained model": "retrained"}
+
+    def _report_correction_context(self, label, model_name):
+        """303r (asked 2026-12-07): before each correction-factor estimate, tell
+        the run panel its target class, model, number among the run's estimates,
+        and folds and repetitions. The bar restarts for each estimate, and
+        "folds done 0 of 16" alone read as repetitions."""
+        logger = self.handler.logger
+        if getattr(logger, "reports_inner_context", False) is not True:
+            return
+        plan = self.__dict__.get("_dark_number_estimates")
+        if not plan:
+            return
+        plan["done"] += 1
+        repeats = int(getattr(getattr(self.handler.config, "mode", None),
+                              "dark_number_flip_repeats", DarkNumberCalculator.FLIP_TEST_REPEATS))
+        logger.set_inner_context("correction_folds", {
+            "class": str(label), "model": self.CORRECTION_MODEL_CODES.get(model_name, "other"),
+            "estimate": min(plan["done"], max(plan["total"], 1)),
+            "estimates": max(plan["total"], 1),
+            "folds": DarkNumberCalculator.FLIP_TEST_FOLDS, "repeats": repeats})
+
     def _calculate_dark_number_corrections(self, model, X, Y, labels, flip_fraction, random_state, model_name):
         """Estimate one correction factor per one-vs-rest target for a specific model/data pairing."""
         corrs = {}
@@ -3015,6 +3039,7 @@ class PredictionsHandler:
             corr = 1.0
             corr_source = "fallback/unestimable"
             corr_model = model_name
+            self._report_correction_context(label, model_name)               # 303r
             if DARK_NUMBER_DEBUG_LOGGING:
                 self.handler.logger.print_info(
                     f"[DEBUG] Considering label: {label} among labels: {labels} for corr_estimator"
@@ -3445,6 +3470,9 @@ class PredictionsHandler:
         corrs_by_model = {}
         corr_sources_by_model = {}
         corr_models_by_model = {}
+        # 303r: which targets each model needs, first, so the run panel can say
+        # "estimate 2 of 6" for each correction factor.
+        plans = {}
         for model_index, (model, model_name, can_predict_proba) in enumerate(
             zip(models, model_names, supports_predict_proba)
         ):
@@ -3455,7 +3483,16 @@ class PredictionsHandler:
                 DarkNumberCalculator.correction_is_unused(real, predicted, probabilities, label, type)
                 for _, real, predicted, probabilities, _ in dependent_reports
             )]
-            required_labels = [label for label in target_labels if label not in unused_labels]
+            plans[model_index] = (dependent_reports, unused_labels,
+                                  [label for label in target_labels if label not in unused_labels])
+        self._dark_number_estimates = {
+            "done": 0, "total": sum(len(plan[2]) for plan in plans.values())}
+        for model_index, (model, model_name, can_predict_proba) in enumerate(
+            zip(models, model_names, supports_predict_proba)
+        ):
+            if model_index not in plans:
+                continue
+            dependent_reports, unused_labels, required_labels = plans[model_index]
             if model_index == 0 and X_cv_training is not None and Y_cv_training is not None:
                 corr_X, corr_Y = X_cv_training, Y_cv_training
             else:

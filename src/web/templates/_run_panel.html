@@ -26,6 +26,13 @@
                            "fit_elapsed": _("Final training of the chosen pipeline"),
                            "search_elapsed": _("Parameter search for the chosen pipeline, time unknown"),
                            "search_restarted": _("Parameter search for the chosen pipeline, restarted with fewer workers (memory)")} %}
+    {# 303r: a correction-factor estimate says which class and model it is, and
+       what its count is made of; the bar restarts for each estimate. #}
+    {% set context_models = {"cross_trained": _("Cross-trained model"), "retrained": _("Final model"),
+                             "other": _("model")} %}
+    {% set context_label = _("Correction factor, class {cls}, {model} (estimate {n} of {total})") %}
+    {% set context_count = _("folds done {done} of {total} ({folds} folds × {repeats} repetitions)") %}
+    {% set ctx = inner.context if inner and inner.context else none %}
     {# 303m: without an estimate, the time so far and no bar. #}
     {% set elapsed_kinds = ["fit_elapsed", "search_elapsed", "search_restarted"] %}
     {% set elapsed = inner and inner.kind in elapsed_kinds %}
@@ -35,9 +42,11 @@
     <div class="inner-progress" data-run-inner data-inner-labels="{{ inner_labels | tojson | forceescape }}"
          data-inner-of="{{ _('of') }}" data-inner-timed="grid_search" data-inner-about="{{ _('about') }}"
          data-inner-under-minute="{{ _('under 1 min') }}"
-         data-inner-elapsed="{{ elapsed_kinds | tojson | forceescape }}" data-inner-so-far="{{ _('so far') }}"{% if not inner %} hidden{% endif %}>
-      <p class="hint"><span data-inner-label>{{ inner_labels.get(inner.kind, "") if inner }}</span>:
-        <span data-inner-count>{% if inner and inner.kind == "grid_search" %}{{ minutes(inner.done) }} {{ _("of") }} {{ _("about") }} {{ minutes(inner.total) }}{% elif elapsed %}{{ minutes(inner.done) }} {{ _("so far") }}{% elif inner %}{{ inner.done }} {{ _("of") }} {{ inner.total }}{% endif %}</span></p>
+         data-inner-elapsed="{{ elapsed_kinds | tojson | forceescape }}" data-inner-so-far="{{ _('so far') }}"
+         data-inner-context-label="{{ context_label }}" data-inner-context-count="{{ context_count }}"
+         data-inner-context-models="{{ context_models | tojson | forceescape }}"{% if not inner %} hidden{% endif %}>
+      <p class="hint"><span data-inner-label>{% if ctx %}{{ context_label.format(cls=ctx["class"], model=context_models.get(ctx.model, ""), n=ctx.estimate, total=ctx.estimates) }}{% else %}{{ inner_labels.get(inner.kind, "") if inner }}{% endif %}</span>:
+        <span data-inner-count>{% if ctx %}{{ context_count.format(done=inner.done, total=inner.total, folds=ctx.folds, repeats=ctx.repeats) }}{% elif inner and inner.kind == "grid_search" %}{{ minutes(inner.done) }} {{ _("of") }} {{ _("about") }} {{ minutes(inner.total) }}{% elif elapsed %}{{ minutes(inner.done) }} {{ _("so far") }}{% elif inner %}{{ inner.done }} {{ _("of") }} {{ inner.total }}{% endif %}</span></p>
       <div class="progress thin" role="progressbar" aria-valuemin="0" aria-valuemax="100"
            aria-valuenow="{{ inner_percent }}" data-inner-meter{% if elapsed %} hidden{% endif %}>
         <div class="bar" data-inner-bar style="width: {{ inner_percent }}%"></div>

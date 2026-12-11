@@ -37,9 +37,51 @@ FINAL_FIT_KINDS = frozenset({"final_fit", "grid_search"}) | ELAPSED_KINDS
 INNER_KINDS = frozenset(INNER_PROGRESS.values()) | FINAL_FIT_KINDS
 
 
+# 303r: what an inner progress belongs to. Only correction_folds has one: the
+# Dark Number estimate's target class, its model, its number among the run's
+# estimates, and its folds and repetitions.
+CONTEXT_MODELS = frozenset({"cross_trained", "retrained", "other"})
+CLASS_NAME_LIMIT = 40
+
+
+def inner_context(kind, context) -> dict[str, Any] | None:
+    """The reviewed context fields, or None when ``context`` does not fit."""
+    if kind != "correction_folds" or not isinstance(context, dict):
+        return None
+    counts = {}
+    for name in ("estimate", "estimates", "folds", "repeats"):
+        value = context.get(name)
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100000:
+            return None
+        counts[name] = value
+    if counts["estimate"] > counts["estimates"]:
+        return None
+    label = context.get("class")
+    model = context.get("model")
+    if not isinstance(label, str) or model not in CONTEXT_MODELS:
+        return None
+    label = "".join(ch for ch in label if ch.isprintable()).strip()[:CLASS_NAME_LIMIT]
+    return {"class": label, "model": model, **counts}
+
+
 def _inner(events) -> dict[str, Any] | None:
-    """The inner progress, if it was recorded after the newest stage marker."""
-    for event in reversed(tuple(events)):
+    """The inner progress, if it was recorded after the newest stage marker.
+    303r: with its context, if one for its kind was recorded in the stage."""
+    import json
+    events = tuple(events)
+    context = None
+    for event in reversed(events):
+        message = event.message
+        if isinstance(message, str) and message.startswith("jbg_stage:"):
+            break
+        if isinstance(message, str) and message.startswith("jbg_inner_context:"):
+            try:
+                found = json.loads(message[len("jbg_inner_context:"):])
+                context = (found.get("kind"), inner_context(found.get("kind"), found))
+            except (ValueError, AttributeError):
+                context = None
+            break
+    for event in reversed(events):
         message = event.message
         if not isinstance(message, str):
             continue
@@ -54,7 +96,10 @@ def _inner(events) -> dict[str, Any] | None:
             done, total = int(parts[1]), int(parts[2])
             if total < 1 or done > total:
                 return None
-            return {"kind": parts[0], "done": done, "total": total}
+            found = {"kind": parts[0], "done": done, "total": total}
+            if context is not None and context[0] == parts[0] and context[1] is not None:
+                found["context"] = context[1]
+            return found
     return None
 
 

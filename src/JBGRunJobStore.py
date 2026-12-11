@@ -27,6 +27,7 @@ from JBGRunProgress import ProgressEvent
 
 STAGE_MARKER = "jbg_stage:"     # 285m2: exact task stages, recorded by the worker
 INNER_MARKER = "jbg_inner:"     # 297a: inner progress, at most one event per run
+CONTEXT_MARKER = "jbg_inner_context:"   # 303r: what the inner progress belongs to
 
 TABLE_PREFIX = "jbg_run_"
 TERMINAL_STATES = frozenset({RunStatus.SUCCEEDED, RunStatus.FAILED, RunStatus.CANCELLED,
@@ -478,7 +479,8 @@ class RunJobStore:
         keep = set()
         for condition in (events.c.percent.is_not(None),
                           events.c.message.startswith(STAGE_MARKER, autoescape=True),
-                          events.c.message.startswith(INNER_MARKER, autoescape=True)):
+                          events.c.message.startswith(INNER_MARKER, autoescape=True),
+                          events.c.message.startswith(CONTEXT_MARKER, autoescape=True)):
             newest = connection.execute(
                 select(func.max(events.c.event_id))
                 .where(events.c.run_id == run.key, condition)).scalar_one()
@@ -522,6 +524,33 @@ class RunJobStore:
                     run_id=run.key, created_at=_now(),
                     message=f"{INNER_MARKER}{kind}:{done}:{total}", percent=None))
                 self._prune(connection, run)
+
+    def record_inner_context(self, run: RunReference, kind: str, context: dict) -> None:
+        """303r (asked 2026-12-07): what the inner progress of ``kind`` belongs
+        to, as one event that replaces the previous one. Reviewed fields only
+        (JBGRunOverview.inner_context). The one exception to "never engine
+        text": a Dark Number estimate's target class name, a value from the
+        user's data (agreed 2026-12-07), cut to 40 characters and shown only to
+        the run's owner."""
+        import json
+        from JBGRunOverview import inner_context
+        clean = inner_context(kind, context)
+        if clean is None:
+            raise ValueError("unknown inner progress context")
+        events = self._events
+        with self._engine.begin() as connection:
+            exists = connection.execute(
+                select(self._jobs.c.run_id).where(self._jobs.c.run_id == run.key)).first()
+            if exists is None:
+                raise KeyError("unknown run reference")
+            connection.execute(delete(events).where(
+                events.c.run_id == run.key,
+                events.c.message.startswith(CONTEXT_MARKER, autoescape=True)))
+            connection.execute(insert(events).values(
+                run_id=run.key, created_at=_now(),
+                message=CONTEXT_MARKER + json.dumps({"kind": kind, **clean}, ensure_ascii=False),
+                percent=None))
+            self._prune(connection, run)
 
     def progress(self, run: RunReference) -> tuple[ProgressEvent, ...]:
         self.get(run)  # unknown runs raise KeyError, as in RunProgressService

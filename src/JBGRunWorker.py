@@ -147,6 +147,17 @@ class StoreProgressLogger:
             print(f"[JBGRunWorker] inner progress not recorded: {type(error).__name__}",
                   file=sys.stderr)
 
+    reports_inner_context = True    # 303r: the engine checks this before set_inner_context
+
+    def set_inner_context(self, kind, context):
+        """303r: what the next inner progress of ``kind`` belongs to (see
+        JBGRunJobStore.record_inner_context). Never stops the run."""
+        try:
+            self._store.record_inner_context(self._run, kind, context)
+        except Exception as error:
+            print(f"[JBGRunWorker] inner progress context not recorded: {type(error).__name__}",
+                  file=sys.stderr)
+
     def start_inline_progress(self, key, description, final_count, tooltip):
         result = self._logger.start_inline_progress(key, description, final_count, tooltip)
         from JBGRunOverview import INNER_PROGRESS
