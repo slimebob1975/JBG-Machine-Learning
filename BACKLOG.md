@@ -19,6 +19,15 @@ decision.
 ### Now: stabilisation
 
 - [ ] Bugs reported in use: added here as they are found.
+- [ ] In the version after 303o's: stop reading the settings names before
+  303o (`DEFAULT_HOST`, `DEFAULT_*_CATALOG`, `DEFAULT_*_TABLE`,
+  `JBG_METADATA_DB_*`), once every installation uses the new ones.
+- [ ] Decide whether the two saved-model fixtures in the tests folder
+  (config-save and model-save, .sav) stay tracked: `.gitignore` excludes
+  them, but they were committed before (found with 303p). Check first that no test needs them as
+  committed files.
+- [ ] If wanted: a 0.1 step on the share slider (303t), so that for instance
+  72.9 can be set exactly (the step is 1 %).
 - [ ] The interim configuration catalog (285d, design gap 10): project runs
   use the configuration repository since 288a, but the API still serves
   Voilà's saved configurations (`GET /api/configurations`,
@@ -37,8 +46,7 @@ decision.
 
 - [ ] Modernize and execute SQL/CSV web GUI acceptance protocols during
   Azure acceptance, rather than before deployment.
-- [ ] The resource management items below: lazy neural-network imports and
-  one check on Azure.
+- [ ] The resource management item below: one check on Azure.
 - [ ] Decide whether to retire the legacy Voilà interface before Azure.
 - [ ] Modernize README (done in 303n) and establish a tested, tagged pre-Azure release.
 - [ ] Verify portable configurations against the actual Azure installation
@@ -51,15 +59,12 @@ What is in place and what was measured: `docs/resource_management.md`. The
 in Git history. No calibration programme, cost model or shadow policy unless
 a real run shows a problem (decided 2026-12-02).
 
-- [ ] After 302v (neural-network frameworks load only when used), on
-  Windows: measure the server start and one ordinary run (`python -X
-  importtime -c "import JBGHandler"` from `src`), and check whether
-  `libiomp5md.dll` still loads in ordinary runs.
 - [ ] One check on Azure: worker ceiling, cgroup memory figures in the
   heartbeat log and the Översikt peaks, and Stop now on a running run.
 - [ ] Feature search with cheap estimators ran faster serially (302s). After
-  302v lowers the start-up cost, decide whether small candidate budgets
-  should use one worker.
+  302v and 303v lowered the start-up cost (importing JBGHandler: 9.6 s on
+  Windows before 303v), decide whether small candidate budgets should use one
+  worker.
 - [ ] Only if concurrent runs are enabled: one worker budget shared by runs.
 
 ### Later, if asked

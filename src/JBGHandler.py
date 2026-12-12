@@ -17,7 +17,6 @@ import langdetect
 import numpy as np
 import pandas as pd
 from scipy import sparse as scipy_sparse
-from lexicalrichness import LexicalRichness
 from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer
 from sklearn.feature_selection import RFE
 from sklearn.impute import SimpleImputer
@@ -686,9 +685,14 @@ class DatasetHandler:
             else:
                 self.handler.logger.print_key_value_pair("Detected language is", my_language)
 
-        # Calculate the lexical richness
+        # Calculate the lexical richness. 303v: imported here, not at start-up
+        # (with TextBlob, NLTK and matplotlib it took 4.6 s and about 170 MB in
+        # every process that imports this module). The statistic only goes to
+        # the log, so a missing package gives the warning below, as other errors
+        # here do; the server checks at start that it is installed.
         try:
-            lex = LexicalRichness(' '.join(dataset)) 
+            from lexicalrichness import LexicalRichness
+            lex = LexicalRichness(' '.join(dataset))
             self.handler.logger.print_key_value_pair("#Words, #Terms and TTR for original text is", "{0}, {1}, {2:5.2f} %".format(lex.words,lex.terms,100*float(lex.ttr)))
         except Exception as e:
             self.handler.logger.print_warning(f"Could not calculate lexical richness: {e}")

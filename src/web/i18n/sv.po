@@ -3501,3 +3501,13 @@ msgstr "Till exempel den andel av ett belopp som visat sig vara felaktigt utbeta
 msgid "{share} % counted"
 msgstr "{share} % räknas"
 
+# 303v: packages loaded only when used, checked at start-up.
+msgid "Packages"
+msgstr "Paket"
+
+msgid "not installed"
+msgstr "inte installerat"
+
+msgid "Runs log a warning instead of the text statistics (words, terms and type-token ratio). Install the packages in requirements.txt."
+msgstr "Körningar loggar en varning i stället för textstatistiken (ord, termer och typ-token-kvot). Installera paketen i requirements.txt."
+

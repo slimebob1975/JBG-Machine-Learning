@@ -10,7 +10,6 @@ from typing import Any, Mapping, Union
 
 import numpy as np
 import pandas
-import IPython.display
 from scipy import sparse as scipy_sparse
 from JBGCVReporting import CV_TARGET_COLUMNS
 
@@ -219,6 +218,7 @@ def print_html(*args, **kwargs) -> None:
         else:
             text = html_wrapper("p", text)
         
+        import IPython.display          # 303v: only the Voila notebook shows HTML
         IPython.display.display(IPython.display.HTML(text))
 
 def positive_int_or_none(value: int) -> bool:

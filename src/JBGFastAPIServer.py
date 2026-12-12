@@ -169,6 +169,12 @@ def create_server_app(*, settings: MetadataStoreSettings | None = None,
     @asynccontextmanager
     async def lifespan(app):
         problem = metadata_state["problem"] = prepare_metadata()
+        # 303v: packages loaded only when used are checked now, not when used.
+        from JBGServerSettings import missing_packages
+        for package in missing_packages():
+            print(f"[JBG] WARNING: the package {package} is not installed; runs will log a "
+                  "warning instead of the text statistics. Install requirements.txt.",
+                  flush=True)
         if problem is None:
             dispatcher.start()
         else:

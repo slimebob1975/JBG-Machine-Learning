@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import numpy as np
-import matplotlib.pyplot as plt
 from sklearn.base import BaseEstimator, clone
 from numpy.polynomial.polynomial import Polynomial
 from sklearn.ensemble import AdaBoostClassifier, RandomForestClassifier, VotingClassifier
@@ -157,6 +156,7 @@ class DarkNumberCorrectionFactorRegressor(BaseEstimator):
         return self.sample_results_
 
     def plot(self):
+        import matplotlib.pyplot as plt     # 303v: only the plot needs it
         if self.sample_results_ is None:
             raise RuntimeError("Must call fit() before plotting.")
 

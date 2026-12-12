@@ -5,6 +5,12 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303v - Faster start: packages loaded where they are used (2026-12-11)
+
+- Measured on Windows after 302v (2026-12-11): no PyTorch, TensorFlow or JAX at start-up and no `libiomp5md.dll` in an ordinary process, but importing `JBGHandler` took 9.6 s, of which `lexicalrichness` (with TextBlob, NLTK and matplotlib, about 170 MB) took 4.6 s and IPython 1.4 s. Agreed 2026-12-11, as preparation for Azure: `lexicalrichness` is imported inside the existing `try` of the text statistic (words, terms and type-token ratio, which only goes to the log), IPython where `Helpers` shows HTML in the Voilà notebook, and matplotlib in the Dark Number correction regressor's `plot`. The server, its run workers and the cross-validation workers no longer load them; behaviour and results are unchanged.
+- A missing text-statistics package is found at server start without importing it (`missing_packages`, by looking the packages up): the server prints a warning and Settings → Server shows it under Packages. A run then logs a warning instead of the statistic and goes on, as with other errors there.
+- BACKLOG: the measurement item is done; the feature-search worker question notes the lower start-up cost; three small items are written down (stop reading the settings names before 303o in a later version, whether the two saved-model fixtures stay tracked, a 0.1 step on the share slider).
+
 ## Revision 303u - Notes on the value share and on cases not yet discovered (2026-12-10)
 
 - Documentation only, after the user's second study of claim shares (asked 2026-12-10). It confirmed 303t's concept: an amount-weighted share among the cases with a claim, one per benefit regime, and the expected value as the chance of a hidden case times its amount times that share.

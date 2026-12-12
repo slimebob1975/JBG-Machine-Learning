@@ -99,4 +99,29 @@ def server_settings_overview(metadata, sql_server, *, data_root: Path | None, ma
     ]
     if memory_bytes:
         rows.append(SettingRow(files, "Memory (GiB)", round(memory_bytes / 2**30, 1)))
+    # 303v: a package loaded only when used, that is not installed.
+    for package in missing_packages():
+        rows.append(SettingRow("Packages", package, "not installed", translate=True,
+                               warning=MISSING_PACKAGE_WARNING))
     return tuple(rows)
+
+
+# 303v: packages loaded only when used, checked at start-up without loading
+# them, so a missing one is known at once rather than when a run gets there.
+LAZY_PACKAGES = ("lexicalrichness", "textblob", "nltk")
+MISSING_PACKAGE_WARNING = ("Runs log a warning instead of the text statistics (words, terms "
+                           "and type-token ratio). Install the packages in requirements.txt.")
+
+
+def missing_packages() -> tuple[str, ...]:
+    """303v: the packages in LAZY_PACKAGES that Python cannot find. Looking a
+    package up does not import it."""
+    from importlib.util import find_spec
+    missing = []
+    for package in LAZY_PACKAGES:
+        try:
+            if find_spec(package) is None:
+                missing.append(package)
+        except (ImportError, ValueError):
+            missing.append(package)
+    return tuple(missing)
