@@ -5,6 +5,14 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303w - Dark Numbers per category, weighted together (2026-12-12)
+
+- Asked 2026-12-12, for a dataset of 24 funds: **Compute a weighted average by stratifying over** in the configuration's Dark Numbers section chooses a categorical or group column (with "Pass on metadata", also a column the model does not use). Empty, the default, is no stratification, as before.
+- When set, the run keeps the common Dark Numbers unchanged and then, per category, trains two temporary models on the category's rows with the same pipeline and the common run's hyperparameters (no new parameter search; the cross-trained one on the category's rows of the common training part, the final one on all its rows) and computes the four estimates, `c` and the value as for the common model. The temporary models are not saved.
+- Each category is weighted by its share of the rows; a category whose estimate is undefined is left out of that estimate's average and the others' weights are renormalised. A summed value is the categories' sum (spreads added as variances), an average value is weighted like D.
+- The result is `dark_number_strata_<run>.json` next to the Dark Number CSV files. Results → Dark Numbers shows the weighted average (with the number of categories behind each estimate), each category folded with its rows and weight, and then the common model's result. The run panel says "category k of n" during the correction factor; category names are never written to the log or the run events.
+- Both user guides describe the setting and the result; portable configurations carry and remap the column; the method record lists it.
+
 ## Revision 303v - Faster start: packages loaded where they are used (2026-12-11)
 
 - Measured on Windows after 302v (2026-12-11): no PyTorch, TensorFlow or JAX at start-up and no `libiomp5md.dll` in an ordinary process, but importing `JBGHandler` took 9.6 s, of which `lexicalrichness` (with TextBlob, NLTK and matplotlib, about 170 MB) took 4.6 s and IPython 1.4 s. Agreed 2026-12-11, as preparation for Azure: `lexicalrichness` is imported inside the existing `try` of the text statistic (words, terms and type-token ratio, which only goes to the log), IPython where `Helpers` shows HTML in the Voilà notebook, and matplotlib in the Dark Number correction regressor's `plot`. The server, its run workers and the cross-validation workers no longer load them; behaviour and results are unchanged.

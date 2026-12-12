@@ -265,6 +265,9 @@ def add_configuration_tab(app, *, principal_dependency, render, redirect, active
                 context["value_columns"] = roles.by_role("numeric") if roles is not None else []
                 # 302b: with "Pass on metadata", also the columns the model does not use.
                 context["value_meta_columns"] = roles.by_role("ignored") if roles is not None else []
+                # 303w: stratify the Dark Numbers over a categorical or group column.
+                context["stratify_columns"] = (roles.by_role("categorical") + roles.by_role("group")
+                                               if roles is not None else [])
                 context["class_source"] = (
                     {"project_id": pid, "dataset_id": active["dataset_id"],
                      "column": roles.class_column, "dataset": active["name"]}

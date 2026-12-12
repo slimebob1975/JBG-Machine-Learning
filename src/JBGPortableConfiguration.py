@@ -24,7 +24,7 @@ PORTABLE_FIELDS = {
         dark_number_alpha dark_number_c_max dark_number_c_warning
         dark_number_flip_fraction dark_number_flip_repeats dark_number_method
         dark_number_sampling_policy dark_number_standard_estimator
-        dark_number_target dark_number_value_column dark_number_value_counted
+        dark_number_stratify_by dark_number_target dark_number_value_column dark_number_value_counted
         dark_number_value_iterations
         dark_number_value_method dark_number_value_sample_rows
         dark_number_value_selection decision_policy
@@ -223,7 +223,8 @@ def remap_settings(settings, reference, destination, mapping):
     source = reference.as_mapping() if reference else {}
     target = destination.as_mapping() if destination else {}
     value = settings["mode"].get("dark_number_value_column")
-    names = set(source) | ({value} if value else set())
+    stratum = settings["mode"].get("dark_number_stratify_by")                 # 303w
+    names = set(source) | ({value} if value else set()) | ({stratum} if stratum else set())
     if set(mapping) - names or (mapping and not destination):
         _invalid("invalid portable column mapping")
     renamed = [mapping.get(k, k) for k in names]
@@ -234,6 +235,8 @@ def remap_settings(settings, reference, destination, mapping):
             _invalid("portable column mapping does not match destination roles")
     if value in mapping:
         settings["mode"]["dark_number_value_column"] = mapping[value]
+    if stratum in mapping:
+        settings["mode"]["dark_number_stratify_by"] = mapping[stratum]
     warnings = []
     if reference and destination:
         from JBGDatasetRoles import ROLES

@@ -280,6 +280,9 @@ class ConfigurationService:
             if (mode.get("dark_number_value_column")
                     and mode["dark_number_value_column"] not in roles.as_mapping()):
                 warnings.append("dark_number_value_column_unverified")
+            if (mode.get("dark_number_stratify_by")                        # 303w
+                    and mode["dark_number_stratify_by"] not in roles.as_mapping()):
+                warnings.append("dark_number_stratify_by_unverified")
         if mode.get("calculate_dark_numbers") and mode.get("dark_number_target"):
             warnings.append("dark_number_target_unverified")
         return stored, warnings

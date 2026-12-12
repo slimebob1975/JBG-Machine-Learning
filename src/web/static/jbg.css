@@ -459,3 +459,8 @@ form.cell-link .link-button { font-size: inherit; white-space: nowrap; }
 
 /* 303q: what exactly is wrong, under a failed validation check. */
 .check-detail { color: var(--ink2); margin-left: 1.4em; display: inline-block; }
+/* 303w: Dark Numbers per category, one folded section each. */
+.dark-strata details.dark-stratum { border: 1px solid var(--line, #ddd); border-radius: 4px;
+  margin: 4px 0; padding: 4px 8px; }
+.dark-strata details.dark-stratum > summary { cursor: pointer; }
+.dark-strata details.dark-stratum[open] { padding-bottom: 8px; }

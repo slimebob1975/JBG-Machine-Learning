@@ -337,6 +337,7 @@ class TaskRunner:
                 self.logger.print_warning(f"Dark Number value: the column {column} is not numeric; "
                                           "no value is estimated.")
                 return
+            self.__dict__["_dark_value_numbers"] = numbers                    # 303w: per category too
             self.ph.dark_numbers = add_values(
                 self.ph.dark_numbers,
                 probabilities=self.ph.__dict__.get("dark_number_class_probabilities") or {},
@@ -351,6 +352,146 @@ class TaskRunner:
         except Exception as error:
             self.logger.print_warning(f"Dark Number value could not be estimated: "
                                       f"{type(error).__name__}: {error}")
+
+    def _dark_value_options(self) -> dict:
+        """301z, 303t: how the Dark Number value is found (303w: shared by the
+        common estimate and the categories')."""
+        mode = getattr(self.config, "mode", None)
+        return {"method": getattr(mode, "dark_number_value_method", "sum"),
+                "selection": getattr(mode, "dark_number_value_selection", "uniform"),
+                "sample_rows": getattr(mode, "dark_number_value_sample_rows", None),
+                "iterations": int(getattr(mode, "dark_number_value_iterations", 1000)),
+                "random_state": int(getattr(mode, "random_state", None) or 42),
+                "counted": float(getattr(mode, "dark_number_value_counted", 100.0))}
+
+    def _row_column(self, column: str):
+        """303w: a column of the training rows, aligned to them, also one the
+        model does not use (with "Pass on metadata", read by the rows' IDs as
+        for the value column, 302b). None, with a warning, when it is not there."""
+        import pandas as pd
+        raw = getattr(self.dh, "dataset", None)
+        if raw is not None and column in raw:
+            return raw[column].reindex(self.dh.Y.index)
+        mode = getattr(self.config, "mode", None)
+        if bool(getattr(mode, "use_metas", False)) and hasattr(self.datalayer, "read_columns"):
+            id_column = self.config.get_id_column_name()
+            read = pd.DataFrame(self.datalayer.read_columns([id_column, column]),
+                                columns=[id_column, column])
+            _, read_keys = self.dh.split_keys_from_dataset(read, id_column)
+            return pd.Series(list(self.dh.keys.map(dict(zip(read_keys, read[column])))),
+                             index=self.dh.Y.index)
+        self.logger.print_warning(
+            "Dark Numbers per category: the stratification column is not one of the model's "
+            "columns; turn on Pass on metadata to use it. No categories are computed.")
+        return None
+
+    def _add_dark_number_strata(self, cross_trained_model, trained_model, calculation_type) -> None:
+        """303w (asked 2026-12-12): with "Compute a weighted average by
+        stratifying over" set, the Dark Numbers of each category on its own,
+        from temporary models with the common run's pipeline and hyperparameters
+        (JBGDarkNumberStrata). The common result is kept as it was computed and
+        saved. Never stops the run: a category that fails is reported as failed.
+        Category names stay in the run's own files, never in the log."""
+        mode = getattr(self.config, "mode", None)
+        column = (getattr(mode, "dark_number_stratify_by", "") or "").strip()
+        if not column or self.regression_suite:
+            return
+        import JBGDarkNumberStrata as strata_file
+        try:
+            labels = self._row_column(column)
+        except Exception as error:
+            self.logger.print_warning(f"Dark Numbers per category: the stratification column "
+                                      f"could not be read ({type(error).__name__}).")
+            return
+        if labels is None:
+            return
+        groups = strata_file.stratum_groups(labels)
+        if not 2 <= len(groups) <= strata_file.MAX_STRATA:
+            self.logger.print_warning(
+                f"Dark Numbers per category: the stratification column has {len(groups)} "
+                f"categories; between 2 and {strata_file.MAX_STRATA} are needed. "
+                "No categories are computed.")
+            return
+        ph = self.ph
+        saved = {key: value for key, value in ph.__dict__.items() if "dark_numb" in key}
+        total_rows = len(self.dh.Y)
+        results = []
+        try:
+            for number, (name, index) in enumerate(groups, start=1):
+                self.logger.print_progress(
+                    message=f"Dark numbers, category {number} of {len(groups)}")
+                for key in [key for key in ph.__dict__ if "dark_numb" in key]:
+                    del ph.__dict__[key]                  # every category starts afresh
+                ph.dark_numbers = ph.dark_numb_conf_matrix = None
+                ph.__dict__["_dark_number_stratum"] = (number, len(groups))
+                entry = {"category": name, "rows": len(index),
+                         "weight": len(index) / total_rows if total_rows else 0.0}
+                try:
+                    entry.update(self._dark_numbers_of_stratum(
+                        index, cross_trained_model, trained_model, calculation_type))
+                except Exception as error:
+                    entry.update(status="failed", reason=type(error).__name__, table=None)
+                    self.logger.print_warning(
+                        f"Dark Numbers per category: category {number} of {len(groups)} "
+                        f"failed ({type(error).__name__}).")
+                results.append(entry)
+        finally:
+            for key in [key for key in ph.__dict__ if "dark_numb" in key]:
+                del ph.__dict__[key]
+            ph.__dict__.update(saved)
+        try:
+            path = strata_file.write(
+                strata_file.strata_path(self.config.get_output_filepath("dark_numbers")),
+                column=column, value_method=getattr(mode, "dark_number_value_method", "sum"),
+                strata=results)
+        except Exception as error:
+            self.logger.print_warning(f"Dark Numbers per category could not be saved "
+                                      f"({type(error).__name__}).")
+            return
+        done = sum(1 for entry in results if entry.get("status") == "ok")
+        self.logger.print_info(f"Dark Numbers per category: {done} of {len(results)} "
+                               f"categories have a result ({path.name}).")
+
+    def _dark_numbers_of_stratum(self, index, cross_trained_model, trained_model,
+                                 calculation_type) -> dict:
+        """303w: one category's Dark Number table, from temporary models trained
+        on its rows of the common split (training part for the cross-trained
+        model, all its rows for the retrained one)."""
+        from JBGDarkNumberStrata import table_records
+        Y, X = self.dh.Y, self.dh.X
+        rows = Y.index.isin(index)
+        X_s, Y_s = X[rows], Y[rows]
+        training = self.dh.Y_train.index.isin(index)
+        X_tr, Y_tr = self.dh.X_train[training], self.dh.Y_train[training]
+        X_te = Y_te = None
+        if self.dh.Y_validation is not None:
+            testing = self.dh.Y_validation.index.isin(index)
+            if testing.any():
+                X_te, Y_te = self.dh.X_validation[testing], self.dh.Y_validation[testing]
+        target = self.config.get_dark_number_target() or None
+        if target and not (Y_s.astype(str) == str(target)).any():
+            return {"status": "undefined", "reason": "no_target", "table": None}
+        if Y_tr.nunique() < 2 or Y_s.nunique() < 2:
+            return {"status": "undefined", "reason": "one_class", "table": None}
+        cross_trained = self.ph.fit_temporary_copy(cross_trained_model, X_tr, Y_tr)
+        retrained = self.ph.fit_temporary_copy(trained_model, X_s, Y_s)
+        compute = getattr(self.ph, "get_dark_numbers_with_standard_estimator",
+                          self.ph.get_dark_numbers)
+        compute(X=X_s, Y=Y_s, type=calculation_type,
+                models=[cross_trained, retrained],
+                model_names=["Cross-trained model", "Retrained model"],
+                X_validation=X_te, Y_validation=Y_te,
+                X_cv_training=X_tr, Y_cv_training=Y_tr, target_class=target)
+        table = self.ph.dark_numbers
+        numbers = self.__dict__.get("_dark_value_numbers")
+        if numbers is not None and table is not None and not table.empty:
+            from JBGDarkNumberValue import add_values
+            table = add_values(table, labels=Y_s, values=numbers,
+                               probabilities=self.ph.__dict__.get("dark_number_class_probabilities") or {},
+                               **self._dark_value_options())
+        if table is None or table.empty:
+            return {"status": "failed", "reason": "failed", "table": None}
+        return {"status": "ok", "reason": "", "table": table_records(table)}
 
     def train_model__task(self) -> dict:
         """ 
@@ -557,6 +698,7 @@ class TaskRunner:
         self._add_dark_number_values()                                     # 301z
         self.ph.evaluate_dark_numbers(self.config.get_output_filepath("dark_numbers"),
                                       self.config.get_output_filepath("dark_numb_conf_matrix"))
+        self._add_dark_number_strata(cross_trained_model, trained_model, calculation_type)   # 303w
 
         return {}
 

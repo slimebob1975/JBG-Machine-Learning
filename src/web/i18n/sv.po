@@ -3511,3 +3511,67 @@ msgstr "inte installerat"
 msgid "Runs log a warning instead of the text statistics (words, terms and type-token ratio). Install the packages in requirements.txt."
 msgstr "Körningar loggar en varning i stället för textstatistiken (ord, termer och typ-token-kvot). Installera paketen i requirements.txt."
 
+
+# 303w: Dark Numbers per category, weighted together.
+msgid "Compute a weighted average by stratifying over"
+msgstr "Beräkna ett viktat medelvärde genom att stratifiera över"
+
+msgid "A categorical column, such as a fund. The Dark Numbers are then also computed for each category on its own, with temporary models of the same pipeline and hyperparameters trained on the category's rows, and weighted together by the categories' shares of the rows. This takes about as long again per category. Empty: no stratification."
+msgstr "En kategorisk kolumn, till exempel en fond. Mörkertalen beräknas då också för varje kategori för sig, med tillfälliga modeller av samma pipeline och hyperparametrar tränade på kategorins rader, och vägs samman efter kategoriernas andelar av raderna. Det tar ungefär lika lång tid till per kategori. Tomt: ingen stratifiering."
+
+msgid "No stratification"
+msgstr "Ingen stratifiering"
+
+msgid "The Dark Numbers stratification column could not be verified."
+msgstr "Mörkertalens stratifieringskolumn kunde inte kontrolleras."
+
+msgid ", category {k} of {m}"
+msgstr ", kategori {k} av {m}"
+
+msgid "Undefined in every category"
+msgstr "Odefinierat i alla kategorier"
+
+msgid "No rows of the target class in this category"
+msgstr "Inga rader av målklassen i den här kategorin"
+
+msgid "Only one class in this category's rows"
+msgstr "Bara en klass bland kategorins rader"
+
+msgid "The computation failed for this category"
+msgstr "Beräkningen misslyckades för den här kategorin"
+
+msgid "Categories"
+msgstr "Kategorier"
+
+msgid "Weighted average over the categories of"
+msgstr "Viktat medelvärde över kategorierna i"
+
+msgid "categories have a result."
+msgstr "kategorier har ett resultat."
+
+msgid "Each category has its own temporary models, trained on its rows with the common model's pipeline and hyperparameters, and is weighted by its share of the rows. A category whose estimate is undefined is left out of that estimate's average, and the others' weights are renormalised."
+msgstr "Varje kategori har egna tillfälliga modeller, tränade på dess rader med den gemensamma modellens pipeline och hyperparametrar, och vägs efter sin andel av raderna. En kategori vars skattning är odefinierad lämnas utanför den skattningens medelvärde, och de övrigas vikter normeras om."
+
+msgid "The value is the categories' values weighted in the same way."
+msgstr "Värdet är kategoriernas värden viktade på samma sätt."
+
+msgid "The value is the sum of the categories' values."
+msgstr "Värdet är summan av kategoriernas värden."
+
+msgid "The categories are shown as shares among the other classes."
+msgstr "Kategorierna visas som andelar bland de andra klasserna."
+
+msgid "At least one category's estimate exceeded 100 % and is counted as 100 %."
+msgstr "Minst en kategoris skattning översteg 100 % och räknas som 100 %."
+
+msgid "No category has a result."
+msgstr "Ingen kategori har ett resultat."
+
+msgid "Per category"
+msgstr "Per kategori"
+
+msgid "weight"
+msgstr "vikt"
+
+msgid "All categories, one common model"
+msgstr "Alla kategorier, en gemensam modell"

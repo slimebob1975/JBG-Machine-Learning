@@ -28,7 +28,13 @@ DARK_REASONS = {"unestimable": "cannot be estimated", "missing": "missing",
                 "undefined rate": "Undefined: this part has no rows of the target class or "
                                   "none of the other classes",
                 "undefined correction": "Undefined: no usable correction factor (c), the "
-                                        "pipeline is ill-suited to this problem"}
+                                        "pipeline is ill-suited to this problem",
+                # 303w: a weighted average over the categories.
+                "undefined in every category": "Undefined in every category"}
+# 303w: why a category of a stratified run has no result.
+STRATUM_REASONS = {"no_target": "No rows of the target class in this category",
+                   "one_class": "Only one class in this category's rows",
+                   "failed": "The computation failed for this category"}
 DARK_COLUMNS = {"Model type": "Estimate", "type": "Calculation", "target": "Target class",
                 "alphas": "Alpha", "corr": "Correction (c)", "corr_model": "Correction from",
                 "corr_source": "Basis of the correction", "dark_number": "Dark Number",
@@ -516,6 +522,7 @@ def add_results_tab(app, *, principal_dependency, render, active_project, runs, 
                    "correctable": False, "corrected": {}, "correction_log": [], "review": None,
                    "correction_source": "",
                    "dark_estimates": DARK_ESTIMATES, "dark_reasons": DARK_REASONS,
+                   "dark_strata": None, "stratum_reasons": STRATUM_REASONS,          # 303w
                    "sampling_labels": _sampling_labels(),                       # 299y
                    "dark_equation": None, "dark_view": "share", "dark_record": None,
                    "dark_sampling_risks": [],
@@ -599,6 +606,16 @@ def add_results_tab(app, *, principal_dependency, render, active_project, runs, 
                             counts = {}
                         with_growth(context["dark_summary"], counts, request_language(request))
                         with_worth(context["dark_summary"], request_language(request))   # 301z2
+                        # 303w: the weighted average over the categories, and each category.
+                        strata = results.dark_number_strata(owner, chosen)
+                        if strata is not None:
+                            language = request_language(request)
+                            with_worth(with_percentages(strata["weighted"], language), language)
+                            for stratum in strata["strata"]:
+                                with_worth(with_percentages(stratum["summary"], language), language)
+                                stratum["weight_text"] = percent_text(stratum.get("weight") or 0.0,
+                                                                      language)
+                            context["dark_strata"] = strata
                         types = [i.get("formula") for i in context["dark_summary"] if i.get("formula")]
                         # 299x: the equation only for runs with a result record
                         # (computed with this version); older runs get a note.

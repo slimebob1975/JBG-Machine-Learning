@@ -91,7 +91,9 @@
       };
       box.querySelector("[data-inner-label]").textContent = fill(
         box.getAttribute("data-inner-context-label"),
-        {cls: ctx["class"], model: models[ctx.model] || "", n: ctx.estimate, total: ctx.estimates});
+        {cls: ctx["class"], model: models[ctx.model] || "", n: ctx.estimate, total: ctx.estimates}) +
+        (ctx.stratum ? fill(box.getAttribute("data-inner-context-stratum") || "",
+                            {k: ctx.stratum, m: ctx.strata}) : "");      /* 303w */
       box.querySelector("[data-inner-count]").textContent = fill(
         box.getAttribute("data-inner-context-count"),
         {done: inner.done, total: inner.total, folds: ctx.folds, repeats: ctx.repeats});
@@ -1059,6 +1061,8 @@
       var mode = doc && doc.configuration && doc.configuration.mode;
       var value = mode && mode.dark_number_value_column;
       if (typeof value === "string" && value && !names.includes(value)) { names.push(value); }
+      var stratum = mode && mode.dark_number_stratify_by;                     /* 303w */
+      if (typeof stratum === "string" && stratum && !names.includes(stratum)) { names.push(stratum); }
       mapping.hidden = !names.length || names.length > 2001;
       if (mapping.hidden) { return; }
       names.forEach(function (column) {
@@ -1181,7 +1185,8 @@
     document.querySelectorAll("form[data-viz-form]").forEach(wireVisualisation);   /* 301d */
     document.querySelectorAll("table[data-pager]").forEach(wirePager);             /* 301e */
     document.querySelectorAll("[data-resources]").forEach(wireResources);         /* 301w */
-    document.querySelectorAll('select[name="f:mode.dark_number_value_column"]').forEach(wireValueMeta);   /* 302b */
+    document.querySelectorAll('select[name="f:mode.dark_number_value_column"], ' +
+      'select[name="f:mode.dark_number_stratify_by"]').forEach(wireValueMeta);   /* 302b, 303w */
     wireSectionLinks();
     document.querySelectorAll("[data-top-actions]").forEach(wireTopActions);
     document.querySelectorAll("input[data-name-from]").forEach(wireDefaultName);   /* 300s */

@@ -318,7 +318,11 @@ dina val direkt, och alpha ”Separated” går bara att välja med metoden
 **Värdekolumn**, hur värdet tas fram (summa eller medelvärde, likformigt eller
 viktat, rader att sampla, samplingsiterationer) och reglaget **Andel av värdet
 som räknas** (100 % som standard). Vad de betyder beskrivs under Resultat, i
-”Mörkertalets värde”.
+”Mörkertalets värde”. **Beräkna ett viktat medelvärde genom att stratifiera
+över** väljer en kategorisk kolumn eller gruppkolumn i datamängden, till
+exempel en fond (med **Skicka vidare metadata** också en kolumn som modellen
+inte använder). Tomt, som är standard, betyder ingen stratifiering. Den
+beskrivs under Resultat, i ”Mörkertal per kategori”.
 
 - Rutan **Alla** i en lista markerar alla val. Den markeras också när sista
   valet markeras, och den avmarkeras när ett val avmarkeras.
@@ -536,6 +540,32 @@ De tre andra innehåller rader som modellen tränats på och korrigeras med `c`.
 De fyra modellvarianterna visas sorterade från lägst till högst och bildar
 tillsammans ett intervall med delintervall. Det finns ingen förväntad
 ordning mellan dem.
+
+**Mörkertal per kategori.** När **Beräkna ett viktat medelvärde genom att
+stratifiera över** är satt till en kolumn, till exempel en fond, beräknar
+körningen först mörkertalen som vanligt, med en gemensam modell för alla
+rader. Sedan tränar den för varje kategori två tillfälliga modeller på
+kategorins rader, med samma pipeline och de hyperparametrar som den
+gemensamma körningen valde (ingen ny parametersökning): den korstränade på
+kategorins rader i den gemensamma träningsdelen, den slutliga på alla dess
+rader. Kategorins fyra skattningar, dess `c` och dess värde beräknas sedan som
+för den gemensamma modellen. De tillfälliga modellerna sparas inte. Varje
+kategori vägs efter sin andel av raderna. En kategori vars skattning är
+odefinierad (för få rader, inga rader av målklassen eller bara en klass)
+lämnas utanför den skattningens medelvärde, och de andra kategoriernas vikter
+normeras om. Tabellen visar hur många kategorier varje medelvärde vilar på.
+Ett summerat värde är summan av kategoriernas värden, och ett medelvärde viktas
+som mörkertalet. Resultat visar först det viktade medelvärdet, sedan varje
+kategori i ett hopfällt avsnitt med dess rader och vikt, och sist den
+gemensamma modellens resultat, så att de kan jämföras. Kategorierna visas som
+andelar bland de andra klasserna. Räkna med att körningen tar ungefär lika
+lång tid till per kategori för mörkertalen. En liten kategori ger osäkra
+skattningar: dess testdel är liten och `c` skattas från få rader. En kategori
+som lämnas utanför för att den saknar rader av målklassen har troligen inte
+heller några dolda fall, så medelvärdet kan då bli något högt.
+Förloppsindikatorn visar vilken kategori den arbetar med (”kategori 3 av
+24”). Kategoriernas namn sparas i körningens resultat och skrivs aldrig till
+loggen.
 
 **Odefinierade skattningar.** En skattning är odefinierad när den del av
 data som den görs på saknar rader av T eller av de övriga klasserna, eller

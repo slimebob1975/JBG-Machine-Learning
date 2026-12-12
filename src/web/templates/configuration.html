@@ -96,6 +96,16 @@
           {{ 'disabled' if not values.mode.use_metas }}>{{ column }} ({{ _("metadata") }})</option>{% endfor %}
         {% if value and value not in value_columns and value not in (value_meta_columns or []) %}<option value="{{ value }}" selected>{{ value }}</option>{% endif %}
       </select>
+    {% elif f.key == "mode.dark_number_stratify_by" and (stratify_columns or value_meta_columns) %}
+      {# 303w: the dataset's categorical and group columns; with "Pass on metadata"
+         also the columns the model does not use. Empty: no stratification. #}
+      <select id="{{ id }}" name="f:{{ f.key }}">
+        <option value="">{{ _("No stratification") }}</option>
+        {% for column in stratify_columns %}<option value="{{ column }}" {{ 'selected' if column == value }}>{{ column }}</option>{% endfor %}
+        {% for column in value_meta_columns or [] %}<option value="{{ column }}" data-meta {{ 'selected' if column == value }}
+          {{ 'disabled' if not values.mode.use_metas }}>{{ column }} ({{ _("metadata") }})</option>{% endfor %}
+        {% if value and value not in stratify_columns and value not in (value_meta_columns or []) %}<option value="{{ value }}" selected>{{ value }}</option>{% endif %}
+      </select>
     {% elif f.kind == "column" and columns %}
       <select id="{{ id }}" name="f:{{ f.key }}">
         <option value="">–</option>

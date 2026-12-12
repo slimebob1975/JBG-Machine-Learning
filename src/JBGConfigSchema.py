@@ -296,6 +296,14 @@ _f("mode.dark_number_value_counted", "dark_numbers", "percent", "Share of the va
    "seen, so this is an assumption: best the known cases' amount-weighted share (their total share "
    "amount divided by their total amount). 100 %: the whole value.",
    minimum=0.0, maximum=100.0, after_formula=True)
+# 303w (asked 2026-12-12): per category, with temporary models, weighted together.
+_f("mode.dark_number_stratify_by", "dark_numbers", "column",
+   "Compute a weighted average by stratifying over",
+   "A categorical column, such as a fund. The Dark Numbers are then also computed for each "
+   "category on its own, with temporary models of the same pipeline and hyperparameters trained "
+   "on the category's rows, and weighted together by the categories' shares of the rows. This "
+   "takes about as long again per category. Empty: no stratification.",
+   nullable=True)
 _f("mode.dark_number_sampling_policy", "dark_numbers", "choice", "Sampling in the correction test",
    options=_inline("mode.dark_number_sampling_policy"))
 _f("mode.experimental_perturbed_dark_number_fallback", "dark_numbers", "boolean",

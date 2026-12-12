@@ -1,0 +1,42 @@
+{# 303w (asked 2026-12-12): the Dark Numbers per category, with temporary models
+   for each, and their weighted average. Shown as shares in both readings. #}
+{% macro share_table(interval, weighted=false) %}
+  <table class="grid dark-range">
+    <thead><tr><th>{{ _("Estimate") }}</th><th class="num">{{ _("Estimated Dark Number") }}</th><th>{{ _("In percent") }}</th>
+      {% if weighted %}<th class="num">{{ _("Categories") }}</th>{% endif %}
+      {% if interval.has_worth %}<th class="num">{{ _("Value (± sd)") }}</th>{% endif %}</tr></thead>
+    <tbody>{% for p in interval.points %}<tr><td>{{ _(dark_estimates.get(p.label, p.label)) }}</td>
+      <td class="num">{% if p.value is not none %}{{ p.value | num(language) }}{% else %}{{ _(dark_reasons.get(p.reason, p.reason)) }}{% endif %}</td>
+      <td class="dark-bar-cell">{% if p.percent %}<span class="dark-track"><span class="dark-bar" style="width: {{ p.bar }}%"></span></span><span class="dark-percent">{{ p.percent }}</span>{% endif %}</td>
+      {% if weighted %}<td class="num">{{ p.strata }} {{ _("of") }} {{ p.strata_total }}</td>{% endif %}
+      {% if interval.has_worth %}<td class="num">{{ p.worth_text or "–" }}</td>{% endif %}</tr>{% endfor %}</tbody>
+  </table>
+  {% if interval.range_text %}<p class="hint">{{ _("Range") }}: <b>{{ interval.range_text }}</b></p>{% endif %}
+{% endmacro %}
+<section class="dark-strata">
+  <h3>{{ _("Weighted average over the categories of") }} “{{ dark_strata.column }}”</h3>
+  <p class="hint">{{ dark_strata.with_result }} {{ _("of") }} {{ dark_strata.strata | length }} {{ _("categories have a result.") }}
+    {{ _("Each category has its own temporary models, trained on its rows with the common model's pipeline and hyperparameters, and is weighted by its share of the rows. A category whose estimate is undefined is left out of that estimate's average, and the others' weights are renormalised.") }}
+    {% if dark_strata.value_method == "average" %}{{ _("The value is the categories' values weighted in the same way.") }}{% else %}{{ _("The value is the sum of the categories' values.") }}{% endif %}</p>
+  {% if dark_view == "growth" %}<p class="hint">{{ _("The categories are shown as shares among the other classes.") }}</p>{% endif %}
+  {% for interval in dark_strata.weighted %}
+    <h4>{{ _("Target class") }}: {{ interval.target }} <span class="muted">· {{ interval.formula | replace("_", " ") }}</span></h4>
+    {{ share_table(interval, true) }}
+    {% if interval.points | selectattr("capped") | list %}<p class="message warn">{{ _("At least one category's estimate exceeded 100 % and is counted as 100 %.") }}</p>{% endif %}
+  {% else %}
+    <p class="hint">{{ _("No category has a result.") }}</p>
+  {% endfor %}
+  <h4>{{ _("Per category") }}</h4>
+  {% for s in dark_strata.strata %}
+    <details class="dark-stratum">
+      <summary><b>{{ s.category }}</b> · {{ s.rows | count(language) }} {{ _("rows") }} · {{ _("weight") }} {{ s.weight_text }}{% if s.status != "ok" %} · <span class="muted">{{ _(stratum_reasons.get(s.reason, stratum_reasons["failed"])) }}</span>{% endif %}</summary>
+      {% for interval in s.summary %}
+        <p><b>{{ _("Target class") }}: {{ interval.target }}</b> <span class="muted">· {{ interval.formula | replace("_", " ") }}</span></p>
+        {{ share_table(interval) }}
+      {% else %}
+        {% if s.status == "ok" %}<p class="hint">{{ _("No summary could be made from the calculations.") }}</p>{% endif %}
+      {% endfor %}
+    </details>
+  {% endfor %}
+  <h3>{{ _("All categories, one common model") }}</h3>
+</section>

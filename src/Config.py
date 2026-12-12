@@ -134,6 +134,7 @@ class Config:
                            "dark_number_value_sample_rows": None,
                            "dark_number_value_iterations": 1000,
                            "dark_number_value_counted": 100.0,                # 303t
+                           "dark_number_stratify_by": "",                     # 303w
                            "oversampling_share": None,                        # 301a
                            "undersampling_share": None}}                      # 301a
     JSON_CONFIG_SCHEMA_VERSION = 2
@@ -444,6 +445,10 @@ class Config:
         dark_number_value_sample_rows: int = None
         dark_number_value_iterations: int = 1000
         dark_number_value_counted: float = 100.0     # 303t: share of the value counted, %
+        # 303w (asked 2026-12-12): a categorical column; when set, the Dark
+        # Numbers are also computed per category with temporary models, and
+        # weighted together by the categories' rows. Empty: as before.
+        dark_number_stratify_by: str = ""
         # 301a (specified 2026-11-24): the share sliders, in percent. The
         # smallest class's share after oversampling (above 0, at most 50) and
         # the largest class's share after undersampling (at least 50, below
@@ -1327,6 +1332,7 @@ class Config:
                                   ("dark_number_value_sample_rows", None),
                                   ("dark_number_value_iterations", 1000),
                                   ("dark_number_value_counted", 100.0),               # 303t
+                                  ("dark_number_stratify_by", ""),                    # 303w
                                   ("oversampling_share", None),                       # 301a
                                   ("undersampling_share", None)):                     # 301a
                 setattr(saved_config.mode, name, getattr(config.mode, name, default))
@@ -1443,6 +1449,7 @@ class Config:
                 dark_number_value_iterations=int(module.mode.get("dark_number_value_iterations") or 1000),
                 dark_number_value_counted=float(100.0 if module.mode.get("dark_number_value_counted")
                                                 in (None, "") else module.mode.get("dark_number_value_counted")),
+                dark_number_stratify_by=str(module.mode.get("dark_number_stratify_by") or ""),   # 303w
                 oversampling_share=_share(module.mode.get("oversampling_share")),          # 301a
                 undersampling_share=_share(module.mode.get("undersampling_share")),        # 301a
                 preprocessor=(PreprocessTuple.from_string(module.mode["preprocessor"])

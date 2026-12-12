@@ -313,7 +313,11 @@ only be chosen with the method "Linear". Last in the section, under **The value 
 the Dark Numbers**, are the **Value column**, how the value is found (sum or
 average, uniformly or weighted, rows to sample, sampling iterations) and the
 slider **Share of the value counted** (100 % by default). Their meaning is
-described under Results, in "The value of a Dark Number".
+described under Results, in "The value of a Dark Number". **Compute a weighted
+average by stratifying over** chooses a categorical or group column of the
+dataset, such as a fund (with **Pass on metadata**, also a column the model
+does not use). Empty, the default, means no stratification. It is described
+under Results, in "Dark Numbers per category".
 
 - The **All** box in a list ticks every choice. It is also ticked when the
   last choice is ticked, and it is unticked when a choice is unticked.
@@ -528,6 +532,30 @@ there. The other three include rows the model was trained on and are
 corrected with `c`. The four model variants are shown sorted from the lowest
 to the highest and together form an interval with subintervals. There is no
 expected order between them.
+
+**Dark Numbers per category.** With **Compute a weighted average by
+stratifying over** set to a column, such as a fund, the run first computes the
+Dark Numbers as usual, with one common model for all rows. Then, for each
+category, it trains two temporary models on the category's rows, with the
+same pipeline and the hyperparameters the common run chose (no new parameter
+search): the cross-trained one on the category's rows of the common training
+part, the final one on all its rows. The category's four estimates, its `c`
+and its value are then computed as for the common model. The temporary models
+are not saved. Each category is weighted by its share of the rows. A category
+whose estimate is undefined (too few rows, no rows of the target class, or
+only one class) is left out of that estimate's average, and the other
+categories' weights are renormalised; the table says how many categories each
+average rests on. A summed value is the sum of the categories' values; an
+average value is weighted like the Dark Number. Results shows the weighted
+average first, each category in a folded section with its rows and weight,
+and then the common model's result, so the two can be compared. The
+categories are shown as shares among the other classes. Expect the run to take
+about as long again per category for the Dark Numbers. A small category gives
+uncertain estimates: its test part is small and `c` is estimated from few
+rows. A category left out because it has no target-class rows may well have
+no hidden cases either, so the average can then be somewhat high. The progress
+bar says which category it is on ("category 3 of 24"); the category names are
+kept in the run's results and never written to the log.
 
 **Undefined estimates.** An estimate is undefined when the part of the data
 it is made on lacks rows of T or of the other classes, or when `c` could not

@@ -3011,11 +3011,15 @@ class PredictionsHandler:
         plan["done"] += 1
         repeats = int(getattr(getattr(self.handler.config, "mode", None),
                               "dark_number_flip_repeats", DarkNumberCalculator.FLIP_TEST_REPEATS))
-        logger.set_inner_context("correction_folds", {
+        context = {
             "class": str(label), "model": self.CORRECTION_MODEL_CODES.get(model_name, "other"),
             "estimate": min(plan["done"], max(plan["total"], 1)),
             "estimates": max(plan["total"], 1),
-            "folds": DarkNumberCalculator.FLIP_TEST_FOLDS, "repeats": repeats})
+            "folds": DarkNumberCalculator.FLIP_TEST_FOLDS, "repeats": repeats}
+        stratum = self.__dict__.get("_dark_number_stratum")              # 303w: a category's
+        if stratum:
+            context.update(stratum=int(stratum[0]), strata=int(stratum[1]))
+        logger.set_inner_context("correction_folds", context)
 
     def _calculate_dark_number_corrections(self, model, X, Y, labels, flip_fraction, random_state, model_name):
         """Estimate one correction factor per one-vs-rest target for a specific model/data pairing."""
@@ -3593,6 +3597,16 @@ class PredictionsHandler:
         name, replaced = copy.steps[-1]
         copy.steps[-1] = (name, estimator)
         return copy, type(replaced).__name__
+
+    def fit_temporary_copy(self, model, X, Y):
+        """303w: a fresh copy of the pipeline, with the same hyperparameters,
+        fitted on the given rows (a category's), for its Dark Numbers only."""
+        from sklearn.base import clone
+        copy = clone(model)
+        estimator_X = prepare_model_input(X, copy)
+        return call_with_sparse_input_retry(
+            lambda X_input: copy.fit(X_input, Y), estimator_X, logger=self.handler.logger,
+            context="Dark Number category fit", estimator=copy)
 
     def _fit_standard_copy(self, model, X, Y):
         estimator_X = prepare_model_input(X, model)

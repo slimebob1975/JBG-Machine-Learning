@@ -1,0 +1,189 @@
+"""Dark Numbers per category, weighted together (revision 303w).
+
+Asked 2026-12-12: a dataset that covers several categories (such as 24 funds)
+gets one common Dark Number set from the common model. With "Compute a
+weighted average by stratifying over" set to a categorical column, the Dark
+Numbers are also computed for each category on its own: two temporary models
+of the same pipeline, with the common run's hyperparameters, are trained on
+the category's rows (the cross-trained one on its rows of the common training
+part, the retrained one on all its rows), and the four estimates are computed
+from them as for the common model. The temporary models are not saved.
+
+Each category is weighted by its share of the rows. A category whose estimate
+is undefined is left out of that estimate's average, and the weights of the
+others are renormalised. A summed value is the sum of the categories' values
+(their spreads added as variances); an average value is weighted like D.
+
+The result is one JSON file next to the Dark Number CSV files. Category names
+are data: they stay in the run's own folder, served only to its owner, and are
+never written to the run log or the metadata database.
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+SCHEMA_VERSION = 1
+FILE_PREFIX = "dark_number_strata_"     # not "dark_numbers_": that prefix is the main table's
+MAX_STRATA = 200
+# Why a category has no result. The interface turns these into texts.
+REASONS = ("no_target", "one_class", "failed")
+INTERVAL_LABELS = ("D_cv_test", "D_cv_full", "D_re_full", "D_comb")
+
+
+def stratum_groups(labels) -> list:
+    """The categories of ``labels`` (a Series aligned to the rows), in the order
+    of their names, each with the index of its rows. Rows without a category
+    form no category of their own."""
+    import pandas as pd
+    texts = labels.astype(object).where(pd.notna(labels), None)
+    groups = {}
+    for index, value in zip(texts.index, texts):
+        if value is None or (isinstance(value, str) and not value.strip()):
+            continue
+        groups.setdefault(str(value).strip(), []).append(index)
+    return [(name, groups[name]) for name in sorted(groups, key=lambda name: (name.lower(), name))]
+
+
+def _number(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def table_records(frame) -> list:
+    """A category's Dark Number table as JSON-safe records."""
+    records = []
+    for row in frame.to_dict(orient="records"):
+        clean = {}
+        for key, value in row.items():
+            if isinstance(value, float) and not math.isfinite(value):
+                value = None
+            elif hasattr(value, "item"):                     # numpy scalars
+                value = value.item()
+                if isinstance(value, float) and not math.isfinite(value):
+                    value = None
+            clean[str(key)] = value
+        records.append(clean)
+    return records
+
+
+def summary(records: list) -> list:
+    """A category's estimates per target class, as the Results tab shows them."""
+    if not records:
+        return []
+    import pandas as pd
+    from JBGDarkNumberReporting import build_dark_number_intervals
+    frame = pd.DataFrame(records)
+    for column in ("Model type", "type", "target", "corr_source"):
+        if column in frame:
+            frame[column] = frame[column].map(lambda value: "" if value is None else str(value))
+    return build_dark_number_intervals(frame)
+
+
+def weighted(strata: list, value_method: str = "sum") -> list:
+    """The weighted average over the categories, per target class and estimate,
+    in the shape of ``summary``. Each category's weight is its share of the rows,
+    renormalised over the categories where the estimate is defined."""
+    keys, points = [], {}
+    for stratum in strata:
+        weight = _number(stratum.get("weight")) or 0.0
+        for interval in stratum.get("summary") or []:
+            key = (interval["formula"], interval["target"])
+            if key not in points:
+                keys.append(key)
+                points[key] = {label: [] for label in INTERVAL_LABELS}
+            for point in interval["points"]:
+                if point["label"] in points[key]:
+                    points[key][point["label"]].append((weight, point))
+    result = []
+    for formula, target in keys:
+        made = []
+        for label in INTERVAL_LABELS:
+            found = points[(formula, target)][label]
+            defined = [(w, p) for w, p in found if p.get("value") is not None and w > 0]
+            point = {"label": label, "value": None, "source": "weighted", "reason": "",
+                     "capped": any(p.get("capped") for _, p in defined),
+                     "memorises": any(p.get("memorises") for _, p in defined),
+                     "oof_quality": "", "strata": len(defined), "strata_total": len(strata),
+                     "worth": None, "worth_sd": None, "worth_low": None, "worth_high": None}
+            total = sum(w for w, _ in defined)
+            if total > 0:
+                point["value"] = sum(w * p["value"] for w, p in defined) / total
+                point["covered"] = total
+            else:
+                point["reason"] = "undefined in every category"
+            worths = [(w, p) for w, p in found if p.get("worth") is not None and w > 0]
+            if worths:
+                if value_method == "average":
+                    share = sum(w for w, _ in worths)
+                    mean = sum(w * p["worth"] for w, p in worths) / share
+                    spread = [w / share * p["worth_sd"] for w, p in worths
+                              if p.get("worth_sd") is not None]
+                else:
+                    mean = sum(p["worth"] for _, p in worths)
+                    spread = [p["worth_sd"] for _, p in worths if p.get("worth_sd") is not None]
+                sd = math.sqrt(sum(s * s for s in spread)) if spread else None
+                point.update(worth=mean, worth_sd=sd,
+                             worth_low=None if sd is None else mean - sd,
+                             worth_high=None if sd is None else mean + sd,
+                             worth_strata=len(worths))
+            made.append(point)
+        incomplete = [f"{p['label']}: {p['reason']}" for p in made if p["reason"]]
+        inversions = [f"{a['label']} > {b['label']}" for a, b in zip(made, made[1:])
+                      if a["value"] is not None and b["value"] is not None and a["value"] > b["value"]]
+        result.append({"target": target, "formula": formula, "points": made,
+                       "status": "incomplete" if incomplete else "broken" if inversions else "ordered",
+                       "inversions": inversions, "incomplete": incomplete})
+    return result
+
+
+def strata_path(dark_numbers_csv) -> Path:
+    """The strata file next to the Dark Number table (same run and time stamp)."""
+    path = Path(dark_numbers_csv)
+    name = path.name
+    stamp = name[len("dark_numbers_"):] if name.startswith("dark_numbers_") else name
+    return path.with_name(FILE_PREFIX + Path(stamp).stem + ".json")
+
+
+def write(path, *, column: str, value_method: str, strata: list) -> Path:
+    document = {"schema_version": SCHEMA_VERSION, "column": column,
+                "weights": "rows", "value_method": value_method,
+                "strata": [{key: stratum.get(key) for key in
+                            ("category", "rows", "weight", "status", "reason", "table")}
+                           for stratum in strata]}
+    path = Path(path)
+    path.write_text(json.dumps(document, ensure_ascii=False, indent=1), encoding="utf-8")
+    return path
+
+
+def read(folder: Path):
+    """The run's strata, with each category's summary and the weighted average,
+    or None when the run was not stratified."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        return None
+    found = sorted(folder.glob(FILE_PREFIX + "*.json"), key=lambda p: (len(p.name), p.name))
+    if not found:
+        return None
+    try:
+        document = json.loads(found[0].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(document, dict) or not isinstance(document.get("strata"), list):
+        return None
+    strata = []
+    for stratum in document["strata"]:
+        if not isinstance(stratum, dict):
+            continue
+        entry = dict(stratum)
+        entry["summary"] = summary(stratum.get("table") or []) if stratum.get("status") == "ok" else []
+        entry.pop("table", None)
+        strata.append(entry)
+    method = document.get("value_method") if document.get("value_method") in ("sum", "average") else "sum"
+    return {"column": str(document.get("column") or ""), "value_method": method,
+            "strata": strata, "weighted": weighted(strata, method),
+            "with_result": sum(1 for s in strata if s.get("status") == "ok")}

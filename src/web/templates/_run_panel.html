@@ -32,6 +32,8 @@
                              "other": _("model")} %}
     {% set context_label = _("Correction factor, class {cls}, {model} (estimate {n} of {total})") %}
     {% set context_count = _("folds done {done} of {total} ({folds} folds × {repeats} repetitions)") %}
+    {# 303w: in Dark Numbers per category, which category of how many. #}
+    {% set context_stratum = _(", category {k} of {m}") %}
     {% set ctx = inner.context if inner and inner.context else none %}
     {# 303m: without an estimate, the time so far and no bar. #}
     {% set elapsed_kinds = ["fit_elapsed", "search_elapsed", "search_restarted"] %}
@@ -44,8 +46,9 @@
          data-inner-under-minute="{{ _('under 1 min') }}"
          data-inner-elapsed="{{ elapsed_kinds | tojson | forceescape }}" data-inner-so-far="{{ _('so far') }}"
          data-inner-context-label="{{ context_label }}" data-inner-context-count="{{ context_count }}"
+         data-inner-context-stratum="{{ context_stratum }}"
          data-inner-context-models="{{ context_models | tojson | forceescape }}"{% if not inner %} hidden{% endif %}>
-      <p class="hint"><span data-inner-label>{% if ctx %}{{ context_label.format(cls=ctx["class"], model=context_models.get(ctx.model, ""), n=ctx.estimate, total=ctx.estimates) }}{% else %}{{ inner_labels.get(inner.kind, "") if inner }}{% endif %}</span>:
+      <p class="hint"><span data-inner-label>{% if ctx %}{{ context_label.format(cls=ctx["class"], model=context_models.get(ctx.model, ""), n=ctx.estimate, total=ctx.estimates) }}{% if ctx.stratum %}{{ context_stratum.format(k=ctx.stratum, m=ctx.strata) }}{% endif %}{% else %}{{ inner_labels.get(inner.kind, "") if inner }}{% endif %}</span>:
         <span data-inner-count>{% if ctx %}{{ context_count.format(done=inner.done, total=inner.total, folds=ctx.folds, repeats=ctx.repeats) }}{% elif inner and inner.kind == "grid_search" %}{{ minutes(inner.done) }} {{ _("of") }} {{ _("about") }} {{ minutes(inner.total) }}{% elif elapsed %}{{ minutes(inner.done) }} {{ _("so far") }}{% elif inner %}{{ inner.done }} {{ _("of") }} {{ inner.total }}{% endif %}</span></p>
       <div class="progress thin" role="progressbar" aria-valuemin="0" aria-valuemax="100"
            aria-valuenow="{{ inner_percent }}" data-inner-meter{% if elapsed %} hidden{% endif %}>

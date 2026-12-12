@@ -61,7 +61,18 @@ def inner_context(kind, context) -> dict[str, Any] | None:
     if not isinstance(label, str) or model not in CONTEXT_MODELS:
         return None
     label = "".join(ch for ch in label if ch.isprintable()).strip()[:CLASS_NAME_LIMIT]
-    return {"class": label, "model": model, **counts}
+    found = {"class": label, "model": model, **counts}
+    # 303w: a category's estimate (Dark Numbers per category) says which of
+    # how many categories; counts only, never the category's name.
+    if "stratum" in context or "strata" in context:
+        for name in ("stratum", "strata"):
+            value = context.get(name)
+            if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100000:
+                return None
+            found[name] = value
+        if found["stratum"] > found["strata"]:
+            return None
+    return found
 
 
 def _inner(events) -> dict[str, Any] | None:

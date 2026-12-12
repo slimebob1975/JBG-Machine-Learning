@@ -169,6 +169,12 @@ class RunResultsService:
         from JBGDarkNumberRecord import read
         return read(self._folder(owner, run_id) / "output" / "csvs")
 
+    def dark_number_strata(self, owner: str, run_id: str):
+        """303w: the Dark Numbers per category and their weighted average, or
+        None when the run was not stratified (JBGDarkNumberStrata)."""
+        from JBGDarkNumberStrata import read
+        return read(self._folder(owner, run_id) / "output" / "csvs")
+
     def dark_number_summary(self, owner: str, run_id: str) -> list:
         """298j: per target class, the engine's four Dark Number estimates in
         their expected order, with a status (JBGDarkNumberReporting, as the
