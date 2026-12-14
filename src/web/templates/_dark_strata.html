@@ -15,8 +15,9 @@
 {% endmacro %}
 <section class="dark-strata">
   <h3>{{ _("Weighted average over the categories of") }} “{{ dark_strata.column }}”</h3>
-  <p class="hint">{{ dark_strata.with_result }} {{ _("of") }} {{ dark_strata.strata | length }} {{ _("categories have a result.") }}
+  <p class="hint">{{ dark_strata.with_result }} {{ _("of") }} {{ dark_strata.strata | length }} {{ _("categories are in the weighted average.") }}
     {{ _("Each category has its own temporary models, trained on its rows with the common model's pipeline and hyperparameters, and is weighted by its share of the rows. A category whose estimate is undefined is left out of that estimate's average, and the others' weights are renormalised.") }}
+    {% if dark_strata.left_out %}{{ _("A category with too few known positives, or whose correction factor c could not be estimated or is unstable, is left out altogether with weight 0 %; its fold says why.") }}{% endif %}
     {% if dark_strata.value_method == "average" %}{{ _("The value is the categories' values weighted in the same way.") }}{% else %}{{ _("The value is the sum of the categories' values.") }}{% endif %}</p>
   {% if dark_view == "growth" %}<p class="hint">{{ _("The categories are shown as shares among the other classes.") }}</p>{% endif %}
   {% for interval in dark_strata.weighted %}
@@ -29,7 +30,11 @@
   <h4>{{ _("Per category") }}</h4>
   {% for s in dark_strata.strata %}
     <details class="dark-stratum">
-      <summary><b>{{ s.category }}</b> · {{ s.rows | count(language) }} {{ _("rows") }} · {{ _("weight") }} {{ s.weight_text }}{% if s.status != "ok" %} · <span class="muted">{{ _(stratum_reasons.get(s.reason, stratum_reasons["failed"])) }}</span>{% endif %}</summary>
+      <summary><b>{{ s.category }}</b> · {{ s.rows | count(language) }} {{ _("rows") }} · {{ _("weight") }} {{ s.weight_text }}{% if s.status != "ok" %} · <span class="muted">{{ _("left out") }}: {{ _(stratum_reasons.get(s.reason, stratum_reasons["failed"])) }}</span>{% endif %}</summary>
+      {% set d = s.details or {} %}
+      {% if s.reason == "few_positives" %}<p class="message note">{{ _("Left out: {positives} known positives in the category's training part, but at least {needed} are needed, so that every correction fold has enough relabelled and unseen positives to measure a rediscovery of 5 %.").format(positives=d.positives, needed=d.needed) }}</p>
+      {% elif s.reason == "c_not_estimable" %}<p class="message note">{{ _("Left out: the correction factor c of the {model} could not be estimated directly.").format(model=_(s.model_text or "") | lower) }}</p>
+      {% elif s.reason == "low_rediscovery" %}<p class="message note">{{ _("Left out: the correction factor c of the {model} rests on a rediscovery of {rate}, below 5 %, and is unstable. Its numbers are shown below but not used.").format(model=_(s.model_text or "") | lower, rate=s.rediscovery_text) }}</p>{% endif %}
       {% for interval in s.summary %}
         <p><b>{{ _("Target class") }}: {{ interval.target }}</b> <span class="muted">· {{ interval.formula | replace("_", " ") }}</span></p>
         {{ share_table(interval) }}

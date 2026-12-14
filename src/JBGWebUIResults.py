@@ -34,7 +34,11 @@ DARK_REASONS = {"unestimable": "cannot be estimated", "missing": "missing",
 # 303w: why a category of a stratified run has no result.
 STRATUM_REASONS = {"no_target": "No rows of the target class in this category",
                    "one_class": "Only one class in this category's rows",
-                   "failed": "The computation failed for this category"}
+                   "failed": "The computation failed for this category",
+                   # 303x: left out of the weighted average at weight 0 %.
+                   "few_positives": "Too few known positives",
+                   "c_not_estimable": "The correction factor c could not be estimated",
+                   "low_rediscovery": "The correction factor c is unstable"}
 DARK_COLUMNS = {"Model type": "Estimate", "type": "Calculation", "target": "Target class",
                 "alphas": "Alpha", "corr": "Correction (c)", "corr_model": "Correction from",
                 "corr_source": "Basis of the correction", "dark_number": "Dark Number",
@@ -613,8 +617,13 @@ def add_results_tab(app, *, principal_dependency, render, active_project, runs, 
                             with_worth(with_percentages(strata["weighted"], language), language)
                             for stratum in strata["strata"]:
                                 with_worth(with_percentages(stratum["summary"], language), language)
-                                stratum["weight_text"] = percent_text(stratum.get("weight") or 0.0,
-                                                                      language)
+                                stratum["weight_text"] = percent_text(          # 303x: in the average
+                                    stratum.get("effective_weight") or 0.0, language)
+                                model = str((stratum.get("details") or {}).get("model") or "")
+                                stratum["model_text"] = {"Retrained model": "Final model"}.get(model, model)
+                                rate = (stratum.get("details") or {}).get("rediscovery")
+                                if rate is not None:
+                                    stratum["rediscovery_text"] = percent_text(rate, language)
                             context["dark_strata"] = strata
                         types = [i.get("formula") for i in context["dark_summary"] if i.get("formula")]
                         # 299x: the equation only for runs with a result record

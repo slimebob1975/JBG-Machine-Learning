@@ -11,7 +11,14 @@ from them as for the common model. The temporary models are not saved.
 
 Each category is weighted by its share of the rows. A category whose estimate
 is undefined is left out of that estimate's average, and the weights of the
-others are renormalised. A summed value is the sum of the categories' values
+others are renormalised.
+
+303x (asked 2026-12-14): a category is left out of the whole weighted average,
+with weight 0 % and the reason in its fold, when it has too few known positives
+for the correction folds (``min_positives``: every fold needs enough relabelled
+rows to measure a 5 % rediscovery, and as many unseen positives), or when a
+model's ``c`` could not be estimated directly or rests on a rediscovery below
+5 % (``c_problem``). Too few positives are found before any model is trained. A summed value is the sum of the categories' values
 (their spreads added as variances); an average value is weighted like D.
 
 The result is one JSON file next to the Dark Number CSV files. Category names
@@ -28,7 +35,12 @@ SCHEMA_VERSION = 1
 FILE_PREFIX = "dark_number_strata_"     # not "dark_numbers_": that prefix is the main table's
 MAX_STRATA = 200
 # Why a category has no result. The interface turns these into texts.
-REASONS = ("no_target", "one_class", "failed")
+REASONS = ("no_target", "one_class", "failed", "few_positives", "c_not_estimable",
+           "low_rediscovery")
+# 303x: the rediscovery below which c is statistically unstable; the same level
+# as JBGHandler.DARK_NUMBER_LOW_RECOVERY_WARNING_THRESHOLD (a test keeps them equal).
+REDISCOVERY_MIN = 0.05
+TEST_PART_SOURCE = "not applied (test part)"
 INTERVAL_LABELS = ("D_cv_test", "D_cv_full", "D_re_full", "D_comb")
 
 
@@ -44,6 +56,38 @@ def stratum_groups(labels) -> list:
             continue
         groups.setdefault(str(value).strip(), []).append(index)
     return [(name, groups[name]) for name in sorted(groups, key=lambda name: (name.lower(), name))]
+
+
+def min_positives(flip_fraction: float, folds: int, rediscovery: float = REDISCOVERY_MIN) -> int:
+    """303x: the known positives a category's training part needs for its
+    correction folds. In each of the ``folds`` folds the model is trained on
+    (folds - 1) / folds of the positives, ``flip_fraction`` of which are
+    relabelled, and the remaining 1 / folds are unseen. Both must hold at least
+    1 / rediscovery rows (20 at 5 %), so that one rediscovered row is at most the
+    level where c becomes unstable."""
+    per_fold = math.ceil(1.0 / rediscovery - 1e-9)
+    if not 0 < flip_fraction < 1 or folds < 2:
+        return per_fold * max(folds, 1)
+    relabelled = math.ceil(per_fold * folds / (flip_fraction * (folds - 1)) - 1e-9)
+    return max(relabelled, per_fold * folds)
+
+
+def c_problem(records: list):
+    """303x: why a category's c cannot be used, or None. Each model's c (not
+    the test part, which uses none) must be estimated directly, with a mean
+    rediscovery of at least REDISCOVERY_MIN (the in-sample c is 1 / rediscovery).
+    Returns (reason, details)."""
+    for row in records or []:
+        source = str(row.get("corr_source") or "")
+        if source == TEST_PART_SOURCE:
+            continue
+        model = str(row.get("corr_model") or "")
+        if source != "direct" or str(row.get("corr_quality") or "") == "not_estimable":
+            return "c_not_estimable", {"model": model}
+        in_sample = _number(row.get("corr_in_sample"))
+        if in_sample is not None and in_sample > 0 and 1.0 / in_sample < REDISCOVERY_MIN:
+            return "low_rediscovery", {"model": model, "rediscovery": 1.0 / in_sample}
+    return None
 
 
 def _number(value):
@@ -153,7 +197,8 @@ def write(path, *, column: str, value_method: str, strata: list) -> Path:
     document = {"schema_version": SCHEMA_VERSION, "column": column,
                 "weights": "rows", "value_method": value_method,
                 "strata": [{key: stratum.get(key) for key in
-                            ("category", "rows", "weight", "status", "reason", "table")}
+                            ("category", "rows", "weight", "status", "reason", "details",
+                             "table")}
                            for stratum in strata]}
     path = Path(path)
     path.write_text(json.dumps(document, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -180,10 +225,18 @@ def read(folder: Path):
         if not isinstance(stratum, dict):
             continue
         entry = dict(stratum)
-        entry["summary"] = summary(stratum.get("table") or []) if stratum.get("status") == "ok" else []
+        # 303x: a category left out keeps its own numbers in its fold, at weight 0.
+        entry["summary"] = (summary(stratum.get("table") or [])
+                            if stratum.get("status") in ("ok", "excluded") else [])
+        if stratum.get("status") != "ok":
+            entry["weight"] = 0.0
         entry.pop("table", None)
         strata.append(entry)
+    used = sum(_number(s.get("weight")) or 0.0 for s in strata)
+    for entry in strata:                         # the weight it has in the average
+        entry["effective_weight"] = (_number(entry.get("weight")) or 0.0) / used if used else 0.0
     method = document.get("value_method") if document.get("value_method") in ("sum", "average") else "sum"
     return {"column": str(document.get("column") or ""), "value_method": method,
             "strata": strata, "weighted": weighted(strata, method),
-            "with_result": sum(1 for s in strata if s.get("status") == "ok")}
+            "with_result": sum(1 for s in strata if s.get("status") == "ok"),
+            "left_out": sum(1 for s in strata if s.get("status") != "ok")}

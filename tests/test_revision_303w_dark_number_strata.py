@@ -122,9 +122,12 @@ ROOT_TMP = None
 
 
 @pytest.fixture
-def computed(tmp_path):
+def computed(tmp_path, monkeypatch):
     global ROOT_TMP
     ROOT_TMP = tmp_path
+    # 303x leaves out categories with fewer than 134 training positives; these
+    # synthetic funds have about 25, so the minimum is lowered for the mechanics.
+    monkeypatch.setattr(strata, "min_positives", lambda *args, **kwargs: 1)
     from JBGTaskRunner import TaskRunner
     runner, models, messages = _runner()
     ph = runner.ph
@@ -148,7 +151,9 @@ def test_every_category_is_computed_and_saved(computed):
     assert by_name["Fund C"]["status"] == "undefined" and by_name["Fund C"]["reason"] == "no_target"
     assert by_name["Fund A"]["status"] == "ok" and by_name["Fund A"]["summary"]
     assert sum(s["rows"] for s in found["strata"]) == len(runner.dh.Y)
-    assert sum(s["weight"] for s in found["strata"]) == pytest.approx(1.0)
+    # 303x: a category left out has weight 0; the weights in the average add up to 1.
+    assert sum(s["effective_weight"] for s in found["strata"]) == pytest.approx(1.0)
+    assert by_name["Fund C"]["weight"] == 0
     assert found["with_result"] == 2 and found["weighted"][0]["target"] == "1"
 
 

@@ -5,6 +5,13 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303x - Categories without a usable c are left out at 0 % weight (2026-12-14)
+
+- After the test run on five funds (2026-12-13): the common result was unchanged, the test-part estimate agreed (0.279 % common, 0.274 % weighted), but two small funds had c of 8–12 from rediscoveries below 5 % and pulled the corrected averages up. Agreed 2026-12-14: such a category is left out of the weighted average altogether, with weight 0 % and the reason in its fold.
+- Too few known positives: computed from the flip design, not set. Each of the 4 correction folds needs at least 20 relabelled and 20 unseen positives (one rediscovered row is then at most 5 %), so at least ⌈20 · 4 / (flip rate · 3)⌉ known positives in the category's training part, 134 at the default 20 %. Such a category gets no temporary models.
+- c: a model's c that was not estimated directly, or rests on a rediscovery below 5 % (in-sample c above 20), leaves the category out; its numbers are still shown in its fold.
+- The weights shown are those in the average (the left-out categories' rows are not counted); the log says how many categories are in the average and how many are left out.
+
 ## Revision 303w - Dark Numbers per category, weighted together (2026-12-12)
 
 - Asked 2026-12-12, for a dataset of 24 funds: **Compute a weighted average by stratifying over** in the configuration's Dark Numbers section chooses a categorical or group column (with "Pass on metadata", also a column the model does not use). Empty, the default, is no stratification, as before.

@@ -545,7 +545,19 @@ are not saved. Each category is weighted by its share of the rows. A category
 whose estimate is undefined (too few rows, no rows of the target class, or
 only one class) is left out of that estimate's average, and the other
 categories' weights are renormalised; the table says how many categories each
-average rests on. A summed value is the sum of the categories' values; an
+average rests on. A category is left out of the weighted average altogether,
+with weight 0 % and the reason in its fold, when it has too few known positives
+for the correction factor, or when a model's `c` could not be estimated
+directly or rests on a rediscovery below 5 % (the level where the log warns
+that `c` is unstable). The minimum number of known positives follows from how
+`c` is estimated: in each of the 4 correction folds the model is trained on
+three quarters of the category's training part, a share of whose positives
+(the flip rate, 20 % by default) is relabelled, and the last quarter is
+unseen. Each fold needs at least 20 relabelled and 20 unseen positives, so
+that one rediscovered row is at most 5 %, which with 20 % relabelled means at
+least 134 known positives in the training part. A category with fewer is left
+out before its models are trained, which also saves time. The numbers of a
+category left out for its `c` are still shown in its fold. A summed value is the sum of the categories' values; an
 average value is weighted like the Dark Number. Results shows the weighted
 average first, each category in a folded section with its rows and weight,
 and then the common model's result, so the two can be compared. The

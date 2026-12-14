@@ -3575,3 +3575,31 @@ msgstr "vikt"
 
 msgid "All categories, one common model"
 msgstr "Alla kategorier, en gemensam modell"
+
+# 303x: categories left out of the weighted average at weight 0 %.
+msgid "Too few known positives"
+msgstr "För få kända positiva"
+
+msgid "The correction factor c could not be estimated"
+msgstr "Korrektionsfaktorn c kunde inte skattas"
+
+msgid "The correction factor c is unstable"
+msgstr "Korrektionsfaktorn c är instabil"
+
+msgid "categories are in the weighted average."
+msgstr "kategorier ingår i det viktade medelvärdet."
+
+msgid "A category with too few known positives, or whose correction factor c could not be estimated or is unstable, is left out altogether with weight 0 %; its fold says why."
+msgstr "En kategori med för få kända positiva, eller vars korrektionsfaktor c inte kunde skattas eller är instabil, lämnas helt utanför med vikten 0 %. Dess avsnitt visar varför."
+
+msgid "left out"
+msgstr "utelämnad"
+
+msgid "Left out: {positives} known positives in the category's training part, but at least {needed} are needed, so that every correction fold has enough relabelled and unseen positives to measure a rediscovery of 5 %."
+msgstr "Utelämnad: {positives} kända positiva i kategorins träningsdel, men minst {needed} behövs för att varje korrektionsvikning ska ha tillräckligt många ommärkta och osedda positiva för att mäta en återupptäckt på 5 %."
+
+msgid "Left out: the correction factor c of the {model} could not be estimated directly."
+msgstr "Utelämnad: korrektionsfaktorn c för {model} kunde inte skattas direkt."
+
+msgid "Left out: the correction factor c of the {model} rests on a rediscovery of {rate}, below 5 %, and is unstable. Its numbers are shown below but not used."
+msgstr "Utelämnad: korrektionsfaktorn c för {model} vilar på en återupptäckt på {rate}, under 5 %, och är instabil. Dess värden visas nedan men används inte."

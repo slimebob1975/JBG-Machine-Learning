@@ -434,6 +434,8 @@ class TaskRunner:
                     self.logger.print_warning(
                         f"Dark Numbers per category: category {number} of {len(groups)} "
                         f"failed ({type(error).__name__}).")
+                if entry.get("status") != "ok":
+                    entry["weight"] = 0.0                 # 303x: left out of the average
                 results.append(entry)
         finally:
             for key in [key for key in ph.__dict__ if "dark_numb" in key]:
@@ -450,7 +452,8 @@ class TaskRunner:
             return
         done = sum(1 for entry in results if entry.get("status") == "ok")
         self.logger.print_info(f"Dark Numbers per category: {done} of {len(results)} "
-                               f"categories have a result ({path.name}).")
+                               f"categories are in the weighted average, "
+                               f"{len(results) - done} left out ({path.name}).")
 
     def _dark_numbers_of_stratum(self, index, cross_trained_model, trained_model,
                                  calculation_type) -> dict:
@@ -473,6 +476,18 @@ class TaskRunner:
             return {"status": "undefined", "reason": "no_target", "table": None}
         if Y_tr.nunique() < 2 or Y_s.nunique() < 2:
             return {"status": "undefined", "reason": "one_class", "table": None}
+        # 303x: enough known positives for the correction folds, before training.
+        from JBGDarkNumberStrata import c_problem, min_positives
+        from JBGDarkNumbers import DarkNumberCalculator
+        flip = getattr(self.config, "get_dark_number_flip_fraction", None)
+        flip = flip() if callable(flip) else getattr(getattr(self.config, "mode", None),
+                                                      "dark_number_flip_fraction", 0.2)
+        needed = min_positives(float(flip or 0.2), DarkNumberCalculator.FLIP_TEST_FOLDS)
+        targets = [target] if target else sorted(Y_tr.astype(str).unique())
+        positives = min(int((Y_tr.astype(str) == str(label)).sum()) for label in targets)
+        if positives < needed:
+            return {"status": "excluded", "reason": "few_positives", "table": None,
+                    "details": {"positives": positives, "needed": needed}}
         cross_trained = self.ph.fit_temporary_copy(cross_trained_model, X_tr, Y_tr)
         retrained = self.ph.fit_temporary_copy(trained_model, X_s, Y_s)
         compute = getattr(self.ph, "get_dark_numbers_with_standard_estimator",
@@ -491,7 +506,12 @@ class TaskRunner:
                                **self._dark_value_options())
         if table is None or table.empty:
             return {"status": "failed", "reason": "failed", "table": None}
-        return {"status": "ok", "reason": "", "table": table_records(table)}
+        records = table_records(table)
+        problem = c_problem(records)                                     # 303x
+        if problem:
+            return {"status": "excluded", "reason": problem[0], "details": problem[1],
+                    "table": records}
+        return {"status": "ok", "reason": "", "table": records}
 
     def train_model__task(self) -> dict:
         """ 
