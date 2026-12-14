@@ -460,7 +460,7 @@ class TaskRunner:
         """303w: one category's Dark Number table, from temporary models trained
         on its rows of the common split (training part for the cross-trained
         model, all its rows for the retrained one)."""
-        from JBGDarkNumberStrata import table_records
+        from JBGDarkNumberStrata import matrix_records, table_records
         Y, X = self.dh.Y, self.dh.X
         rows = Y.index.isin(index)
         X_s, Y_s = X[rows], Y[rows]
@@ -507,11 +507,12 @@ class TaskRunner:
         if table is None or table.empty:
             return {"status": "failed", "reason": "failed", "table": None}
         records = table_records(table)
+        matrix = matrix_records(getattr(self.ph, "dark_numb_conf_matrix", None))   # 303y
         problem = c_problem(records)                                     # 303x
         if problem:
             return {"status": "excluded", "reason": problem[0], "details": problem[1],
-                    "table": records}
-        return {"status": "ok", "reason": "", "table": records}
+                    "table": records, "matrix": matrix}
+        return {"status": "ok", "reason": "", "table": records, "matrix": matrix}
 
     def train_model__task(self) -> dict:
         """ 

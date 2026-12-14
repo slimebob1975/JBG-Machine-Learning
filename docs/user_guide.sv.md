@@ -566,7 +566,11 @@ behöver minst 20 ommärkta och 20 osedda positiva, så att en återupptäckt ra
 är högst 5 %. Med 20 % ommärkta betyder det minst 134 kända positiva i
 träningsdelen. En kategori med färre lämnas utanför innan dess modeller
 tränas, vilket också sparar tid. Värdena för en kategori som lämnats utanför
-på grund av sitt `c` visas ändå i dess avsnitt.
+på grund av sitt `c` visas ändå i dess avsnitt. Varje avsnitt har också
+kategorins egen beräkningstabell och förväxlingsmatriser, uppställda som den
+gemensamma modellens, så att man i detalj kan se varför den togs med eller
+lämnades utanför (en kategori som lämnats utanför för att den har för få
+positiva har inga, eftersom inga modeller tränades).
 Ett summerat värde är summan av kategoriernas värden, och ett medelvärde viktas
 som mörkertalet. Resultat visar först det viktade medelvärdet, sedan varje
 kategori i ett hopfällt avsnitt med dess rader och vikt, och sist den

@@ -41,6 +41,33 @@
       {% else %}
         {% if s.status == "ok" %}<p class="hint">{{ _("No summary could be made from the calculations.") }}</p>{% endif %}
       {% endfor %}
+      {# 303y (asked 2026-12-14): the category's calculation table and confusion
+         matrices, as for the common model, to see why it was kept or left out. #}
+      {% if s.calculations %}
+        <h5>{{ _("Calculations") }}</h5>
+        <div class="scroll"><table class="grid">
+          <thead><tr>{% for heading in s.calculations.headings %}<th>{{ heading }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for row in s.calculations.rows %}<tr>{% for value in row %}<td class="{{ 'num' if value is number }}">{{ value | num(language) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div>
+      {% endif %}
+      {% if s.matrices %}
+        <h5>{{ _("Confusion matrices") }}</h5>
+        <p class="hint">{{ _("Per estimate: rows are the actual class, columns the predicted class.") }}</p>
+        <div class="dark-matrices">
+        {% for m in s.matrices %}
+          <div class="dark-matrix">
+            <h4>{{ m.estimate }}</h4>
+            <div class="scroll"><table class="grid matrix">
+              <thead><tr><th></th>{% for c in m.classes %}<th class="num">{{ c }}</th>{% endfor %}</tr></thead>
+              <tbody>{% for r in m.rows %}<tr><th>{{ r.actual }}</th>
+                {% for value in r["values"] %}<td class="num{{ ' diag' if m.classes[loop.index0] == r.actual }}">{{ value | num(language) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+            </table></div>
+          </div>
+        {% endfor %}
+        </div>
+      {% elif s.calculations %}
+        <p class="hint">{{ _("This run's categories were saved without their confusion matrices.") }}</p>
+      {% endif %}
     </details>
   {% endfor %}
   <h3>{{ _("All categories, one common model") }}</h3>

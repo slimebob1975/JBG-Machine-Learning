@@ -115,6 +115,44 @@ def table_records(frame) -> list:
     return records
 
 
+def matrix_records(frame):
+    """303y: a category's confusion matrices in the shape the run's matrix CSV
+    is read in (JBGRunResults.detail): the actual class first (an unnamed
+    column), then the estimate ("Model type"), then one column per predicted
+    class. None when there is no matrix."""
+    if frame is None or getattr(frame, "empty", True):
+        return None
+    rows = []
+    for actual, values in zip(frame.index, frame.itertuples(index=False)):
+        row = [str(actual)]
+        for value in values:
+            if hasattr(value, "item"):
+                value = value.item()
+            row.append("" if value is None or (isinstance(value, float) and not math.isfinite(value))
+                       else value)
+        rows.append(row)
+    return {"columns": [""] + [str(column) for column in frame.columns], "rows": rows}
+
+
+def table_detail(records: list):
+    """303y: a category's calculation table in the shape the run's Dark Number
+    CSV is read in, so the Results tab shows it the same way. The alphas are
+    written as the engine writes them in the CSV."""
+    if not records:
+        return None
+    columns = list(records[0].keys())
+    rows = []
+    for record in records:
+        row = []
+        for column in columns:
+            value = record.get(column)
+            if column == "alphas" and isinstance(value, list):
+                value = "[" + ", ".join(str(v) for v in value) + "]"
+            row.append("N/A" if value is None else value)
+        rows.append(row)
+    return {"columns": columns, "rows": rows, "total_rows": len(rows)}
+
+
 def summary(records: list) -> list:
     """A category's estimates per target class, as the Results tab shows them."""
     if not records:
@@ -198,7 +236,7 @@ def write(path, *, column: str, value_method: str, strata: list) -> Path:
                 "weights": "rows", "value_method": value_method,
                 "strata": [{key: stratum.get(key) for key in
                             ("category", "rows", "weight", "status", "reason", "details",
-                             "table")}
+                             "table", "matrix")}
                            for stratum in strata]}
     path = Path(path)
     path.write_text(json.dumps(document, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -230,7 +268,11 @@ def read(folder: Path):
                             if stratum.get("status") in ("ok", "excluded") else [])
         if stratum.get("status") != "ok":
             entry["weight"] = 0.0
-        entry.pop("table", None)
+        # 303y: the category's calculation table and confusion matrices, shown
+        # in its fold (runs before 303y have no matrices).
+        entry["calculations"] = table_detail(entry.pop("table", None) or [])
+        matrix = entry.get("matrix")
+        entry["matrix"] = matrix if isinstance(matrix, dict) and matrix.get("rows") else None
         strata.append(entry)
     used = sum(_number(s.get("weight")) or 0.0 for s in strata)
     for entry in strata:                         # the weight it has in the average

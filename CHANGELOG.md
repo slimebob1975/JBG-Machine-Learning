@@ -5,6 +5,10 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303y - Each category's calculation table and confusion matrices (2026-12-14)
+
+- Asked 2026-12-14: each category's fold under Results → Dark Numbers also shows its own calculation table and confusion matrices, laid out as the common model's, to see in detail why it was kept or left out. The matrices are saved in the strata file with the table; runs from 303w and 303x show the table and a note that their matrices were not saved. A category left out for too few positives has neither, as no models were trained.
+
 ## Revision 303x - Categories without a usable c are left out at 0 % weight (2026-12-14)
 
 - After the test run on five funds (2026-12-13): the common result was unchanged, the test-part estimate agreed (0.279 % common, 0.274 % weighted), but two small funds had c of 8–12 from rediscoveries below 5 % and pulled the corrected averages up. Agreed 2026-12-14: such a category is left out of the weighted average altogether, with weight 0 % and the reason in its fold.

@@ -3603,3 +3603,7 @@ msgstr "Utelämnad: korrektionsfaktorn c för {model} kunde inte skattas direkt.
 
 msgid "Left out: the correction factor c of the {model} rests on a rediscovery of {rate}, below 5 %, and is unstable. Its numbers are shown below but not used."
 msgstr "Utelämnad: korrektionsfaktorn c för {model} vilar på en återupptäckt på {rate}, under 5 %, och är instabil. Dess värden visas nedan men används inte."
+
+# 303y: each category's calculation table and confusion matrices.
+msgid "This run's categories were saved without their confusion matrices."
+msgstr "Den här körningens kategorier sparades utan sina förväxlingsmatriser."

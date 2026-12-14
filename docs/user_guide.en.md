@@ -557,7 +557,10 @@ unseen. Each fold needs at least 20 relabelled and 20 unseen positives, so
 that one rediscovered row is at most 5 %, which with 20 % relabelled means at
 least 134 known positives in the training part. A category with fewer is left
 out before its models are trained, which also saves time. The numbers of a
-category left out for its `c` are still shown in its fold. A summed value is the sum of the categories' values; an
+category left out for its `c` are still shown in its fold. Each fold also has
+the category's own calculation table and confusion matrices, laid out as the
+common model's, so you can see in detail why it was kept or left out (a
+category left out for too few positives has none, as no models were trained). A summed value is the sum of the categories' values; an
 average value is weighted like the Dark Number. Results shows the weighted
 average first, each category in a folded section with its rows and weight,
 and then the common model's result, so the two can be compared. The

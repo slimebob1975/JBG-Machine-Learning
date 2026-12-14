@@ -624,6 +624,16 @@ def add_results_tab(app, *, principal_dependency, render, active_project, runs, 
                                 rate = (stratum.get("details") or {}).get("rediscovery")
                                 if rate is not None:
                                     stratum["rediscovery_text"] = percent_text(rate, language)
+                                # 303y: the category's own calculation table and matrices.
+                                if stratum.get("calculations"):
+                                    table = readable_dark_table(stratum["calculations"], translate,
+                                                                language)
+                                    table["headings"] = headings(table["columns"], translate,
+                                                                 DARK_COLUMNS)
+                                    stratum["calculations"] = table
+                                stratum["matrices"] = dark_matrices(estimate_first(readable_dark_table(
+                                    stratum["matrix"], translate, language))) \
+                                    if stratum.get("matrix") else []
                             context["dark_strata"] = strata
                         types = [i.get("formula") for i in context["dark_summary"] if i.get("formula")]
                         # 299x: the equation only for runs with a result record
