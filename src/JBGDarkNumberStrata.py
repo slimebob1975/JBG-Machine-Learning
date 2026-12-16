@@ -223,6 +223,55 @@ def weighted(strata: list, value_method: str = "sum") -> list:
     return result
 
 
+def scope_of(model_type: str):
+    """303z: the estimate (D_cv_test, D_cv_full, D_re_full, D_comb) of a row of
+    the engine's Dark Number table, as build_dark_number_intervals names it."""
+    from JBGDarkNumberReporting import INTERVAL_SCOPES
+    text = str(model_type or "")
+    return next((scope for scope, prefix in INTERVAL_SCOPES if text.startswith(prefix)), None)
+
+
+def _model_names(table):
+    """Each row's estimate name: the engine writes it on the first row of a
+    block only."""
+    column = table["Model type"].astype(object)
+    return column.where(column.map(lambda v: v is not None and str(v) != ""), None).ffill()
+
+
+def with_weighted_d(table, weighted_intervals: list):
+    """303z: a copy of the common Dark Number table whose D is the weighted
+    average's, estimate by estimate, so the value can be found on all rows in
+    the same way as the common value (JBGDarkNumberValue.add_values). An
+    estimate without a weighted D gets none (and no value)."""
+    import pandas as pd
+    found = {(i["formula"], i["target"], p["label"]): p.get("value")
+             for i in weighted_intervals for p in i["points"]}
+    copy = table.copy()
+    names = _model_names(copy) if "Model type" in copy else None
+    shares = []
+    for position in range(len(copy)):
+        row = copy.iloc[position]
+        key = (str(row.get("type")), str(row.get("target")),
+               scope_of(names.iloc[position] if names is not None else ""))
+        value = found.get(key)
+        shares.append(float("nan") if value is None else float(value))
+    copy["dark_number"] = pd.Series(shares, index=copy.index, dtype=float)
+    return copy
+
+
+def weighted_value_records(valued) -> list:
+    """303z: the values found on all rows for the weighted Dark Numbers."""
+    names = _model_names(valued)
+    records = []
+    for position in range(len(valued)):
+        row = valued.iloc[position]
+        records.append({"formula": str(row.get("type")), "target": str(row.get("target")),
+                        "label": scope_of(names.iloc[position]),
+                        "value": _number(row.get("value")), "value_sd": _number(row.get("value_sd")),
+                        "value_how": str(row.get("value_how") or "")})
+    return records
+
+
 def strata_path(dark_numbers_csv) -> Path:
     """The strata file next to the Dark Number table (same run and time stamp)."""
     path = Path(dark_numbers_csv)
@@ -231,9 +280,12 @@ def strata_path(dark_numbers_csv) -> Path:
     return path.with_name(FILE_PREFIX + Path(stamp).stem + ".json")
 
 
-def write(path, *, column: str, value_method: str, strata: list) -> Path:
+def write(path, *, column: str, value_method: str, strata: list,
+          weighted_values: list | None = None) -> Path:
     document = {"schema_version": SCHEMA_VERSION, "column": column,
                 "weights": "rows", "value_method": value_method,
+                # 303z: the weighted Dark Numbers' value on all rows (None: none found).
+                "weighted_values": weighted_values,
                 "strata": [{key: stratum.get(key) for key in
                             ("category", "rows", "weight", "status", "reason", "details",
                              "table", "matrix")}
@@ -278,7 +330,27 @@ def read(folder: Path):
     for entry in strata:                         # the weight it has in the average
         entry["effective_weight"] = (_number(entry.get("weight")) or 0.0) / used if used else 0.0
     method = document.get("value_method") if document.get("value_method") in ("sum", "average") else "sum"
+    average = weighted(strata, method)
+    basis = "categories"
+    values = document.get("weighted_values")
+    if isinstance(values, list):
+        # 303z (asked 2026-12-16): the value is found on ALL rows, as the common
+        # value is, with the weighted D; not summed over the categories kept.
+        basis = "all"
+        found = {(v.get("formula"), v.get("target"), v.get("label")): v
+                 for v in values if isinstance(v, dict)}
+        for interval in average:
+            for point in interval["points"]:
+                entry = found.get((interval["formula"], interval["target"], point["label"])) or {}
+                mean, sd = _number(entry.get("value")), _number(entry.get("value_sd"))
+                point.update(worth=mean, worth_sd=sd, worth_how=entry.get("value_how") or "",
+                             worth_low=None if mean is None or sd is None else mean - sd,
+                             worth_high=None if mean is None or sd is None else mean + sd)
+                point.pop("worth_strata", None)
+    total_rows = sum(int(_number(s.get("rows")) or 0) for s in strata)
+    for entry in strata:                         # 303z: the share of all the rows too
+        entry["row_share"] = (int(_number(entry.get("rows")) or 0) / total_rows) if total_rows else 0.0
     return {"column": str(document.get("column") or ""), "value_method": method,
-            "strata": strata, "weighted": weighted(strata, method),
+            "value_basis": basis, "strata": strata, "weighted": average,
             "with_result": sum(1 for s in strata if s.get("status") == "ok"),
             "left_out": sum(1 for s in strata if s.get("status") != "ok")}

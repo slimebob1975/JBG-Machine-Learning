@@ -127,7 +127,7 @@ def test_the_fold_says_why_in_swedish(tmp_path, monkeypatch):
     page = env.get_template("_dark_strata.html").render(
         _=translator("sv"), dark_strata=found, dark_estimates=DARK_ESTIMATES,
         dark_reasons=DARK_REASONS, stratum_reasons=STRATUM_REASONS, language="sv", dark_view="share")
-    assert "vikt 0 %" in page and "utelämnad: För få kända positiva" in page
+    assert "vikt i medelvärdet 0 %" in page and "utelämnad: För få kända positiva" in page
     assert "men minst 134 behövs" in page
     assert "0 av 3 kategorier ingår i det viktade medelvärdet." in page
     page = env.get_template("_dark_strata.html").render(

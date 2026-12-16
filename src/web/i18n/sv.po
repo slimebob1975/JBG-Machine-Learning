@@ -3607,3 +3607,13 @@ msgstr "Utelämnad: korrektionsfaktorn c för {model} vilar på en återupptäck
 # 303y: each category's calculation table and confusion matrices.
 msgid "This run's categories were saved without their confusion matrices."
 msgstr "Den här körningens kategorier sparades utan sina förväxlingsmatriser."
+
+# 303z: the weighted value on all rows; both weights per category.
+msgid "The value is found on all rows, as for the common model, with the weighted Dark Number in place of the common one."
+msgstr "Värdet beräknas på alla rader, som för den gemensamma modellen, med det viktade mörkertalet i stället för det gemensamma."
+
+msgid "share of the data"
+msgstr "andel av data"
+
+msgid "weight in the average"
+msgstr "vikt i medelvärdet"

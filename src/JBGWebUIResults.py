@@ -619,6 +619,8 @@ def add_results_tab(app, *, principal_dependency, render, active_project, runs, 
                                 with_worth(with_percentages(stratum["summary"], language), language)
                                 stratum["weight_text"] = percent_text(          # 303x: in the average
                                     stratum.get("effective_weight") or 0.0, language)
+                                stratum["share_text"] = percent_text(           # 303z: of all rows
+                                    stratum.get("row_share") or 0.0, language)
                                 model = str((stratum.get("details") or {}).get("model") or "")
                                 stratum["model_text"] = {"Retrained model": "Final model"}.get(model, model)
                                 rate = (stratum.get("details") or {}).get("rediscovery")

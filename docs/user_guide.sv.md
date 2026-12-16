@@ -571,9 +571,14 @@ kategorins egen beräkningstabell och förväxlingsmatriser, uppställda som den
 gemensamma modellens, så att man i detalj kan se varför den togs med eller
 lämnades utanför (en kategori som lämnats utanför för att den har för få
 positiva har inga, eftersom inga modeller tränades).
-Ett summerat värde är summan av kategoriernas värden, och ett medelvärde viktas
-som mörkertalet. Resultat visar först det viktade medelvärdet, sedan varje
-kategori i ett hopfällt avsnitt med dess rader och vikt, och sist den
+Det viktade medelvärdets värde beräknas på alla rader, på samma sätt som den
+gemensamma modellens värde (samma rader, värdekolumn, urval, metod och andel
+som räknas), med varje skattnings viktade mörkertal i stället för det
+gemensamma. Det omfattar därför också de kategorier som lämnats utanför, under
+antagandet att de har den genomsnittliga andelen. Varje kategoris eget värde, i
+dess avsnitt, gäller dess egna rader. Resultat visar först det viktade
+medelvärdet, sedan varje kategori i ett hopfällt avsnitt med dess rader, dess
+andel av data och dess vikt i medelvärdet (0 % när den lämnats utanför), och sist den
 gemensamma modellens resultat, så att de kan jämföras. Kategorierna visas som
 andelar bland de andra klasserna. Räkna med att körningen tar ungefär lika
 lång tid till per kategori för mörkertalen. En liten kategori ger osäkra

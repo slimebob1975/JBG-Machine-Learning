@@ -5,6 +5,12 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 303z - The weighted value on all rows; both weights per category (2026-12-16)
+
+- After the run on 24 funds (2026-12-16): 7 funds kept (42 % of the rows); the weighted shares agreed with the common model's (test part 2.07 % against 2.17 %), but the weighted value (20.8 M) was the sum over the kept funds only, against 55.9 M for all rows. Asked 2026-12-16: the value is to be based on all data, in the same way as the common value.
+- The weighted average's value is now found on all rows with JBGDarkNumberValue.add_values, exactly as the common value (same register, value column, selection, method, counted share, the common model's probabilities), with each estimate's weighted D in place of the common D. Saved as `weighted_values` in the strata file; files from 303w–303y keep their sum over the categories.
+- Each category's fold heading shows its share of the data and its weight in the average (0 % when left out). The weighted Dark Number already used each kept category's share of the kept rows.
+
 ## Revision 303y - Each category's calculation table and confusion matrices (2026-12-14)
 
 - Asked 2026-12-14: each category's fold under Results → Dark Numbers also shows its own calculation table and confusion matrices, laid out as the common model's, to see in detail why it was kept or left out. The matrices are saved in the strata file with the table; runs from 303w and 303x show the table and a note that their matrices were not saved. A category left out for too few positives has neither, as no models were trained.

@@ -113,7 +113,8 @@ def _runner(column="fund", use_metas=False, target="1"):
         dh=SimpleNamespace(dataset=pd.DataFrame({"fund": funds}), X=X, Y=y,
                            X_train=X.iloc[:120], Y_train=y.iloc[:120],
                            X_validation=X.iloc[120:], Y_validation=y.iloc[120:]))
-    for name in ("_row_column", "_dark_numbers_of_stratum", "_dark_value_options"):
+    for name in ("_row_column", "_dark_numbers_of_stratum", "_dark_value_options",
+                 "_weighted_dark_number_values"):                      # 303z
         setattr(runner, name, getattr(TaskRunner, name).__get__(runner))
     return runner, models, messages
 

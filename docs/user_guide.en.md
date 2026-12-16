@@ -560,9 +560,14 @@ out before its models are trained, which also saves time. The numbers of a
 category left out for its `c` are still shown in its fold. Each fold also has
 the category's own calculation table and confusion matrices, laid out as the
 common model's, so you can see in detail why it was kept or left out (a
-category left out for too few positives has none, as no models were trained). A summed value is the sum of the categories' values; an
-average value is weighted like the Dark Number. Results shows the weighted
-average first, each category in a folded section with its rows and weight,
+category left out for too few positives has none, as no models were trained). The weighted average's value is found on all rows, in the same way as the
+common model's value (the same rows, value column, selection, method and
+share counted), with each estimate's weighted Dark Number in place of the
+common one. It therefore covers the categories left out too, assuming they
+have the average rate. Each category's own value, in its fold, covers its own
+rows. Results shows the weighted average first, each category in a folded
+section with its rows, its share of the data and its weight in the average
+(0 % when left out),
 and then the common model's result, so the two can be compared. The
 categories are shown as shares among the other classes. Expect the run to take
 about as long again per category for the Dark Numbers. A small category gives

@@ -441,11 +441,17 @@ class TaskRunner:
             for key in [key for key in ph.__dict__ if "dark_numb" in key]:
                 del ph.__dict__[key]
             ph.__dict__.update(saved)
+        weighted_values = None
+        try:
+            weighted_values = self._weighted_dark_number_values(results)       # 303z
+        except Exception as error:
+            self.logger.print_warning(f"Dark Numbers per category: the weighted value could not "
+                                      f"be found on all rows ({type(error).__name__}).")
         try:
             path = strata_file.write(
                 strata_file.strata_path(self.config.get_output_filepath("dark_numbers")),
                 column=column, value_method=getattr(mode, "dark_number_value_method", "sum"),
-                strata=results)
+                strata=results, weighted_values=weighted_values)
         except Exception as error:
             self.logger.print_warning(f"Dark Numbers per category could not be saved "
                                       f"({type(error).__name__}).")
@@ -454,6 +460,29 @@ class TaskRunner:
         self.logger.print_info(f"Dark Numbers per category: {done} of {len(results)} "
                                f"categories are in the weighted average, "
                                f"{len(results) - done} left out ({path.name}).")
+
+    def _weighted_dark_number_values(self, results: list):
+        """303z (asked 2026-12-16): the value of the weighted Dark Numbers on ALL
+        rows, found the same way as the common value (the same register, value
+        column, selection, method and counted share, with the common model's
+        probabilities), with each estimate's weighted D in place of the common
+        D. None without a value column or a common table."""
+        import JBGDarkNumberStrata as strata_file
+        numbers = self.__dict__.get("_dark_value_numbers")
+        table = getattr(self.ph, "dark_numbers", None)
+        if numbers is None or table is None or table.empty:
+            return None
+        kept = [{"weight": entry.get("rows") or 0,
+                 "summary": strata_file.summary(entry.get("table") or [])}
+                for entry in results if entry.get("status") == "ok"]
+        average = strata_file.weighted(kept, getattr(getattr(self.config, "mode", None),
+                                                     "dark_number_value_method", "sum"))
+        from JBGDarkNumberValue import add_values
+        valued = add_values(strata_file.with_weighted_d(table, average), labels=self.dh.Y,
+                            values=numbers,
+                            probabilities=self.ph.__dict__.get("dark_number_class_probabilities") or {},
+                            **self._dark_value_options())
+        return strata_file.weighted_value_records(valued)
 
     def _dark_numbers_of_stratum(self, index, cross_trained_model, trained_model,
                                  calculation_type) -> dict:
