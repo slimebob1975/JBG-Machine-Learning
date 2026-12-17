@@ -557,8 +557,11 @@ normeras om. Tabellen visar hur många kategorier varje medelvärde vilar på.
 En kategori lämnas helt utanför det viktade medelvärdet, med vikten 0 % och
 skälet i dess avsnitt, när den har för få kända positiva för
 korrektionsfaktorn, eller när en modells `c` inte kunde skattas direkt eller
-vilar på en återupptäckt under 5 % (den nivå där loggen varnar för att `c` är
-instabil). Det minsta antalet kända positiva följer av hur `c` skattas. I var
+vilar på en återupptäckt klart under 5 % (den nivå där loggen varnar för att
+`c` är instabil). Klart under betyder att också den övre gränsen för ett
+90 %-intervall för den genomsnittliga återupptäckten över korrektionstestets
+vikningar ligger under 5 %, så en kategori strax under 5 % inom osäkerheten tas
+med. Beräkningstabellen visar gränsen som ”Återupptäckt, övre (90 %)”. Det minsta antalet kända positiva följer av hur `c` skattas. I var
 och en av de 4 korrektionsvikningarna tränas modellen på tre fjärdedelar av
 kategorins träningsdel, där en andel av de positiva (ommärkningsandelen, 20 %
 som standard) märks om, och den sista fjärdedelen är osedd. Varje vikning

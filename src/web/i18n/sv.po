@@ -3617,3 +3617,10 @@ msgstr "andel av data"
 
 msgid "weight in the average"
 msgstr "vikt i medelvärdet"
+
+# 304a: the upper limit of the rediscovery.
+msgid "Rediscovery, upper (90 %)"
+msgstr "Återupptäckt, övre (90 %)"
+
+msgid "Left out: the correction factor c of the {model} rests on a rediscovery of {rate}, clearly below 5 % (its upper 90 % limit is {high}), and is unstable. Its numbers are shown below but not used."
+msgstr "Utelämnad: korrektionsfaktorn c för {model} vilar på en återupptäckt på {rate}, klart under 5 % (dess övre 90 %-gräns är {high}), och är instabil. Dess värden visas nedan men används inte."

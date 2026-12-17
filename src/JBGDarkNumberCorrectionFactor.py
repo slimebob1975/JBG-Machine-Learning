@@ -125,6 +125,22 @@ def evaluate_split(estimator, X, y, train_idx, repeat_idx,
     return reidentified / n_flip, train_fit
 
 
+RECOVERY_CONFIDENCE = 0.90        # 304a: the same level as c's interval
+
+
+def upper_recovery(recoveries, confidence: float = RECOVERY_CONFIDENCE):
+    """304a (agreed 2026-12-17): the upper limit of a one-sided interval for
+    the mean in-sample rediscovery over the flip test's folds (mean + t * sd /
+    sqrt(n)). A rediscovery below 5 % is then "clearly below" only when this
+    limit is below 5 %. None with fewer than two folds."""
+    values = [float(v) for v in recoveries if v is not None and np.isfinite(v)]
+    if len(values) < 2:
+        return None
+    from scipy.stats import t as student
+    spread = float(np.std(values, ddof=1))
+    return float(np.mean(values)) + float(student.ppf(confidence, len(values) - 1)) * spread / math.sqrt(len(values))
+
+
 class DarkNumberCorrectionFactorEstimator(BaseEstimator):
     def __init__(self,
                  estimator,
@@ -159,6 +175,7 @@ class DarkNumberCorrectionFactorEstimator(BaseEstimator):
         self.sampling_policy = sampling_policy    # 299y (DN-02)
         self.sampling_info_ = None
         self.mean_recovery_ = None
+        self.recovery_high_ = None              # 304a
         self.parallel_backend = parallel_backend
         self.logger = logger
         self.progress = progress
@@ -294,6 +311,7 @@ class DarkNumberCorrectionFactorEstimator(BaseEstimator):
 
         mean_r = float(np.mean(results))
         self.mean_recovery_ = mean_r
+        self.recovery_high_ = upper_recovery(results)                    # 304a
         self.correction_factor_ = 1.0 / mean_r if mean_r > 0 else np.inf
         if np.isfinite(self.correction_factor_) and self.correction_factor_ > 0:
             self.correction_status_ = "estimated"

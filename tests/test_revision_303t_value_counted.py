@@ -177,7 +177,7 @@ def test_the_form_shows_the_slider(tmp_path):
         project, _, configuration = _setup(client)
         client.post(f"/ui/projects/{project}/open")
         page = client.get(f"/ui/configuration?configuration={configuration}").text
-    assert 'name="f:mode.dark_number_value_counted" min="0" max="100" step="1"' in page
+    assert 'name="f:mode.dark_number_value_counted" min="0" max="100" step="0.1"' in page   # 304a: steps of 0.1
     assert 'value="100" data-percent-slider>' in page
     assert 'data-percent-output>100 %</output>' in page
     assert page.index("<h4>Mörkertalets värde</h4>") < page.index(

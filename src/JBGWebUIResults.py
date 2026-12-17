@@ -49,6 +49,7 @@ DARK_COLUMNS = {"Model type": "Estimate", "type": "Calculation", "target": "Targ
                 "corr_unseen": "c in the unseen part",
                 "corr_low": "c, lower (90 %)",
                 "corr_high": "c, upper (90 %)",
+                "corr_rediscovery_high": "Rediscovery, upper (90 %)",          # 304a
                 "corr_quality": "Quality of c",
                 # 300n
                 "corr_overtrained": "Overtraining (c above the warning level)",
@@ -626,6 +627,9 @@ def add_results_tab(app, *, principal_dependency, render, active_project, runs, 
                                 rate = (stratum.get("details") or {}).get("rediscovery")
                                 if rate is not None:
                                     stratum["rediscovery_text"] = percent_text(rate, language)
+                                high = (stratum.get("details") or {}).get("rediscovery_high")
+                                stratum["rediscovery_high_text"] = (            # 304a
+                                    percent_text(high, language) if high is not None else "")
                                 # 303y: the category's own calculation table and matrices.
                                 if stratum.get("calculations"):
                                     table = readable_dark_table(stratum["calculations"], translate,

@@ -35,6 +35,7 @@
       {% set d = s.details or {} %}
       {% if s.reason == "few_positives" %}<p class="message note">{{ _("Left out: {positives} known positives in the category's training part, but at least {needed} are needed, so that every correction fold has enough relabelled and unseen positives to measure a rediscovery of 5 %.").format(positives=d.positives, needed=d.needed) }}</p>
       {% elif s.reason == "c_not_estimable" %}<p class="message note">{{ _("Left out: the correction factor c of the {model} could not be estimated directly.").format(model=_(s.model_text or "") | lower) }}</p>
+      {% elif s.reason == "low_rediscovery" and s.rediscovery_high_text %}<p class="message note">{{ _("Left out: the correction factor c of the {model} rests on a rediscovery of {rate}, clearly below 5 % (its upper 90 % limit is {high}), and is unstable. Its numbers are shown below but not used.").format(model=_(s.model_text or "") | lower, rate=s.rediscovery_text, high=s.rediscovery_high_text) }}</p>
       {% elif s.reason == "low_rediscovery" %}<p class="message note">{{ _("Left out: the correction factor c of the {model} rests on a rediscovery of {rate}, below 5 %, and is unstable. Its numbers are shown below but not used.").format(model=_(s.model_text or "") | lower, rate=s.rediscovery_text) }}</p>{% endif %}
       {% for interval in s.summary %}
         <p><b>{{ _("Target class") }}: {{ interval.target }}</b> <span class="muted">· {{ interval.formula | replace("_", " ") }}</span></p>

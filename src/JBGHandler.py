@@ -3107,11 +3107,18 @@ class PredictionsHandler:
                 corr = self._validate_dark_number_correction(corr_estimator.score())
                 corr_source = "direct"
                 mean_recovery = getattr(corr_estimator, "mean_recovery_", None)
+                recovery_high = getattr(corr_estimator, "recovery_high_", None)      # 304a
                 if (
                     mean_recovery is not None
                     and np.isfinite(mean_recovery)
                     and 0 < mean_recovery < DARK_NUMBER_LOW_RECOVERY_WARNING_THRESHOLD
                 ):
+                    upper = ""
+                    if recovery_high is not None and np.isfinite(recovery_high):
+                        upper = (f" Its upper 90 % limit is {recovery_high:.2%}"
+                                 + (", so 5 % is within the uncertainty."
+                                    if recovery_high >= DARK_NUMBER_LOW_RECOVERY_WARNING_THRESHOLD
+                                    else ", clearly below 5 %."))
                     self.handler.logger.print_warning(
                         f"Direct Dark Number correction for {model_name}, target {label} is based on "
                         f"a low mean rediscovery rate ({mean_recovery:.2%}; corr={corr:.6g}). "
@@ -3119,6 +3126,7 @@ class PredictionsHandler:
                         "and the correction may be statistically unstable. Consider another "
                         "pipeline combination for this problem and investigate the correctness "
                         "and quality of the training dataset. The direct result is retained unchanged."
+                        + upper
                     )
             except Exception as ex:
                 direct_error = ex
@@ -3262,7 +3270,10 @@ class PredictionsHandler:
             self.__dict__.setdefault("dark_number_c_parts", {})[(corr_model, label)] = {
                 "in_sample": corr if corr_source == "direct" else None,
                 "unseen": unseen["c"], "low": factor["c_low"], "high": factor["c_high"],
-                "quality": factor["quality"]}
+                "quality": factor["quality"],
+                # 304a: the upper 90 % limit of the mean in-sample rediscovery.
+                "rediscovery_high": (getattr(estimator, "recovery_high_", None)
+                                     if corr_source == "direct" else None)}
             if corr_source == "direct":
                 corr = factor["c"] if factor["c"] is not None else math.inf
             else:
@@ -3770,6 +3781,8 @@ class PredictionsHandler:
                                                  for t in model_dark_numbers["target"]]
             model_dark_numbers["corr_low"] = [part(t, "low") for t in model_dark_numbers["target"]]
             model_dark_numbers["corr_high"] = [part(t, "high") for t in model_dark_numbers["target"]]
+            model_dark_numbers["corr_rediscovery_high"] = [part(t, "rediscovery_high")   # 304a
+                                                           for t in model_dark_numbers["target"]]
             model_dark_numbers["corr_overtrained"] = [bool(part(t, "overtrained"))
                                                       for t in model_dark_numbers["target"]]
             model_dark_numbers["corr_quality"] = [

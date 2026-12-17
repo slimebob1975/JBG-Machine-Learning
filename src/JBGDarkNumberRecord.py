@@ -109,6 +109,8 @@ def estimates(frame, sampling: dict = None) -> list:
             "corr_unseen": _number(row.get("corr_unseen")),
             "corr_interval": [_number(row.get("corr_low")), _number(row.get("corr_high"))]
             if row.get("corr_low") is not None else None,
+            # 304a: the upper 90 % limit of the in-sample rediscovery.
+            "rediscovery_high": _number(row.get("corr_rediscovery_high")),
             "corr_quality": (str(row.get("corr_quality"))
                              if row.get("corr_quality") is not None else None),
             # 299y: the flip test's sampling for this correction model and target.

@@ -21,13 +21,8 @@ decision.
 - [ ] Bugs reported in use: added here as they are found.
 - [ ] In the version after 303o's: stop reading the settings names before
   303o (`DEFAULT_HOST`, `DEFAULT_*_CATALOG`, `DEFAULT_*_TABLE`,
-  `JBG_METADATA_DB_*`), once every installation uses the new ones.
-- [ ] Decide whether the two saved-model fixtures in the tests folder
-  (config-save and model-save, .sav) stay tracked: `.gitignore` excludes
-  them, but they were committed before (found with 303p). Check first that no test needs them as
-  committed files.
-- [ ] If wanted: a 0.1 step on the share slider (303t), so that for instance
-  72.9 can be set exactly (the step is 1 %).
+  `JBG_METADATA_DB_*`), once every installation uses the new ones. 304a: only
+  together with retiring Voilà, which still reads `DEFAULT_DATA_TABLE`.
 - [ ] The interim configuration catalog (285d, design gap 10): project runs
   use the configuration repository since 288a, but the API still serves
   Voilà's saved configurations (`GET /api/configurations`,
@@ -165,13 +160,10 @@ a real run shows a problem (decided 2026-12-02).
   an unseen accuracy).
 - [ ] An adaptive flip fraction, adjusted to the class size, settable in the
   Dark Numbers section (asked 2026-11-18; a fixed 0.2 by default today).
-- [ ] Dark Numbers per subgroup of a categorical column, chosen in the Dark
-  Numbers section (asked 2026-11-18). First version: one estimation for the
-  whole population, divided among the categories in proportion to each
-  category's alpha-weighted false positives, with a minimum category size,
-  shown per category and in the growth view. Then several levels, each first
-  level group with its own complete estimation. The full description is in
-  the archive.
+- [ ] If wanted, beyond Dark Numbers per category (built as 303w-304a: one
+  level, temporary models per category, weighted by rows): several levels,
+  the growth view per category, and the cheaper proportional split described
+  in the archive (asked 2026-11-18).
 - [ ] For v2: `c` on the cross-trained model's own test part within its
   all-data estimate.
 - [ ] DN-04: mislabelling and sensitivity analysis.

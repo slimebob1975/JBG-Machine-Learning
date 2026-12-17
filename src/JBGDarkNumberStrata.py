@@ -75,7 +75,8 @@ def min_positives(flip_fraction: float, folds: int, rediscovery: float = REDISCO
 def c_problem(records: list):
     """303x: why a category's c cannot be used, or None. Each model's c (not
     the test part, which uses none) must be estimated directly, with a mean
-    rediscovery of at least REDISCOVERY_MIN (the in-sample c is 1 / rediscovery).
+    rediscovery of at least REDISCOVERY_MIN (the in-sample c is 1 / rediscovery),
+    304a: or at least an upper 90 % limit of it that reaches REDISCOVERY_MIN.
     Returns (reason, details)."""
     for row in records or []:
         source = str(row.get("corr_source") or "")
@@ -85,8 +86,16 @@ def c_problem(records: list):
         if source != "direct" or str(row.get("corr_quality") or "") == "not_estimable":
             return "c_not_estimable", {"model": model}
         in_sample = _number(row.get("corr_in_sample"))
-        if in_sample is not None and in_sample > 0 and 1.0 / in_sample < REDISCOVERY_MIN:
-            return "low_rediscovery", {"model": model, "rediscovery": 1.0 / in_sample}
+        if in_sample is None or in_sample <= 0:
+            continue
+        rediscovery = 1.0 / in_sample
+        # 304a (agreed 2026-12-17): left out only when clearly below 5 %, that
+        # is when the upper 90 % limit over the folds is below it too. Runs
+        # before 304a have no limit and keep the plain comparison.
+        high = _number(row.get("corr_rediscovery_high"))
+        if (high if high is not None else rediscovery) < REDISCOVERY_MIN:
+            return "low_rediscovery", {"model": model, "rediscovery": rediscovery,
+                                       "rediscovery_high": high}
     return None
 
 

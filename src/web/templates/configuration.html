@@ -43,10 +43,12 @@
     {# 303t: a plain percent slider; the number beside it follows it. #}
     {% set shown = value if value is not none else 100 %}
     <label for="{{ id }}">{{ f.label }}</label>
+    {# 304a: steps of 0.1, so that for instance 72.9 can be set exactly. #}
+    {% set shown_text = ('%.1f' % (shown | float)).rstrip('0').rstrip('.') %}
     <div class="percent-slider">
-      <input type="range" id="{{ id }}" name="f:{{ f.key }}" min="{{ f.minimum | int }}" max="{{ f.maximum | int }}" step="1"
-             value="{{ shown | int }}" data-percent-slider>
-      <output for="{{ id }}" data-percent-output>{{ shown | int }} %</output>
+      <input type="range" id="{{ id }}" name="f:{{ f.key }}" min="{{ f.minimum | int }}" max="{{ f.maximum | int }}" step="0.1"
+             value="{{ shown_text }}" data-percent-slider>
+      <output for="{{ id }}" data-percent-output>{{ shown_text }} %</output>
     </div>
   {% elif f.kind == "share" %}
     {# 301a (specified 2026-11-24): the range is set by jbg.js from the active

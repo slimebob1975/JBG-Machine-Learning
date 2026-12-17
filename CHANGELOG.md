@@ -5,6 +5,13 @@
 - The server's settings, read-only, under Settings (302x). Users signed in by Entra ID on App Service, each with their own projects (302z, Azure step 2).
 - Run the full regression (`python -m pytest -q -p no:cacheprovider`) before tagging v0.21.0.
 
+## Revision 304a - The 5 % rediscovery edge softened; small items (2026-12-17)
+
+- Agreed 2026-12-17, after the 24-fund run (funds 14, 36 and 67 left out at 4.6-4.8 % mean rediscovery): the flip test keeps the upper limit of a one-sided 90 % interval of the folds' mean in-sample rediscovery (mean + t·sd/√n; `JBGDarkNumberCorrectionFactor.upper_recovery`) as the new column `corr_rediscovery_high` ("Rediscovery, upper (90 %)") and in the method record. A category is left out of the weighted Dark Number only when this limit is below 5 % too; runs before 304a keep the plain comparison. The log's low-rediscovery warning adds the limit and whether 5 % is within the uncertainty. No estimate changes.
+- The share-counted slider moves in steps of 0.1.
+- The two saved-model fixtures (.sav) in the tests folder are unused and untracked (`git rm --cached`).
+- BACKLOG: the "Dark Numbers per subgroup" item ticked (303w-304a; 303w-303z had not updated the BACKLOG); stopping to read the pre-303o settings names tied to retiring Voilà, which still reads `DEFAULT_DATA_TABLE`.
+
 ## Revision 303z - The weighted value on all rows; both weights per category (2026-12-16)
 
 - After the run on 24 funds (2026-12-16): 7 funds kept (42 % of the rows); the weighted shares agreed with the common model's (test part 2.07 % against 2.17 %), but the weighted value (20.8 M) was the sum over the kept funds only, against 55.9 M for all rows. Asked 2026-12-16: the value is to be based on all data, in the same way as the common value.

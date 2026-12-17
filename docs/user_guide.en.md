@@ -548,8 +548,11 @@ categories' weights are renormalised; the table says how many categories each
 average rests on. A category is left out of the weighted average altogether,
 with weight 0 % and the reason in its fold, when it has too few known positives
 for the correction factor, or when a model's `c` could not be estimated
-directly or rests on a rediscovery below 5 % (the level where the log warns
-that `c` is unstable). The minimum number of known positives follows from how
+directly or rests on a rediscovery clearly below 5 % (the level where the log
+warns that `c` is unstable). Clearly below means that also the upper limit of a
+90 % interval for the mean rediscovery over the flip test's folds is below 5 %,
+so a category just under 5 % within the uncertainty is kept; the calculation
+table shows the limit as "Rediscovery, upper (90 %)". The minimum number of known positives follows from how
 `c` is estimated: in each of the 4 correction folds the model is trained on
 three quarters of the category's training part, a share of whose positives
 (the flip rate, 20 % by default) is relabelled, and the last quarter is
